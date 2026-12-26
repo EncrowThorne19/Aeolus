@@ -1,6 +1,5 @@
 // The rows of an open conversation. A folded turn is one line for its request
 // and one for what came of it.
-import { identity } from "./appearance.js";
 import { outcome } from "./card.js";
 import { told } from "./archive.js";
 import { answered, release } from "./compose.js";
@@ -65,7 +64,7 @@ import { date, excerpt, tr } from "./text.js";
  * @property {string} [stands] It takes the place of the row with this key.
  * @property {string} [reason] Why it was not delivered.
  * @property {{ key: string | null | undefined, label: string }} [turn] Starts a turn that a press folds or unfolds.
- * @property {{ label: string, open: Place, title?: string, mark?: import("./appearance.js").Identity }} [source] The conversation it came from.
+ * @property {{ label: string, open: Place, title?: string }} [source] The conversation it came from.
  * @property {boolean} [unplaced] The console may still name a source. Keep
  *   its room, so that nothing moves when it does.
  * @property {Action[]} actions
@@ -158,7 +157,6 @@ function source(state, id, entry) {
   return {
     label: [folder(subject?.cwd), name].filter(Boolean).join(" · "),
     title: name,
-    mark: subject && identity(subject),
     open: { id, entry },
   };
 }

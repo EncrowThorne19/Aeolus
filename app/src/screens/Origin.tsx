@@ -1,10 +1,9 @@
 import type { ReactNode } from "react";
 import { View } from "react-native";
 import { tr } from "../../../client/text.js";
-import type { Identity } from "../../../client/appearance.js";
 import type { Place } from "../../../client/transcript.js";
 import { useActions } from "../session";
-import { CompactButton, SubjectMark, Text, themed } from "../ui";
+import { CompactButton, Text, themed } from "../ui";
 
 /** The first line of a sheet: whose it is, and the way to its conversation. */
 export function Origin(props: {
@@ -38,33 +37,27 @@ export function Origin(props: {
 
 /** The target of a restore or deletion. Never elide the directory. */
 export function ConversationTarget({
-  mark,
   title,
   directory,
 }: {
-  mark?: Identity;
   title: string;
   directory: string;
 }) {
   const styles = useStyles();
   return (
     <View testID="conversation-target" style={styles.target}>
-      {mark && <SubjectMark mark={mark} size={40} />}
-      <View style={styles.words}>
-        <Text kind="heading">{title}</Text>
-        {!!directory && (
-          <Text kind="small" selectable>
-            {directory}
-          </Text>
-        )}
-      </View>
+      <Text kind="heading">{title}</Text>
+      {!!directory && (
+        <Text kind="small" selectable>
+          {directory}
+        </Text>
+      )}
     </View>
   );
 }
 
 const useStyles = themed(() => ({
-  target: { flexDirection: "row", alignItems: "center", gap: 12 },
-  words: { flex: 1, minWidth: 0, gap: 3 },
+  target: { gap: 3 },
   // A large font moves the link below the text.
   line: {
     flexDirection: "row",

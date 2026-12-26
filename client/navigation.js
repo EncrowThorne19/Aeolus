@@ -5,7 +5,6 @@ import { archivable, archived, brief, spoken } from "./archive.js";
 import { marks, supported } from "./delegation.js";
 import { deletable } from "./deletion.js";
 import { summary } from "./markdown.js";
-import { identity } from "./appearance.js";
 import {
   active,
   agentName,
@@ -43,7 +42,6 @@ import { date, divider, number, stamp, tr } from "./text.js";
  * A conversation in the drawer. A press opens `question` or else `open`. One
  * with `archived` cannot open. A press shows what is known of it.
  * @typedef {object} Session
- * @property {import("./appearance.js").Identity} [mark]
  * @property {string} key
  * @property {string} title
  * @property {string} label
@@ -81,11 +79,9 @@ import { date, divider, number, stamp, tr } from "./text.js";
  * @property {Run} run
  *
  * @typedef {object} Card
- * @property {import("./appearance.js").Identity} [mark]
  * @property {string} key
  * @property {Run} run
  * @property {boolean} waiting It does not work. The text says why.
- * @property {string | undefined} actor
  * @property {string} title
  * @property {string} label
  * @property {string} caption
@@ -101,7 +97,7 @@ import { date, divider, number, stamp, tr } from "./text.js";
  * A row of the menu. One with a request asks its question first. `danger`
  * marks what destroys something.
  * @typedef {{ key: string, label: string, icon: string, danger?: boolean, request?: import("./compose.js").Request }} MenuRow
- * @typedef {{ key: string, title?: string, detail?: string, hint?: string, mark?: import("./appearance.js").Identity, rows: MenuRow[] }} MenuGroup
+ * @typedef {{ key: string, title?: string, detail?: string, hint?: string, rows: MenuRow[] }} MenuGroup
  */
 
 /** @param {(string | false | null | undefined)[]} parts */
@@ -270,7 +266,6 @@ export function sidebar(state, page, id, now = Date.now()) {
   /** @param {string} id @param {{ run?: Run, notice?: Notice }} [of] @returns {Session} */
   function session(id, { run, notice } = {}) {
     const name = title(state, id),
-      subject = subjects.get(id),
       finishing = off.get(id),
       unread = notice && (notice.needs ? tr("Needs you") : tr("Unread"));
     const delegation =
@@ -278,7 +273,6 @@ export function sidebar(state, page, id, now = Date.now()) {
       join(tr("Delegation off"), finishing && tr("Finishing executor jobs"));
     return {
       key: notice ? "notice-" + notice.id : "subject-" + id,
-      mark: subject && identity(subject),
       title: name,
       label: join(unread, name, delegation),
       hint: subjects.get(id)?.cwd,
@@ -316,7 +310,6 @@ export function sidebar(state, page, id, now = Date.now()) {
   const sessions = (runs) => runs.map((run) => session(run.subject, { run }));
   const resting = [...archived(state)].reverse().map((s) => ({
     key: "archived-" + s.id,
-    mark: identity(s),
     title: s.title,
     label: join(tr("Archived"), s.title),
     hint: s.cwd,
@@ -460,7 +453,6 @@ export function menu(state, page, id) {
   return [
     {
       key: "conversation",
-      mark: identity(subject),
       title: subject.title,
       detail: join(folder(cwd), agentName(adapter), model),
       hint: join(cwd, agentName(adapter), model),
@@ -540,7 +532,6 @@ export function history(
     rows.push({
       key: run.id,
       title: name,
-      mark: subject && identity(subject),
       time,
       day,
       run,
@@ -662,8 +653,6 @@ function card(state, run, waiting, now) {
   return {
     key: run.id,
     run,
-    mark: subject && identity(subject),
-    actor,
     title: name,
     label: name + " · " + status(run),
     caption: join(

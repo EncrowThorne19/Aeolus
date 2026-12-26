@@ -102,15 +102,3 @@ export const dark = {
   brandBottom: "#d4dfe9",
   brandInk: "#101115",
 };
-
-// A conversation keeps the same colors when the device changes scheme.
-export const gradients = {
-  azure: ["#51c6f6", "#1374dc"],
-  grape: ["#b28aff", "#7753d8"],
-  orange: ["#ffbc51", "#f37a36"],
-  mint: ["#46d6b0", "#109d86"],
-  rose: ["#fa89a1", "#e04475"],
-  slate: ["#6a839f", "#36465e"],
-  teal: ["#46c9dd", "#107494"],
-  amber: ["#f5b943", "#b36507"],
-};

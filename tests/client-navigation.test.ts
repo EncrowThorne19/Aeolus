@@ -408,10 +408,7 @@ test("the header and the menu describe the open conversation", () => {
     ["configure", "rotate", "history"],
     without("history"),
   ]);
-  state.subjects[1].appearance = { icon: "chip", color: "grape" };
-  const { title, detail, hint, mark } = web.menu(state, "chat", "two")[0];
-  assert.deepEqual(mark, state.subjects[1].appearance);
-  assert.equal(web.menu(state, "chat", "main")[0].mark, undefined);
+  const { title, detail, hint } = web.menu(state, "chat", "two")[0];
   assert.deepEqual(
     [title, detail, hint],
     ["Project two", "two · Claude", "/work/two · Claude"],
@@ -524,8 +521,6 @@ test("history filters before paging and groups the matches by local date", () =>
       ["Yesterday", "17:00"],
     ],
   );
-  assert.deepEqual(rows[0].mark, rows[4].mark);
-  assert.equal(rows[3].mark, undefined);
   assert.equal(find(" CalENdar ", 1)[0].key, "yesterday");
   assert.equal(find("PROJECT TWO")[0].day, "Today");
   assert.equal(find("atlas")[0].key, "early");

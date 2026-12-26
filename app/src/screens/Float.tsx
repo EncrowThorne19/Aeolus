@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
-import { identity } from "../../../client/appearance.js";
 import { header } from "../../../client/navigation.js";
 import { title } from "../../../client/model.js";
 import type { Mark } from "../../../client/progress.js";
@@ -12,15 +11,7 @@ import {
   useSession,
   type View as Session,
 } from "../session";
-import {
-  IconButton,
-  radius,
-  Sheet,
-  SubjectMark,
-  themed,
-  usePanels,
-  useTip,
-} from "../ui";
+import { IconButton, radius, Sheet, themed, usePanels, useTip } from "../ui";
 import { arrival, stands } from "../ui/motion";
 import { Conversation } from "./Conversation";
 import { ConversationName } from "./ConversationName";
@@ -122,14 +113,9 @@ function Outline() {
 function Heading({ subject }: { subject: string }) {
   const styles = useStyles();
   const { expand } = useActions();
-  const mark = useSession((s) => {
-    const project = s.state.subjects.find((one) => one.id === subject);
-    return project && identity(project);
-  });
   const turn = useSession((s) => header(s.state, "chat", subject).turn);
   return (
     <View style={styles.heading}>
-      {mark && <SubjectMark mark={mark} />}
       <View style={styles.name}>
         <ConversationName page="chat" subject={subject} prefix="float-" />
       </View>

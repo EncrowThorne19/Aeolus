@@ -5,8 +5,6 @@ import type { Run } from "../../../client/snapshot.js";
 import { tr } from "../../../client/text.js";
 import { useActions, useSession } from "../session";
 import {
-  AgentMark,
-  SubjectMark,
   usePanels,
   Badge,
   headerHeight,
@@ -153,11 +151,6 @@ const WorkCard = memo(function WorkCard(props: {
         onPress={() => onOpen(card.open)}
         style={styles.line}
       >
-        {card.mark ? (
-          <SubjectMark mark={card.mark} size={34} />
-        ) : (
-          <AgentMark agent={card.actor} size={21} />
-        )}
         <View style={styles.fill}>
           <Text kind="label" lines={1} style={styles.title}>
             {card.title}
@@ -176,8 +169,10 @@ const WorkCard = memo(function WorkCard(props: {
             )}
           </View>
         </View>
-        {waiting ? <RunMark mark="waiting" /> : (
-        <Dot tone={since !== undefined ? "live" : "muted"} />
+        {waiting ? (
+          <RunMark mark="waiting" />
+        ) : (
+          <Dot tone={since !== undefined ? "live" : "muted"} />
         )}
       </Press>
       <Text tone={waiting ? "amber" : "mid"} lines={4}>

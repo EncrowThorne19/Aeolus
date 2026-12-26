@@ -249,7 +249,7 @@ settings.
   A [card](#follow-a-turn) shows the work of a turn until it is over. Then
   one line gives its state and duration. A failed turn is red and says why.
   Project turns start folded. Each card shows the request above its
-  result or current state and job count. Select the icon to expand it.
+  result or current state and job count. Select the arrow to expand it.
   The project link shows the title. Its tooltip and accessible name
   include the folder. Tables, lists and headings in a preview appear as
   plain text. Press the request or use **Expand turn** or **Fold turn**
@@ -576,13 +576,6 @@ Open a project and select its name in the header, or
 directory, architect and model. **Reasoning** shows the same level as
 the composer when the daemon supplies one. A preference for another
 architect stays with that architect after a handoff.
-
-**Conversation icon** previews a symbol and color beside the title.
-Escape discards the preview. Select **Save appearance** to share the result
-with the app. The mark follows a conversation into the archive, search
-and deletion screen. Conversations in the same directory can have
-different icons. **Automatic** uses the title suggestion when available
-and otherwise picks a stable default. Renaming the conversation leaves manual choices intact.
 
 The **Delegation** switch controls
 Aeolus executor jobs for this conversation only. See

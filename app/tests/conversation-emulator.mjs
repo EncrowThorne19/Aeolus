@@ -1136,62 +1136,6 @@ const cases = {
     ok("the app survives a new screen while a project floats");
   },
 
-  /** The native radio groups, the preview and the pinned Save action. */
-  async appearance() {
-    await project("reads");
-    await tap("conversation");
-    const saved = async () =>
-      (await f.api()).subjects.find((s) => s.id === "reads").appearance;
-    const writes = () =>
-      posts.filter((path) => path === "subjects/reads/configure").length;
-    const selected = (id) =>
-      find("selected " + id, (n) => n.id === id && n.checked);
-    const closed = () => gone("preview", (n) => n.id === "appearance-save");
-    const ready = () =>
-      find(
-        "Save after reconnecting",
-        (n) => n.id === "appearance-save" && n.enabled,
-      );
-    const save = async (before) => {
-      // A lost connection can disable Save while the preview stays open.
-      const button = await ready();
-      assert.equal(writes(), before);
-      press(button);
-      await closed();
-      assert.equal(writes(), before + 1);
-    };
-    await tap("appearance");
-    await selected("icon-auto");
-    assert.equal((await byId("appearance-save")).enabled, false);
-    await tap("icon-radio");
-    await selected("icon-radio");
-    back();
-    await closed();
-    assert.equal(await saved(), undefined);
-    assert.equal(writes(), 0);
-
-    await tap("appearance");
-    await selected("icon-auto");
-    await tap("icon-radio");
-    await tap("color-grape");
-    await selected("color-grape");
-    await ready();
-    capture("appearance");
-    await save(0);
-    assert.deepEqual(await saved(), { icon: "radio", color: "grape" });
-
-    await tap("appearance");
-    await selected("icon-radio");
-    await selected("color-grape");
-    await tap("icon-auto");
-    await tap("color-auto");
-    await save(1);
-    assert.equal(await saved(), undefined);
-    back();
-    await gone("settings", (n) => n.id === "appearance");
-    ok("a conversation icon and color preview, save and return to automatic");
-  },
-
   async license() {
     await drawer();
     await tap("settings-link");

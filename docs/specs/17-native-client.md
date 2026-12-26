@@ -4,7 +4,7 @@ The mobile app is a client of the private HTTP and WebSocket listener. It
 draws native controls through React Native. It never embeds a web page.
 The app and the browser render one set of components. The browser runs an
 [export of the app](#browser-client). The [client design](../development/client-design.md)
-defines surfaces, color, typography, conversation marks and motion.
+defines surfaces, color, typography, state marks and motion.
 
 The requirements below apply to Android and iOS. Only Android is tested and
 released. The iOS code is **untested**, and no workflow builds it.
@@ -321,7 +321,7 @@ The console at work has a block of its own, see
 
 A folded turn uses one surface with separate request and result rows.
 The second row shows the result or state with the number of jobs when
-known. Pressing the project icon or the request unfolds the turn.
+known. Pressing the chevron or the request unfolds the turn.
 Pressing the result on the console opens the project at that reply.
 For a direct console answer, either row unfolds the turn. All turns fold and unfold
 together from the actions. The first row that begins on the screen and remains
@@ -677,8 +677,6 @@ what each part says, by the same rules as the
   there opens the conversation again. One that
   [floated](#a-project-above-the-console) closes and floats again at the same
   line with the same draft.
-- Use the same project mark before, during and after archiving. An old
-  snapshot with no icon or color uses the stable fallback for its ID.
 - A press on an archived conversation opens a sheet with its title, directory,
   last activity, reason and unread results. It says that the messages are kept
   and need a restore, and offers **Restore and open** and **Delete

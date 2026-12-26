@@ -1,6 +1,5 @@
 import { archived } from "./archive.js";
 import { summary } from "./markdown.js";
-import { identity } from "./appearance.js";
 import { title } from "./model.js";
 import { tr } from "./text.js";
 
@@ -11,7 +10,6 @@ import { tr } from "./text.js";
  * @typedef {object} Result
  * @property {string} key
  * @property {"project" | "message" | "archived"} kind An archived one opens its facts.
- * @property {import("./appearance.js").Identity} [mark]
  * @property {number} [at]
  * @property {Excerpt} title
  * @property {Excerpt} text
@@ -117,7 +115,6 @@ export function search(state, query, scope = "all") {
   const project = (s, kind = "project") => ({
     key: (kind === "project" ? "subject-" : "archived-") + s.id,
     kind,
-    mark: identity(s),
     title: excerpt(s.title, text, 12),
     text: excerpt(matches(s.cwd) && wanted ? s.cwd : tail(s.cwd), text, 20),
     open: { id: s.id },
@@ -151,7 +148,6 @@ export function search(state, query, scope = "all") {
     scope === "projects"
       ? []
       : latest(state.entries, 60, (e) => matches(e.text));
-  const subjects = new Map(state.subjects.map((s) => [s.id, s]));
   const old =
     scope === "messages"
       ? []
@@ -165,18 +161,14 @@ export function search(state, query, scope = "all") {
     ...group(
       "messages",
       tr("Messages"),
-      messages.map((e, i) => {
-        const subject = subjects.get(e.subject);
-        return {
-          key: e.subject + "-" + (e.id ?? i),
-          kind: "message",
-          mark: subject ? identity(subject) : undefined,
-          at: e.at ?? undefined,
-          title: excerpt(title(state, e.subject)),
-          text: excerpt(words(e.text, wanted), text, 20),
-          open: { id: e.subject, entry: e.id },
-        };
-      }),
+      messages.map((e, i) => ({
+        key: e.subject + "-" + (e.id ?? i),
+        kind: "message",
+        at: e.at ?? undefined,
+        title: excerpt(title(state, e.subject)),
+        text: excerpt(words(e.text, wanted), text, 20),
+        open: { id: e.subject, entry: e.id },
+      })),
     ),
     ...group(
       "archived",

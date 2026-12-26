@@ -158,7 +158,7 @@ new messages there. Tap it once for the first of them and again for the end.
 **Earlier messages** at the top loads more.
 
 On the console, a project card shows your request above its result or
-current state. Tap the project icon or the request to expand the turn.
+current state. Tap the arrow or the request to expand the turn.
 Tap the arrow to fold it again. Tap the result to open the full reply in
 its project.
 **Fold all** and **Unfold all** in **Actions** change every turn and keep your
@@ -306,14 +306,6 @@ architect in this conversation or its configured default when available.
 **Delegation** decides whether its architect may
 hand work to executors. The switch changes after the daemon has saved it and
 is disabled while the app is offline.
-
-Open **Conversation icon** to preview an icon and a color beside the
-conversation title. Go back to discard the preview. Tap **Save appearance**
-to keep the choice on this daemon for both the app and the
-browser. Select **Automatic** separately for either field to undo a choice.
-The suggested icon comes from the title request. Older conversations keep
-a stable default without a model call. The same icon identifies the
-conversation in the archive, search results and deletion screen.
 
 The button with the three dots opens **Actions**. What concerns the open
 project stands first, below its name, directory and model. **Rotate session**

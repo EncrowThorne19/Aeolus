@@ -1,7 +1,6 @@
 // Conversations that left the list: what a client shows of them, how it moves
 // one there and back, and the daemon's fixed texts about them. The terminal
 // follows the same rules in tui/src/view/archive.rs and tui/src/archive.rs.
-import { identity } from "./appearance.js";
 import { refusal } from "./commands.js";
 import { age, folder } from "./model.js";
 import { date, number, tr } from "./text.js";
@@ -12,7 +11,6 @@ import { date, number, tr } from "./text.js";
  *
  * What the snapshot knows about one. Its messages are not among it.
  * @typedef {object} Details
- * @property {import("./appearance.js").Identity} mark
  * @property {string} title
  * @property {string} directory
  * @property {{ key: string, text: string }[]} facts
@@ -72,7 +70,6 @@ export function details(state, id, now = Date.now()) {
   const why = reason(s);
   return {
     title: s.title,
-    mark: identity(s),
     directory: s.cwd ?? "",
     facts: [
       ...(s.lastActivity

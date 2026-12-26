@@ -2,7 +2,6 @@ import { useEffect, useReducer, useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { archivable } from "../../../client/archive.js";
 import { deletable } from "../../../client/deletion.js";
-import { identity } from "../../../client/appearance.js";
 import { refusal } from "../../../client/commands.js";
 import { delegationSwitch } from "../../../client/delegation.js";
 import { configurable, facts, header } from "../../../client/navigation.js";
@@ -13,7 +12,6 @@ import {
   AgentMark,
   Button,
   Dot,
-  SubjectMark,
   Icon,
   Sheet,
   Switch,
@@ -21,7 +19,6 @@ import {
   themed,
 } from "../ui";
 import { useFirst } from "./ConversationDevice";
-import { Appearance } from "./Appearance";
 
 /** What a conversation runs with, whether it may delegate, and its end. */
 export function ConversationSettings(props: {
@@ -40,7 +37,6 @@ export function ConversationSettings(props: {
     change.observe(state);
     return {
       ...facts(state, subject),
-      mark: identity(state.subjects.find((s) => s.id === subject)!),
       working: header(state, "chat", subject).working,
       delegation: change.describe(state, online),
       archivable: archivable(state, subject),
@@ -66,7 +62,6 @@ export function ConversationSettings(props: {
   return (
     <Sheet title={tr("Conversation settings")} onClose={close}>
       <View style={styles.intro}>
-        <SubjectMark mark={view.mark} size={44} />
         <View style={styles.name}>
           <Text kind="heading" selectable>
             {view.title}
@@ -124,7 +119,6 @@ export function ConversationSettings(props: {
           {tr(note)}
         </Text>
       )}
-      <Appearance key={subject} subject={subject} />
       {(view.archivable || view.deletable) && (
         <View style={styles.end}>
           {view.archivable && (

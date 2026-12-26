@@ -655,6 +655,16 @@ const cases = {
     const above = await request.boundingBox();
     const below = await result.boundingBox();
     assert(Math.abs(above.y + above.height - below.y) <= 1, "one surface");
+    const start = (row, text) =>
+      row
+        .getByText(text)
+        .first()
+        .evaluate((n) => n.getBoundingClientRect().x);
+    const [asked, came] = await Promise.all([
+      start(request, /^Request 999: /),
+      start(result, "Claude"),
+    ]);
+    assert(Math.abs(asked - came) < 1, `one edge: ${asked} and ${came}`);
     // At the end, where the list would otherwise follow the new text. React
     // draws on a message to itself, which takes some frames on a busy page.
     for (const late of [0, 120]) {

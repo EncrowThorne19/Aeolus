@@ -23,7 +23,6 @@ import {
   Icon,
   Markdown,
   Press,
-  SubjectMark,
   radius,
   Text,
   themed,
@@ -283,11 +282,7 @@ function Tools({
           onPress={() => fold(row)}
           style={styles.fold}
         >
-          {folded && source?.mark ? (
-            <SubjectMark mark={source.mark} size={30} />
-          ) : (
-            <Chevron open={!folded} tone="mid" />
-          )}
+          <Chevron open={!folded} tone="mid" />
         </Press>
       )}
       {source && !folded && <Source source={source} />}
@@ -336,7 +331,12 @@ function Source(props: {
       style={[styles.source, props.short && styles.short]}
     >
       <View style={styles.chip}>
-        <Text kind="small" tone="mid" lines={1} style={styles.shrink}>
+        <Text
+          kind="small"
+          tone={props.short ? "body" : "mid"}
+          lines={1}
+          style={[styles.shrink, props.short && styles.named]}
+        >
           {props.short ? (source.title ?? source.label) : source.label}
         </Text>
         <Icon name="link" size={11} tone="mid" />
@@ -635,7 +635,7 @@ const useStyles = themed((c) => ({
     gap: 5,
     paddingRight: 8,
   },
-  result: { paddingLeft: 17, paddingRight: 15, gap: 7 },
+  result: { paddingRight: 15, gap: 7 },
   title: { fontWeight: "600" },
   level: { flex: 1 },
   narrow: { marginLeft: 30 },
@@ -656,6 +656,8 @@ const useStyles = themed((c) => ({
     paddingHorizontal: 4,
     borderRadius: radius.control,
   },
+  // The only name of the conversation in a folded turn.
+  named: { fontWeight: "600" },
   short: { minWidth: touch, maxWidth: "38%", justifyContent: "center" },
   folded: {
     minHeight: touch,
@@ -665,7 +667,16 @@ const useStyles = themed((c) => ({
     paddingLeft: touch + 4,
     borderRadius: radius.control,
   },
-  mark: { width: 14, alignItems: "center" },
+  // Below the mark that folds the turn. The texts of both lines line up.
+  mark: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    left: 2,
+    width: touch,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   author: { flexShrink: 0, maxWidth: "34%", fontWeight: "600" },
   excerpt: { flex: 1, minWidth: 0 },
   told: { paddingLeft: gutter, paddingTop: 2 },

@@ -18,7 +18,6 @@ import {
   reason,
   status,
 } from "./run.js";
-import { identity } from "./appearance.js";
 import { date, number, tr } from "./text.js";
 
 /**
@@ -34,7 +33,6 @@ import { date, number, tr } from "./text.js";
  * @property {import("./run.js").Head} head
  * @property {string} status The whole state in words
  * @property {string} [reason] Why it waits
- * @property {import("./appearance.js").Identity} [mark]
  * @property {ReturnType<typeof measurements>} readings
  * @property {string} [job] The name of a delegated job
  * @property {string} [category]
@@ -176,7 +174,6 @@ export function details(state, shown, now = Date.now()) {
   const run = state.runs.find((r) => r.id === shown.id);
   if (!run || !sameCommand(run, shown))
     return { title: name, notice: replaced() };
-  const subject = state.subjects?.find((s) => s.id === run.subject);
   const member = job(run);
   const facts = [
     ...measured(run, now),
@@ -208,7 +205,6 @@ export function details(state, shown, now = Date.now()) {
   return {
     title: name,
     head: top,
-    mark: subject && identity(subject),
     readings: measurements(run),
     status: status(run, now),
     reason: top.mark === "waiting" ? reason(state, run, now) : undefined,

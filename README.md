@@ -99,11 +99,10 @@ on an arm64 device with Android 7.0 or later.
   their subagents and their delegated jobs. You also see [what the console
   is doing](docs/guide/web.md#watch-the-console-work) with a new message.
 - **Keep the list tidy.** Questions and unread replies have an
-  [inbox](docs/guide/terminal.md#work-through-the-inbox). Conversations have
-  [icons and colors](docs/guide/web.md#configure-a-conversation). You can
+  [inbox](docs/guide/terminal.md#work-through-the-inbox). You can
   [archive](docs/guide/web.md#archive-a-conversation) or
-  [delete](docs/guide/web.md#delete-a-conversation) them, and idle ones are
-  [archived after 30 days](docs/guide/configuration.md#archive-old-conversations).
+  [delete](docs/guide/web.md#delete-a-conversation) conversations, and idle
+  ones are [archived after 30 days](docs/guide/configuration.md#archive-old-conversations).
 - **Edit with Vim commands.** Drafts in the terminal understand
   [motions, text objects and undo](docs/guide/terminal.md#read-and-reply).
 - **Work in parallel in one project.** Run several sessions in the same

@@ -92,9 +92,9 @@ the window. Group content on solid paper. Reserve `Glass` and `Frost` for
 controls. Keep text sharp and the selected control legible with blur off.
 Honor a browser request for reduced transparency without remounting a
 control or waiting for a reload.
-Use `Brand` for the product, `AgentMark` for providers and `SubjectMark`
-for a conversation, including its folded turn, floating heading, archive
-and confirmations. Share `ConversationTarget` across restore and delete.
+Use `Brand` for the product and `AgentMark` for providers. A conversation
+has no icon. Show its title and the marks of its state. Share
+`ConversationTarget` across restore and delete.
 Keep the two folded lines separate for measurement, focus and actions.
 Keep shared sizes and hues in the design tokens. Inspect narrow and wide screenshots
 in light and dark mode with English and Chinese text.
@@ -106,8 +106,6 @@ Import them from `src/ui`. The comments there describe the properties.
   of a text. `Markdown` draws a reply and `CopyButton` copies one.
 - Marks: `Icon`, `AgentMark`, `Badge`, `Dot`, `Spinner`, `Elapsed`, `Meter` and
   `Shares`, which draws several limits as segments of one bar.
-  Pair `SubjectMark` with a title. A decorative mark can repeat, and
-  neither its hue nor its shape denotes the status of a run.
 - Actions: `Button` and `IconButton` with a `kind` (`default`, `primary`,
   `danger`, `contrast`, `quiet`), `busy` and `disabled`. Use `contrast` for a
   neutral entry or recovery action. An `IconButton` can carry a number
@@ -430,8 +428,7 @@ a browser that signs in, moves around and reads what it stores.
 `tests/conversation.mjs` measures every painted frame of a conversation, and
 `tests/conversation-emulator.mjs` repeats the scrolling, reading and writing
 with a release build. Its `floating` case opens a project above the console
-and types on the software keyboard. Its `appearance` case checks the native
-radio groups and compares saved choices with the daemon's record.
+and types on the software keyboard.
 Check gestures, the keyboard and the system bars on a device. The optional
 [linkedReading case](../docs/development/testing.md#mobile-client) checks read
 receipts with a browser and the TUI on the same fixture daemon. Run it alone on

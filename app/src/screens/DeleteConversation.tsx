@@ -82,11 +82,7 @@ export function DeleteConversation(props: {
         />
       }
     >
-      <ConversationTarget
-        mark={view.mark}
-        title={view.title}
-        directory={view.directory}
-      />
+      <ConversationTarget title={view.title} directory={view.directory} />
       {!!alert && (
         <Text testID="delete-alert" tone="red" accessibilityRole="alert">
           {alert}

@@ -291,14 +291,11 @@ const cases = {
       await item(line).click();
       await ui.floats("Field notes");
       await of("highlight").waitFor();
-      // The preview keeps the project mark next to its title. Only a slim
-      // line points out the target, leaving selection and links available.
-      const tile = await ui.float
-        .locator("svg:has([id^=mark])")
-        .first()
-        .boundingBox();
+      // The heading begins with the title. Only a slim line points out the
+      // target, leaving selection and links available.
       const heading = await of("float-title").boundingBox();
-      assert(tile && tile.x + tile.width <= heading.x + 1);
+      const left = heading.x - (await ui.float.boundingBox()).x;
+      assert(left < 24, "the title begins at " + left);
       const lineStyle = await of("highlight").evaluate((node) => {
         const { width, pointerEvents, backgroundColor } =
           getComputedStyle(node);

@@ -516,9 +516,9 @@ wide desktop. Check the light and dark skies, title face, corner radii
 and card spacing in the gallery. Inspect a conversation with a long name,
 a live run and a draft in each layout. Include an engine without backdrop
 blur. Check that text stays readable when it moves under the controls.
-Compare folded cards, the floating project and the full reader. Verify
-that the same mark survives a restore. Exercise both usage layouts with
-an empty limit, a failed refresh and several providers.
+Compare folded cards, the floating project and the full reader. Check
+that the names in a list start at one edge in every state. Exercise both
+usage layouts with an empty limit, a failed refresh and several providers.
 
 Run `node --test tests/client-*.test.ts` from the root. The cases drive
 `client/` with a controlled clock, socket and responses, follow a real
@@ -634,10 +634,7 @@ screen readers. Measure the gap to the previous reply with both edges in
 view so the keyboard cannot hide the reference point. The
 `floating` case opens a project above the console, presses two keys on the
 software keyboard, lets a draft grow above it and closes the project with
-the back action and a swipe. The `appearance` case checks the native radio
-groups, dismisses a preview, saves both choices, reopens the sheet and
-restores automatic choices. It compares the visible choices with the
-daemon's record and counts writes. The `license` case opens About, checks
+the back action and a swipe. The `license` case opens About, checks
 the start of the served license and scrolls to its last paragraph. Inspect
 both screenshots. The `liveReading` case
 in both conversation scripts holds a native client open after its public reply.

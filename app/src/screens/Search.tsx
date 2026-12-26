@@ -13,7 +13,6 @@ import {
   Icon,
   IconButton,
   Segments,
-  SubjectMark,
   radius,
   Row,
   Rows,
@@ -147,20 +146,13 @@ export function Search({ close }: { close: () => void }) {
 
 const ResultRow = memo(function ResultRow({ result }: { result: Result }) {
   const { peek, show } = useActions();
-  const { key, kind, title, text, mark, at, open: place } = result;
+  const { key, kind, title, text, at, open: place } = result;
   const styles = useStyles();
   return (
     <View style={styles.row}>
       <Rows>
         <Row
           id={"result-" + key}
-          leading={
-            mark ? (
-              <SubjectMark mark={mark} size={34} />
-            ) : (
-              <Icon name={kind === "archived" ? "archive" : kind === "project" ? "project" : "chat"} tone="mid" />
-            )
-          }
           trailing={
             <View style={styles.trailing}>
               {!!at && <Text kind="small">{stamp(at)}</Text>}
@@ -171,10 +163,10 @@ const ResultRow = memo(function ResultRow({ result }: { result: Result }) {
           detail={<Found in={text} />}
           lines={kind === "message" ? 2 : 1}
           onPress={() =>
-        kind === "archived"
-          ? show("ArchivedConversation", { subject: place.id })
-          : peek(place.id, place.entry)
-      }
+            kind === "archived"
+              ? show("ArchivedConversation", { subject: place.id })
+              : peek(place.id, place.entry)
+          }
         />
       </Rows>
     </View>
