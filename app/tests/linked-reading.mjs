@@ -152,15 +152,15 @@ export async function linkedReading(f, listen, token, phone) {
       await phone.tap("notice-" + second);
       await f.until((s) => s.inbox.length === 0);
       await phone.byText("ok from phone");
+      // It closes to the projects that it was opened from.
       await phone.tap("close");
-      await phone.tap("projects");
       await phone.byId("panel-left");
       await cleared(second);
       assert.deepEqual(phone.posts, ["inbox/" + second + "/read"]);
       assert.equal(writes.length, 1);
       phone.ok("an Android read reached both peers");
-      await phone.tap("main-link");
-      await phone.byId("draft");
+      await phone.tap("to-console");
+      await phone.byId("write");
       await phone.tap("projects");
       await phone.byId("panel-left");
 

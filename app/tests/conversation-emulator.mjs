@@ -39,14 +39,22 @@ const ok = (text) => console.log("ok " + text);
 let count = 0;
 const fresh = (name) => name + "-" + ++count;
 
-/** What is on screen. `top` and `bottom` end at the edge of a scroll view. */
+/**
+ * What is on screen, from the project that floats on if there is one. The view
+ * below it can have the same IDs. `top` and `bottom` end at the edge of a
+ * scroll view.
+ */
 function nodes(...options) {
   let xml = "";
   // The dump fails while an animation runs.
   try {
     xml = adb("exec-out", "uiautomator", "dump", ...options, "/dev/tty");
   } catch {}
-  return screenNodes(xml).map((node) => {
+  const list = screenNodes(xml);
+  const from = list.findIndex((n) => n["resource-id"] === "float");
+  // With the windows the keyboard comes first.
+  const front = from < 0 || options.length ? list : list.slice(from);
+  return front.map((node) => {
     const [left, top, right, bottom] = node.bounds.match(/\d+/g).map(Number);
     return {
       id: node["resource-id"],
@@ -230,51 +238,50 @@ const swipeIn = (y) => {
   const [from, to] = [50, 300].map((n) => Math.round(n * density));
   shell("input", "swipe", from, y, to, y, 200);
 };
-/** The list of projects. Only the console has a button for it. */
-const drawer = async () => {
-  const head = await find("header", (n) => /^(projects|back)$/.test(n.id));
-  // Code that is wider than the screen keeps a swipe to itself.
-  if (head.id === "projects") press(head);
-  else swipeIn(head.y);
+/** What floats, or nothing. */
+const floating = () => {
+  const list = nodes();
+  return list[0]?.id === "float" ? list : [];
+};
+const lands = () => gone("a floating project", (n) => n.id === "float");
+/** Close what floats, which covers the bar. */
+const land = async () => {
+  if (!floating().length) return;
+  await tap("close");
+  await lands();
+};
+/** The settings of what floats. A sheet above it comes before it. */
+const settings = async () => {
+  await tap("float-conversation");
+  await until("its settings", () =>
+    nodes("--windows").some((n) => n.id === "delete"),
+  );
+};
+/** The list of projects. */
+const projects = async () => {
+  await land();
+  await tap("projects");
   await byId("panel-left");
   await wait(500);
 };
-const choose = async (id) => {
-  await drawer();
+/** Go into a project, which floats above the list. */
+const project = async (id) => {
+  await projects();
   press(
     await until("project " + id, async () => {
       // The console renames a new project after a while.
       const { title } = (await f.api()).subjects.find((s) => s.id === id);
-      // The screen behind the drawer can have this title as well.
-      const list = nodes();
-      const from = list.findIndex((n) => n.id === "panel-left");
-      return list.find((n, i) => i > from && n.text === title);
+      return seen((n) => n.text === title);
     }),
   );
-  await gone("drawer", (n) => n.id === "panel-left");
-};
-/** What floats above the console, which can have the same IDs. */
-const floating = () => {
-  const list = nodes();
-  const from = list.findIndex((n) => n.id === "float");
-  return from < 0 ? [] : list.slice(from);
-};
-/** Show the project that floats in full, if there is one. */
-const enter = async () => {
+  await until("a floating project", () => floating().length);
+  await byId("entries");
   await wait(500);
-  if (!floating().length) return;
-  await tap("expand");
-  await gone("a floating project", (n) => n.id === "float");
-};
-/** Go into a project, from the console through the one that floats. */
-const project = async (id) => {
-  await choose(id);
-  await enter();
 };
 const home = async () => {
-  await drawer();
-  await tap("main-link");
-  await gone("drawer", (n) => n.id === "panel-left");
+  await land();
+  await tap("to-console");
+  await gone("the projects", (n) => n.id === "panel-left");
 };
 const atEnd = () => gone("button to the end", (n) => n.id === "latest");
 /** The button leads to the first new message and from there to the end. */
@@ -392,11 +399,10 @@ const cases = {
         return found;
       });
     const row = await visible("a table", (n) => n.text === "Duplicates");
+    // Only a wider window has drawers.
     swipeIn(row.y);
-    await byId("panel-left");
-    await wait(500);
-    back();
-    await gone("drawer", (n) => n.id === "panel-left");
+    await wait(1000);
+    assert(floating().length, "The swipe closed the project");
     assert(
       inside((n) => n.text === "Duplicates"),
       "The text has moved",
@@ -407,7 +413,7 @@ const cases = {
       (n) => n.sideways && n.top <= code.top && n.bottom >= code.bottom,
     );
     assert.equal(box?.sideways, "true", "The code does not scroll");
-    ok("a swipe from the edge opens the projects, also from a table");
+    ok("a swipe from the edge changes nothing, and long code still moves");
   },
 
   async remembering() {
@@ -481,6 +487,8 @@ const cases = {
         return now && Math.abs(now.x - before.x) > 100;
       });
       await wait(1500);
+      // What floats covers the list, docked or not.
+      if (floating().length) return;
       // The reading column can resize correctly even when the native
       // drawer is still translated off screen. Check its controls too.
       if (rotation && docks) {
@@ -509,17 +517,20 @@ const cases = {
     setting("system", "accelerometer_rotation", 0);
     setting("system", "user_rotation", 0);
     try {
+      await home();
+      await rotate(1);
+      if (docks) {
+        await tap("new-project");
+        await byId("create");
+        back();
+        await gone("project form", (n) => n.id === "create");
+        ok("the docked project list accepts a press after rotation");
+      }
+      await rotate(0);
       await project("reads");
       await toEnd();
       for (const rotation of [1, 0]) {
         await rotate(rotation);
-        if (rotation && docks) {
-          await tap("new-project");
-          await byId("create");
-          back();
-          await gone("project form", (n) => n.id === "create");
-          ok("the docked project list accepts a press after rotation");
-        }
         await atEnd();
         await byText(name(179));
       }
@@ -570,9 +581,8 @@ const cases = {
       if (opened.some((n) => n.id === "highlight")) break;
       assert(i < 4, "The opened entry has no mark");
       back();
-      await gone("a floating project", (n) => n.id === "float");
+      await lands();
     }
-    await enter();
     await byText("Reply notes5");
     capture("opened");
     await gone("highlight", (n) => n.id === "highlight");
@@ -633,7 +643,7 @@ const cases = {
     ok("the pressed row stays while its turn unfolds and folds");
   },
 
-  /** A project above the console, with the keyboard and the back action. */
+  /** A project above the list, with the keyboard and the back action. */
   async floating() {
     await home();
     await toEnd();
@@ -645,47 +655,35 @@ const cases = {
     );
     const row = await nearEnd(last);
     const of = (id) =>
-      until(id + " above the console", () =>
-        floating().find((n) => n.id === id),
-      );
+      until(id + " in front", () => floating().find((n) => n.id === id));
     const written = (text) =>
       until("the draft " + text, () =>
         floating().find((n) => n.id === "draft" && n.text === text),
       );
-    const landed = async (label, anchor = row) => {
-      await gone("a floating project", (n) => n.id === "float");
-      const { top } = await byId(anchor.id);
+    const landed = async (label) => {
+      await lands();
+      // It was opened from there.
+      await byId("project-list");
+      await tap("to-console");
+      const { top } = await byId(row.id);
       assert(
-        Math.abs(top - anchor.top) <= 2,
-        `${label} moved the console by ${top - anchor.top}`,
+        Math.abs(top - row.top) <= 2,
+        `${label} moved the console by ${top - row.top}`,
       );
-      await draft("Ask anything across your projects…");
     };
     const [wide, high] = shell("wm", "size").match(/\d+/g).map(Number);
     /** The heading, the text and the composer all have their room. */
     const fits = async (label, name, lines = 1) => {
-      const parts = [
-        "expand",
-        "close",
-        "entries",
-        "draft",
-        "send",
-        "message-composer",
-      ];
-      const [open, close, entries, field, send, box] = await until(
-        label,
-        () => {
-          const list = floating();
-          const all = parts.map((id) => list.find((n) => n.id === id));
-          return all.every(Boolean) && all;
-        },
-      );
+      const parts = ["close", "entries", "draft", "send", "message-composer"];
+      const [close, entries, field, send, box] = await until(label, () => {
+        const list = floating();
+        const all = parts.map((id) => list.find((n) => n.id === id));
+        return all.every(Boolean) && all;
+      });
       capture(name);
-      for (const button of [open, close]) {
-        assert(button.top > 40 * density, label + ": the console is visible");
-        assert(button.right <= wide, label + ": the heading is too wide");
-        assert(button.right - button.left >= 43 * density, label);
-      }
+      assert(close.top > 40 * density, label + ": the view below is visible");
+      assert(close.right <= wide, label + ": the heading is too wide");
+      assert(close.right - close.left >= 43 * density, label);
       assert(entries.top >= close.bottom - 2, label + ": the heading");
       assert(entries.bottom - entries.top > 60 * density, label + ": the text");
       assert(entries.bottom <= field.top + 2, label + ": the composer");
@@ -701,7 +699,7 @@ const cases = {
       );
       return send;
     };
-    await choose("reads");
+    await project("reads");
     await of("draft").then(press);
     await until("the keyboard", keyboard);
     // A burst of injected text can overtake the input connection on a
@@ -730,9 +728,9 @@ const cases = {
     assert(floating().length, "The keyboard took the project along");
     back();
     await landed("the back action");
-    ok("back closes the keyboard, then what floats, and the console stays");
+    ok("back closes the keyboard, then what floats, and all below it stays");
 
-    await choose("reads");
+    await project("reads");
     await of("draft").then(press);
     await until("the keyboard", keyboard);
     // Ctrl+A, then delete.
@@ -745,30 +743,12 @@ const cases = {
     shell("input", "swipe", x, y, x, Math.round(y + 400 * density), 200);
     await landed("a swipe down");
 
-    // A full visit records an end position as such. Start it at the limit.
-    await drag(-100);
-    assert(Math.abs((await byId(last.id)).top - last.top) <= 2);
-    await choose("notes");
-    await of("entries");
-    await wait(800);
-    const list = floating();
-    const { top, bottom } = list.find((n) => n.id === "entries");
-    const line = list.find(
-      (n) => n.text && n.top > top + 40 * density && n.bottom < bottom,
-    );
-    await tap("expand");
-    await gone("a floating project", (n) => n.id === "float");
-    await byText(line.text);
-    await tap("back");
-    await landed("the way back", last);
-    ok("the full project shows the same text, and the console is where it was");
-
     try {
       for (const scale of ["1.3", "2.0"]) {
         setting("system", "font_scale", scale);
         await wait(2500);
-        await draft("Ask anything across your projects…");
-        await choose("reads");
+        await byId("write");
+        await project("reads");
         await of("draft");
         await wait(800);
         await fits("larger text", "float-large-" + scale);
@@ -779,12 +759,12 @@ const cases = {
         back();
         await until("no keyboard", () => !keyboard());
         back();
-        await gone("a floating project", (n) => n.id === "float");
+        await lands();
       }
     } finally {
       setting("system", "font_scale", "1.0");
     }
-    await draft("Ask anything across your projects…");
+    await byId("write");
     ok("larger text leaves room for the heading, the text and the composer");
   },
 
@@ -846,14 +826,7 @@ const cases = {
     }
     await drag(-200);
     await reads(tall, "a reply read page by page");
-    await drawer();
-    const covered = fresh("drawer");
-    arrive(covered, 1);
-    await unread("behind a drawer", 2500);
-    back();
-    await reads(covered, "after a drawer");
-    await tap("more");
-    await byId("close");
+    await settings();
     const sheet = fresh("sheet");
     arrive(sheet, 1);
     await unread("behind a sheet", 2500);
@@ -891,12 +864,9 @@ const cases = {
     const end = `Reply ${last} ends here.`;
     await byText(end);
     posts.length = 0;
-    // The empty composer starts in the dock. Write expands the same field.
-    await byId("dock-chat");
     await tap("draft");
     await until("the keyboard", keyboard);
     await find("the focused composer", (n) => n.id === "draft" && n.focused);
-    await gone("the dock", (n) => n.id === "dock-chat");
     await byText(end);
     await atEnd();
     const { height } = { height: shell("wm", "size").match(/x(\d+)/)[1] };
@@ -972,7 +942,7 @@ const cases = {
     await project("notes");
     shell("am", "force-stop", app);
     launch();
-    await draft("Ask anything across your projects…");
+    await byId("write");
     await project("reads");
     await draft("For the console");
     ok("the draft of a conversation survives the end of the process");
@@ -1078,7 +1048,7 @@ const cases = {
     // Another font size makes Android create the activity again, so the app
     // begins at the console.
     setting("system", "font_scale", "1.3");
-    await draft("Ask anything across your projects…");
+    await byId("write");
     await wait(1500);
     await project(created.subjectId);
     await draft("Kept in the dark");
@@ -1092,11 +1062,11 @@ const cases = {
     await still("a new message in large text", line, () =>
       add(dark, reply(dark, 5)),
     );
-    // Back to the conversation before, and only then to the console.
+    // Back to the list that it was opened from, and only then to the console.
     back();
-    await draft("Kept in the dark");
+    await byId("project-list");
     back();
-    await draft("Ask anything across your projects…");
+    await byId("write");
     capture("large-dark-console");
     ok("large text, the dark mode and the back action keep everything");
   },
@@ -1120,7 +1090,7 @@ const cases = {
       await wait((i * 97) % 700);
       assert.equal(process(), before, `The app ended after ${i + 1} restarts`);
     }
-    await draft("Ask anything across your projects…");
+    await byId("write");
     await project("notes");
     await toEnd();
     await byText(`Reply ${late} ends here.`);
@@ -1128,25 +1098,21 @@ const cases = {
     ok("the app survives screens that are created again while it draws");
 
     // What was open went with the former screen, whose connection has ended.
-    back();
+    await home();
     for (let i = 0; i < 12; i++) {
-      await draft("Ask anything across your projects…");
-      await choose("reads");
-      await until("a floating project", () => floating().length);
-      if (i % 3 === 2) {
-        await tap("float-title");
-        await find("its settings", (n) => n.id === "delete");
-      }
+      await byId("write");
+      await project("reads");
+      if (i % 3 === 2) await settings();
       setting("system", "font_scale", i % 2 ? "1.0" : "1.3");
       await wait(1000);
       assert.equal(process(), before, `Round ${i + 1} ended the app`);
-      await gone("a floating project", (n) => n.id === "float");
+      await lands();
     }
     ok("the app survives a new screen while a project floats");
   },
 
   async license() {
-    await drawer();
+    await projects();
     await tap("settings-link");
     await tap("tab-about");
     // The rows move down when the versions above them arrive.
@@ -1208,7 +1174,7 @@ const cases = {
     back();
     await gone("license", (n) => n.id === "close");
     await tap("back");
-    await byId("draft");
+    await byId("project-list");
     ok("the first and last paragraphs of the license are reachable");
   },
 };
@@ -1247,7 +1213,7 @@ try {
   }
   back();
   await tap("connect");
-  await byId("draft");
+  await byId("write");
 
   if (linked) {
     const { linkedReading } = await import("./linked-reading.mjs");

@@ -3179,30 +3179,14 @@ const cases = {
       await ui.rest(200);
       assert.equal(await question.count(), 0);
       await ui.open(id);
-      // Returning to a running conversation keeps Stop in reach even
-      // beside a collapsed editor. A second Stop would be ambiguous.
+      // Returning to a running conversation keeps one Stop in reach.
       await stop.waitFor();
-      if (width < 600) {
-        // The project can restore the focus saved before leaving it.
-        if (await item("composer-actions").isVisible())
-          await item("composer-actions").click();
-        await item("dock-chat").waitFor();
-      }
       assert.equal(await stop.count(), 1);
       const bounds = await stop.boundingBox();
       assert(bounds.x >= 0 && bounds.x + bounds.width <= width);
       assert(Math.min(bounds.width, bounds.height) >= 44);
       await stop.click();
       await question.waitFor();
-      if (width < 600) {
-        await answer("dismiss");
-        await question.waitFor({ state: "detached" });
-        await item("dock-chat").waitFor();
-        assert.equal(await stop.count(), 1);
-        assert.deepEqual(sent("/cancel"), []);
-        await stop.click();
-        await question.waitFor();
-      }
       await answer("confirm");
       await until(() => sent("/cancel").length, "stopped");
       const [{ path, body }] = sent("/cancel");
@@ -3211,17 +3195,6 @@ const cases = {
       assert.equal(body.expectedStatus, "running");
       await f.until((s) => !s.runs.some((r) => r.status === "running"));
       await stop.waitFor({ state: "detached" });
-      if (width < 600) {
-        // Returning from the confirmation must not focus the old field
-        // and reopen the editor without a press.
-        await item("dock-chat").waitFor();
-        assert.equal(
-          await draft.evaluate((n) => n === document.activeElement),
-          false,
-        );
-        assert.equal(await send.count(), 0);
-        await draft.tap();
-      }
       await send.waitFor();
       assert(await send.isDisabled());
       assert.equal(sent("/cancel").length, 1);

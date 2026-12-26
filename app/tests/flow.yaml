@@ -89,6 +89,12 @@ appId: io.github.troymitchell.aeolus
     timeout: 120000
 
 - tapOn:
+    id: "write"
+- extendedWaitUntil:
+    visible:
+      id: "draft"
+    timeout: 120000
+- tapOn:
     id: "draft"
 - inputText: "Hello from the app"
 - tapOn:
