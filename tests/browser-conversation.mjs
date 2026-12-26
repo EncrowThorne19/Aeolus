@@ -39,7 +39,7 @@ export async function conversationScenarios(browser, listen, settle) {
     );
     const token = readFileSync(f.dir + "/state/web.token", "utf8").trim();
     for (const theme of ["light", "dark"])
-      for (const width of [1360, 390])
+      for (const width of [1360, 700])
         await scenario(browser, listen, settle, f, token, theme, width);
   } finally {
     await f.close();
@@ -377,7 +377,10 @@ async function scenario(browser, listen, settle, f, token, theme, width) {
         .locator('[aria-label*="Delegating"]')
         .waitFor({ state: "detached" });
       await check("-marks");
-      if (width <= 800) await page.keyboard.press("Escape");
+      if (width <= 800) {
+        await page.keyboard.press("Escape");
+        await item("panel-left").waitFor({ state: "hidden" });
+      }
     }
 
     // The dialog closes with its conversation.

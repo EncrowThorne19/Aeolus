@@ -562,7 +562,8 @@ async function sending(test) {
 /** The keys of a desktop, and none of them on a touch screen. */
 async function keys(test) {
   const { page, state, posts, item, name, publish, go, frames } = test;
-  const draft = item("draft");
+  // The one in front. On a phone the project floats above the console.
+  const draft = item("draft").last();
   const text = () => draft.inputValue();
   /** The field is empty with the press, and the daemon has the message. */
   const cleared = async () => {
@@ -855,6 +856,9 @@ async function covered(test) {
   const { page, state, posts, item, publish } = test;
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 320, height: 640 });
+  await openDrawer(page);
+  assert.deepEqual(await overflowing(page), [], "320 projects");
+  await page.setViewportSize({ width: 600, height: 640 });
   await page.clock.install();
   // It is unread only once the drawer is open. Until then time goes on.
   const notice = state.inbox.pop();
@@ -864,7 +868,7 @@ async function covered(test) {
   await item("settings-link").waitFor();
   await publish(() => state.inbox.push(notice));
   await item("notice-webhook").waitFor();
-  assert.deepEqual(await overflowing(page), [], "320 drawer");
+  assert.deepEqual(await overflowing(page), [], "600 drawer");
   // Each step runs only the timers that the one before has started.
   const pass = async () => {
     for (let i = 0; i < 3; i++) {
@@ -886,12 +890,8 @@ async function covered(test) {
 }
 
 export async function threadScenarios(browser, listen, settle) {
-  for (const width of [1360, 390]) {
-    const test = await open(browser, listen, {
-      viewport: { width, height: 844 },
-      colorScheme: "light",
-    });
-    const { page } = test;
+  const looks = async (test) => {
+    const { page, width } = test;
     for (const theme of ["dark", "light"]) {
       await page.emulateMedia({ colorScheme: theme });
       await settle(page);
@@ -902,6 +902,13 @@ export async function threadScenarios(browser, listen, settle) {
           path: `${process.env.AEOLUS_SCREENSHOTS}/thread-${width}-${theme}.png`,
         });
     }
+  };
+  for (const width of [1360, 700]) {
+    const test = await open(browser, listen, {
+      viewport: { width, height: 844 },
+      colorScheme: "light",
+    });
+    await looks(test);
     await resizing(test);
     await sending(test);
     await keys(test);
@@ -915,6 +922,7 @@ export async function threadScenarios(browser, listen, settle) {
     hasTouch: true,
     isMobile: true,
   });
+  await looks(phone);
   await keys(phone);
   await covered(phone);
   await phone.close();

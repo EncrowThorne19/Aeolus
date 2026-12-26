@@ -1880,8 +1880,8 @@ const cases = {
     const id = "turns";
     long(data, id, 30);
     data.subject(id, "Other widths");
-    // Both panels are docked, then one, then none.
-    const series = [900, 700, 420, 1360];
+    // Both panels are docked, then one, then none. Below 600 a project floats.
+    const series = [900, 700, 620, 1360];
     const list = '[data-testid="entries"]';
     const row = "entry-reply-turns";
     async function reader(name, width) {
@@ -1999,7 +1999,7 @@ const cases = {
       await ui.rest();
       assert(Math.abs((await ui.top(key)) - top - 50) <= 1);
       const [next] = await ui.part(key);
-      await kept(ui, key, next, () => ui.turn(420), subject + " further up");
+      await kept(ui, key, next, () => ui.turn(620), subject + " further up");
       assert((await ui.stored(subject)).part < place.part - 0.02);
 
       const from = await ui.stored(subject);
@@ -2020,13 +2020,13 @@ const cases = {
       const { part: selected } = await ui.stored(subject);
       const by = (left - selected) * tall;
       assert(Math.abs(by - 60) <= 2, "drawn after a movement: " + by);
-      await kept(ui, key, drawn, () => ui.turn(420), subject + " selected");
+      await kept(ui, key, drawn, () => ui.turn(620), subject + " selected");
       await ui.close();
       ok(subject + ": another width keeps the line of the reader");
     }
 
     // The end can come near a line, which makes no reader of the end.
-    const near = await reader("near", 420);
+    const near = await reader("near", 620);
     const last = row + 29;
     await near.open(id);
     await near.late();
@@ -2046,7 +2046,7 @@ const cases = {
       // half the 60-point follow distance below it in the shorter window.
       const [clamped, tall] = await near.part(last);
       height = 1300 - Math.round((part - clamped) * tall) - 30;
-      const again = () => near.turn(420);
+      const again = () => near.turn(620);
       await kept(near, last, part, again, "in a lower window again");
       assert.deepEqual(await near.stored(id), place);
     }
@@ -2058,7 +2058,7 @@ const cases = {
     await near.rest();
     assert.deepEqual(await near.stored(id), place);
     assert.equal(await near.item("latest").count(), 1);
-    await kept(near, last, part, () => near.turn(420), "away from the end");
+    await kept(near, last, part, () => near.turn(620), "away from the end");
     await near.close();
     ok("the end that comes near a line is not followed");
 
@@ -2120,7 +2120,7 @@ const cases = {
     await ui.rest();
     const [reached] = await ui.part(live);
     assert(reached > 0.05 && reached < 0.9, "in the reply: " + reached);
-    await kept(ui, live, reached, () => ui.turn(420), "a live reply");
+    await kept(ui, live, reached, () => ui.turn(620), "a live reply");
     await ui.still(live, "a live reply that grows", async () => {
       blocks = 30;
       publish();

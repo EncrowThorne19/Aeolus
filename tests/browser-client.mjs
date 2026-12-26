@@ -69,6 +69,8 @@ export async function openDrawer(page) {
     }
     if (await composer.isVisible()) await composer.click();
   }
+  // A drawer that closes still shows for a moment, but nothing in it answers.
+  await panel.locator(":scope > [inert]").waitFor({ state: "hidden" });
   if (await panel.isVisible()) return;
   const swipes =
     !phone && (await page.evaluate(() => navigator.maxTouchPoints > 0));

@@ -15,7 +15,7 @@ const text = Array.from(
 ).join("\n\n");
 
 export async function readingScenarios(browser, listen) {
-  for (const width of [390, 1360]) {
+  for (const width of [700, 1360]) {
     const page = await browser.newPage({ viewport: { width, height: 852 } });
     page.setDefaultTimeout(6000);
     const errors = [],
