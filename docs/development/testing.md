@@ -577,12 +577,12 @@ phone's form for an address, which only an export with
 | `activity.mjs` | Activity, run details, history and usage: late and lost answers, changes to a delegated job, work that fades in and out of the panel, clocks without a snapshot, the usage bars in every painted frame while the first answer arrives, each usage check while they are visible, hidden or offline, the height of the usage on a phone, and its layout in two browsers, offline and with an older daemon |
 | `conversation.mjs` | Conversations and the composer: a line of text through every painted frame while messages arrive, grow, fold and page in, both edges of a running card while its updates, tools, subagents and jobs change, the block of a running console turn and its requests, a pressed row while the size of the content is reported late, the reader's line and the end while a font arrives late and at every width of a series, the reader's place while all turns fold, the place, the line and the count of what is new after a reload and at another width, the beginning of a long reply that arrives, read receipts, what fades in and what does not, touch targets for short send labels, sends and drafts. A third argument names the cases to run |
 | `sending.mjs` | A message on its way: the answer and the snapshot in both orders for each kind of message, with every painted frame at the end and further up, typing while the daemon is slow, a refusal, a lost answer with a reload, two messages in a row, a message to a turn that has not begun with a connection or a page that comes back, its words in both languages and in large text, the way into the full view, two tabs, a deletion meanwhile, an archive that is undone here or on another device, and a press by a reader who stays at a line at every width. A third argument names the cases to run. `pictures` runs only by its name |
-| `projects.mjs` | The project drawer, a new project, the inbox, questions, conversation settings, the actions and search: lost, late and refused answers, the keyboard, names, touch sizes and overflow at every screenshot, and every painted frame while a sheet changes its height or replaces another |
+| `projects.mjs` | The projects as a drawer and as a view of a phone, a new project, the inbox, questions, conversation settings, the actions and search: lost, late and refused answers, the keyboard, names, touch sizes and overflow at every screenshot, and every painted frame while a sheet changes its height or replaces another |
 | `float.mjs` | A project above the console at four widths: each press that opens it, each way to close it with the place and the focus of the console, the way into the full view in every painted frame, sending and stopping, read receipts, what the console below draws and asks for, how soon it is seen to close, its flight out of the pressed row and back, spinners without a script, a deletion, sheets above it, names and overflow. A third argument names the cases to run |
 | `deletion.mjs` | Deleting a conversation from the actions and the settings on two devices: both lists, the checkbox, blocked, changed, offline and lost, one request ID across a new process, the return to the console, what each device stores afterwards and an older daemon. A third argument names the views to run |
 | `archive.mjs` | Archiving from the actions and the settings, undoing it, the group in the panel, the sheet and the search on two devices: a draft across both, a reader who is still scrolling, what the title and the button count, refused, offline and lost, restored or deleted elsewhere while the sheet is open, the same with a conversation that floats above the console, the place of the message with **Undo**, the order in which its sheets close, both questions of the console in English and Chinese with long titles and paths, and an older daemon. A third argument names the views to run |
 | `keys.mjs` | The keys of a browser: a step to each message, back through every page and while a key is held, folded turns, the console and a project above it, sheets, questions and drawers, the list of projects with rows that go and what a row opens, the field, the keys and the tips of the composer with messages on their way, a selection, an input method and another layout, the switch before and after signing out, a phone without a keyboard, names, the tab key and read receipts. A third argument names the cases to run |
-| `navigation.mjs` | The header, the way back, the browser's history and addresses, also a former one, the place in a text after a return, every painted frame while a drawer closes and the next place appears, and the number of things that wait on the button, in the titles and in the icons of three tabs. A third argument names the cases to run |
+| `navigation.mjs` | The header, the way back, the browser's history and addresses, also a former one, the place in a text after a return, every painted frame while a drawer closes and the next place appears, the number of things that wait on the button, in the titles and in the icons of three tabs, and on a phone the bar with its views, the return to the view that something was opened from, what counts as read behind and below the bar, projects that always float and the composer with its way back. A third argument names the cases to run |
 
 ```sh
 (cd app && EXPO_PUBLIC_AEOLUS_ADDRESS=1 node_modules/.bin/expo export \
@@ -621,8 +621,10 @@ very request that the check is waiting for.
 
 The emulator scenario installs the release build and starts a fixture
 daemon. It checks rejected addresses and tokens, a message from another
-client, one recorded send, the way back with the button in the header and with
-the system's, a search typed on the keyboard, a form with a refused field, a new
+client, one recorded send, the way back with the button in the bar and with
+the system's, the composer that Write opens with its keyboard, its cursor after
+a return and the keys of an attached keyboard while it is closed, a search typed
+on the keyboard, a form with a refused field, a new
 process, a message that got lost and one whose answer did, an unreachable daemon,
 a daemon restart, the background and the request headers. It fails if the view
 hierarchy names a web view. Look at the screenshots. It cannot check a phone's
@@ -634,21 +636,20 @@ action, larger text and the dark mode. It returns to a line after the process
 has ended and stays at it when the phone turns. On a phone at least 800
 points wide in landscape, `turning` also presses a control in the docked
 project list. The browser's `docking` case crosses both panel thresholds
-with open and closed drawers. The `swiping` case opens the
-projects from the edge, also above a table. The `writing` case opens Write,
-reopens a draft beside Send and follows one numbered line as the keyboard
-opens and closes. The `sending` case holds a message back and requires an
-empty field, an open keyboard, one visible status and a separate label for
-screen readers. Measure the gap to the previous reply with both edges in
-view so the keyboard cannot hide the reference point. The
-`floating` case opens a project above the console, presses two keys on the
-software keyboard, lets a draft grow above it and closes the project with
-the back action and a swipe. The `license` case opens About, checks
-the start of the served license and scrolls to its last paragraph. Inspect
-both screenshots. The `liveReading` case
+with open and closed drawers. The `swiping` case requires that a
+swipe opens nothing on a phone, also above a table. The `writing` case opens
+Write, reopens a draft beside Send and follows one numbered line as the
+keyboard opens and closes. The `sending` case holds a message back and requires
+an empty field, an open keyboard, one visible status and a separate label for
+screen readers. Measure the gap to the previous reply with both edges in view
+so the keyboard cannot hide the reference point. The `floating` case opens a
+project above the console, presses two keys on the software keyboard, lets a
+draft grow above it and closes the project with the back action and a swipe.
+The `license` case opens About, checks the start of the served license and
+scrolls to its last paragraph. Inspect both screenshots. The `liveReading` case
 in both conversation scripts holds a native client open after its public reply.
-Check one acknowledgement before exit and the same read entry afterwards.
-The browser case also checks a folded turn and a second connected reader.
+Check one acknowledgement before exit and the same read entry afterwards. The
+browser case also checks a folded turn and a second connected reader.
 
 Run `linkedReading` by itself for all three clients on one fixture daemon.
 It needs tmux, Chromium, the debug TUI, the web export and an Android

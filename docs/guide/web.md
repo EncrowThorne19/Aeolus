@@ -42,15 +42,15 @@ reload or bookmark it.
 On a wide screen, hide either panel with the button in its upper corner to
 give the conversation more space. The browser remembers it. The same button
 in the header brings the panel back.
-On a phone, switch between **Projects**, **Console** and **Activity** at
-the bottom. The round control beside them starts a project, writes a
-message or opens the history. Tap **Write** to type. The down arrow folds
-the composer without sending. Tap **Draft** to pick up where you left off.
-While writing, the panel buttons move to the header. Tap the selected
-panel tab again, swipe back or press Esc to close it. A project, Inbox and
-Settings have a back arrow. A sheet, a panel covering the conversation
-or a text selection pauses automatic reading. The interface respects
-reduced motion.
+On a phone, switch between **Projects**, **Console** and **Activity** in the
+bar at the bottom. The round button beside it starts a project, writes a
+message or opens the history. Tap **Write** to type. The down arrow or Back
+closes the composer without sending. Tap **Draft** to pick up where you left
+off. Every project opens above the view where you select it, and closing it
+returns you there. In Inbox and Settings the bar becomes a back arrow. In a
+narrow window without the bar, a project, Inbox and Settings have a back arrow
+in the header. A sheet, a panel or view covering the conversation or a text
+selection pauses automatic reading. The interface respects reduced motion.
 
 While the left panel is closed, its button shows how much waits for you: the
 open decisions and the unread replies in one number. In a project the arrow
@@ -406,7 +406,7 @@ console stays where it is.
   On a touch screen you can also swipe down on the heading.
 - **Open fully**, the arrow in the heading, gives the project the whole window.
   You stay at the same line, and your draft comes along. Go back for the
-  console.
+  console. A phone has no such button, because the project fills it already.
 - The name in the heading opens the settings of the conversation. The mark
   beside it shows the state of the running task.
 - Press the card inside the project for its details.
@@ -471,11 +471,10 @@ dialog or a question is open, only its own keys and buttons work.
 - `e` opens the list of projects, also a hidden one, and puts the focus on the
   open page. If a project is open above the console, it closes.
 - While a row of that list has a frame, `j` and `k` move through the list, from
-  **Console** to **Settings**. On phones the Console button in the dock
-  still comes first. You can stop on either Inbox count and on the notice
-  beside a project. The arrow keys work even with the single keys off.
-  Press `i` to write. Escape closes the list on a narrow window or
-  returns to the messages beside an open panel.
+  **Console** to **Settings**. On a phone these two are not in the list. You
+  can stop on either Inbox count and on the notice beside a project. The arrow
+  keys work even with the single keys off. Press `i` to write. Escape closes
+  the list on a narrow window or returns to the messages beside an open panel.
 - Enter opens the row, and the next key is for what has opened. On the row of
   the open project it goes back to the messages. `e` leads to the list again.
   After a project above the console, you are back on its row. With the single
@@ -572,10 +571,10 @@ or offline. If such a check fails, the last numbers stay.
 
 ## Configure a conversation
 
-Open a project and select its name in the header, or
-**Actions → Conversation settings**. The dialog shows the title,
-directory, architect and model. **Reasoning** shows the same level as
-the composer when the daemon supplies one. A preference for another
+Open a project and select its name in the heading, or
+**Actions → Conversation settings** if it fills the window. The dialog shows
+the title, directory, architect and model. **Reasoning** shows the same level
+as the composer when the daemon supplies one. A preference for another
 architect stays with that architect after a handoff.
 
 The **Delegation** switch controls
@@ -590,6 +589,9 @@ while the prompt is visible to retry the same change. It takes effect once.
 A change from another client appears in the open dialog. The switch is
 disabled while you are offline. Without assignments in `delegation.yaml`
 it reads **Not configured** and cannot be turned on.
+
+Below it, **Activity history** lists the runs of this conversation. **Rotate
+session** starts a new native session at the next idle point and asks first.
 
 In the sidebar an amber **−** means executor jobs are off for that
 conversation. **◒** means earlier jobs are finishing. With an older daemon

@@ -193,7 +193,11 @@ reuses grapheme boundaries while rewrapping selections and styled text.
 | The form refuses an address that a Chinese keyboard typed | Write the full stops as "。" and the port in full-width digits. Require the ASCII address, and the same refusal of a longer name and of a public address. | [Addresses](../../tests/client-address.test.ts) |
 | The archive opens below the edge of the list | Scroll a list that is longer than the panel to its end and press **Archived**. Require its rows in view, or as many as fit below the heading. Do not ask the list for a row by its number, because it can have measured none yet. | [Archive](../../app/tests/archive.mjs) |
 | The empty field cuts its text through the middle | Open a project with a long name on a phone, also with text at 1.3 of its size. Android measures the lines of a hint without the larger text. Require one line that names the start of the project. | [Composer](../../tests/client-compose.test.ts) |
-| A swipe from the edge does nothing above a table | On Android swipe in from the left above a table that fits on the screen. Require the projects and the same text behind them. Code that is wider than the screen still scrolls. | [Emulator](../../app/tests/conversation-emulator.mjs) (`swiping`) |
+| A swipe from the edge of a phone opens or closes something, or wide code no longer scrolls | On Android swipe in from the left above a table that fits on the screen. Require the same project and text. Code that is wider than the screen still scrolls. | [Emulator](../../app/tests/conversation-emulator.mjs) (`swiping`) |
+| Write opens the keyboard but no letter arrives, or an empty composer stays after Back | On Android tap **Write** once and press keys of the software keyboard. Go back with a draft and without one. Require one step for the keyboard and one for the draft, a single one without it, and the cursor where it was. Press the tab key of an attached keyboard while the composer is closed and require it closed. React Native had moved the field to another parent as it appeared, and a view that moves loses the focus. | [Emulator](../../app/tests/emulator.mjs) |
+| Back leaves the app or the page while the composer of a phone is open | Write in the phone layout and go back with a draft, without one and with a project above. Require the bar, the draft and one step for each. | [Navigation](../../app/tests/navigation.mjs) (`composing`) |
+| The bar of a phone moves, covers the last row or counts one below it as read | Measure the bar on every view, on both pages and during the change. Scroll to the end of content that is longer than the screen and require the last row above it. An empty console passes this check without showing anything. | [Navigation](../../app/tests/navigation.mjs) (`bar`, `typing`) |
+| A project has the place on a phone | Open one by its address, also in a page that is open already, and make a window with a project in full narrow while a sheet covers it. Require it above the console, no painted frame that names it in the header, its draft and the console after one step back. | [Navigation](../../app/tests/navigation.mjs) (`afloat`) |
 | A sheet grows beyond its touch area | Open the license from About in the release APK. After the spinner, the scroll view must fit the open sheet. Check the first paragraph and scroll to the end without dismissing the sheet. In a browser compare all words and their order with the file. | [Emulator](../../app/tests/conversation-emulator.mjs) and [settings](../../app/tests/settings.mjs) |
 | A sheet that grows loses its heading, and closing it ends the Android app | Open the license from About in the release APK and go back after 50 ms to 2 s, eight times. Do not read the window between the two presses. Then let it grow and require its close button. A part of a sheet that changes its handlers or its border while it opens has to stay a native view. | [Emulator](../../app/tests/conversation-emulator.mjs) |
 | A second status covers the progress ring | Hold a send in the Android emulator. Require one visible status and one accessibility label. Type ahead and compare the gap to the previous reply before and after delivery. | [Emulator](../../app/tests/conversation-emulator.mjs) (`sending`) |
@@ -426,14 +430,14 @@ usage layouts share the same request.
 Use the [keyboard scenario](../../app/tests/keys.mjs) on a phone and
 desktop. Reach both Inbox counters and the notification beside a project.
 A new notification leaves focus on the project. Reading a focused
-notification returns focus to its project. Check the phone dock with a
+notification returns focus to its project. Check the bar of a phone with a
 parked draft and an open field. Open and dismiss a Stop confirmation in
 each state. The [sending scenario](../../app/tests/sending.mjs) records
 the visible frames in both acknowledgement orders to catch jumps or a
 duplicate message.
 
 On a narrow phone give the editor a long hint, tap Write, type the first
-word and shrink a long draft. The closed button stays round and the list
+word and shrink a long draft. The bar comes back at the same place and the list
 keeps its place. Run [navigation](../../app/tests/navigation.mjs) and
 [conversation](../../app/tests/conversation.mjs). Repeat the first tap
 with the [Android keyboard](../../app/tests/emulator.mjs). Browser focus
@@ -457,8 +461,8 @@ Use `tests/browser.mjs` for the responsive sidebar, literal HTML in
 Markdown, table layout, a multi-choice response and a restart with an unsent
 draft. Target the creation control inside the navigation panel. The
 [thread scenarios](../../tests/browser-thread.mjs) replace an
-attempt and a question under an open view and check that closing a phone
-drawer starts a new read interval.
+attempt and a question under an open view and check that closing a drawer of a
+narrow window starts a new read interval.
 Drive an open activity dialog from a fixture worker. A synthetic attempt
 outside the daemon snapshot disappears on the next refresh. Keep the
 dialog open through a quota retry and verify the child and its new status

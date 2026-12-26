@@ -511,8 +511,8 @@ Daemon default restores the language from the next snapshot. Signing out
 clears the access token, drafts, reading places and pending command
 identities, in a [remembered browser](web.md#remember-a-browser) for every tab.
 The language, theme, [single-key shortcuts](web.md#keyboard-shortcuts) and
-desktop panel visibility preferences survive sign-out. Phone drawers start
-closed and do not change the desktop layout.
+desktop panel visibility preferences survive sign-out. The views of a phone and
+the drawers of a narrow window do not change them.
 
 The [layout of the usage](web.md#see-what-is-left) is not among them. The daemon
 keeps it in its database, not in `config.json`, for every browser and app.

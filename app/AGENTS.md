@@ -161,12 +161,11 @@ Import them from `src/ui`. The comments there describe the properties.
   `tabStop` lets the tab key stop at the chosen one only. `rowKeys` moves
   through menu rows. `resultKeys` keeps search filters and the clear
   action out of the path from the field to the first result.
-- Use `SidePage` for a full page beside the conversation. Keep its return
-  target outside the scrolling content on a phone. Keep the workspace
-  Activity panel available on desktop, even when the page changes.
-  History restores the scroll position. A fresh visit starts at the top.
-  On the web read the offset before detaching the page. A delayed scroll
-  event belongs to that visit only.
+- Use `SidePage` for a full page beside the conversation. On a phone the bar has
+  its way back. Keep the workspace Activity panel available on desktop, even
+  when the page changes. History restores the scroll position. A fresh visit
+  starts at the top. On the web read the offset before detaching the page. A
+  delayed scroll event belongs to that visit only.
 - Use `UsageOverview` for a named quota. The ring, figures and detail bars
   share one reading. Never round the graphic separately or combine accounts
   in the ring. The glass button with role summaries uses the same reader.
@@ -175,6 +174,9 @@ Import them from `src/ui`. The comments there describe the properties.
   client. The scope belongs to the open sheet.
 - `PanelButton` opens and closes a side panel, as a drawer or beside the
   content. `usePanels()` tells which of the two it is and whether it is shown.
+  Its `phone` is a window below 600 points. There the panels are views, which
+  `usePanes()` moves past each other. All three stay mounted, so a press only
+  has to move them.
   Keep one position for a drawer and its docked panel. When the width
   crosses a docking threshold, check the controls on the panel itself.
   A reader with the right margins can still have a blank space beside it.
@@ -183,21 +185,27 @@ Import them from `src/ui`. The comments there describe the properties.
 - An `IconButton` with `keepsFocus` leaves the focus in a field, for a press
   after which the user goes on writing.
 - `GlassTabs` is a bar of equal tabs above scrolling content and `GlassPane`
-  a single action beside it. Only the gallery shows them so far, from
-  `src/ui/Glass.web.tsx`. Give each tab a `Press` with its role and name and
-  draw it as if it was selected. The bar adds `onPress`, dims the others and
-  calls `onSelect` once for each tap, key or release. Keep a pane out of lists
-  and out of a parent with an opacity, a filter or a mask.
-  `scripts/glass.mjs` draws the pictures in `public/`.
-- `PhoneDock` belongs to the phone layout of `usePanels()`. Keep the same
-  three tabs and their positions in both panels and the folded composer.
-  Keep one live `Field`, its hint and text metrics through focus changes.
-  Hide the hint with its color so Android can still focus Write and keep
-  the first input connection. Keep the hint within the same height limit
-  on the web, including when it wraps in WebKit. Use `useFieldLineHeight()`
-  for the line budget and let the input row grow from its content. A zero
-  flex basis can clip the first line on Android. A panel or title change
-  must not redirect a draft or mark a covered reply as read.
+  a single action beside it. `PhoneDock` and the gallery show them. Give each
+  tab a `Press` with its role and name and draw it as if it was selected. The
+  bar adds `onPress`, dims the others and calls `onSelect` once for each tap,
+  key or release. Keep a pane out of lists and out of a parent with an opacity,
+  a filter or a mask. `scripts/glass.mjs` draws the pictures in `public/`.
+- `PhoneDock` is the bar of a phone. `Shell` draws it once, above the views
+  and below what floats, so no view draws a part of it or moves it. `useDock()`
+  has its measures. A list keeps `room` free below its last row, and what the
+  list counts as seen ends at `useCoverage()`.
+- The composer of a phone's console lends itself to the bar with `useDesk()`. A
+  browser opens its keyboard only for a field that is there before the press, so
+  the field stays mounted there, out of sight and out of the order of the tab
+  key. In the app it is mounted with the press and takes the focus as the field
+  of a sheet does. Mounted before, it lost the focus as it appeared, because
+  React Native moves the children of a view that it flattens, and a key could
+  give the focus to a field that nobody saw.
+- Keep the hint of the composer within the height limit of its text on the web,
+  including when it wraps in WebKit. Use `useFieldLineHeight()` for the line
+  budget and let the input row grow from its content. A zero flex basis can
+  clip the first line on Android. A panel or title change must not redirect a
+  draft or mark a covered reply as read.
 
 Take colors from `themed` or `useColors`, never a literal. Give anything a
 finger hits 44 points and never a fixed height, because text grows with the
@@ -229,6 +237,10 @@ Android differs from a browser where no scenario in Chromium shows it:
 - `focus()` can run before a change that JavaScript has already made is drawn,
   also one frame later, and a field that is not editable yet ignores it. Give
   a field that gets the focus back `busy`, not `editable={false}`.
+- A `View` that only arranges others has no native view. If a change of its
+  opacity, `pointerEvents` or `aria-hidden` makes or removes one, a field inside
+  loses the focus and the keyboard stays. Set `collapsable={false}` or mount the
+  field later. A text field ignores `focusable`.
 - The back action hides the keyboard and leaves the focus in the field, where
   another `focus()` does nothing. Call `Keyboard.dismiss()` first.
 - A row that wraps, with rows inside that grow, takes the height of a line for
@@ -306,7 +318,10 @@ block and count the requests.
 `client/trail.js` decides when, and `peek()` in the session asks it. A screen
 never decides that itself. `useTurn()` is the rule for a press on a turn, which
 opens its conversation or, inside that, its details. `float` in the session
-holds what floats. `expand()` makes it the place and `land()` closes it.
+holds what floats. `expand()` makes it the place and `land()` closes it. On a
+phone every project floats. An address, the way back or a window that was wider
+can still give one the place. `raise()` takes it back, once `useRising()` in
+`Shell` finds no sheet above it.
 
 - It mounts the same `Conversation` as the page. `floating` in `usePlace()` says
   so, for what depends on the width of the window. A test ID can then be there
@@ -405,10 +420,11 @@ there, because it takes every button and begins again at the other end. A row
 that leads to a place opens it through `useOpening()`, which takes the focus from
 the row. The title in the header is a live region for that. The keys that work
 everywhere and the sheet with all of them are in `Shortcuts.tsx`.
-Keep Console first for the list keys even when it lives in the phone
-dock. Include the inbox counts and each visible notice, including a
-shortcut beside a project. Tab follows the physical controls. An incoming
-notice must not replace the project row or take its focus.
+Keep Console first for the list keys. On a phone the bar and the heading hold
+Console, Usage and Settings, so the keys leave them out. Include the inbox
+counts and each visible notice, including a shortcut beside a project. Tab
+follows the physical controls. An incoming notice must not replace the project
+row or take its focus.
 
 ## Verification
 
