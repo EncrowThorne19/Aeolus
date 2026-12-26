@@ -123,9 +123,14 @@ async function open(name, options = {}) {
       );
     },
     async history() {
-      await page.getByTestId("more").click();
-      const entry = app.text(t("Activity history"));
-      await entry.filter({ visible: true }).click();
+      if (width < 600) {
+        await app.item("activity").click();
+        await app.item("activity-history").click();
+      } else {
+        await page.getByTestId("more").click();
+        const entry = app.text(t("Activity history"));
+        await entry.filter({ visible: true }).click();
+      }
       await app.item("close").waitFor();
     },
   };
@@ -618,17 +623,12 @@ async function synthetic() {
   );
   assert.equal(redirect.x, sheet.x);
   assert(cancel.x - redirect.x - redirect.width > 40);
-  // From the console the job leads to its conversation, and no further.
+  // The job leads to its conversation, which closes to the activity again.
   await app.item("open-conversation").click();
-  await enter(app.page, "Queue backoff");
-  await app.item("title").filter({ hasText: "Queue backoff" }).waitFor();
-  await app.item("activity").click();
-  await app.item("step-writer").click();
-  await app.item("attempt").waitFor();
-  assert.equal(await app.item("open-conversation").count(), 0);
+  await app.item("float-title").filter({ hasText: "Queue backoff" }).waitFor();
   await app.closeSheet();
+  await app.item("step-writer").waitFor();
   // A card shows what the architect has published before its turn ends.
-  await app.item("back").click();
   await app.item("projects").click();
   await app.item("subject-atlas").click();
   await app
@@ -1069,13 +1069,12 @@ async function strip() {
     await strip.waitFor();
 
     if (width < 600) {
-      // The buttons that flank the dock now share the header with usage.
-      await item("draft").tap();
+      await item("write").tap();
       await item("composer-actions").waitFor();
       await fits();
       await app.capture("writing");
       await item("composer-actions").tap();
-      await item("dock-chat").waitFor();
+      await item("dock").waitFor();
     }
     // It costs the header no height, and only the console has it.
     const height = () =>
@@ -1087,11 +1086,13 @@ async function strip() {
         return header.getBoundingClientRect().height;
       });
     const high = await height();
-    if (width < 800) await item("projects").click();
-    await item("subject-atlas").click();
-    await enter(page);
-    await page.getByTestId("usage-strip").waitFor({ state: "detached" });
-    assert.equal(await height(), high);
+    if (width >= 600) {
+      if (width < 800) await item("projects").click();
+      await item("subject-atlas").click();
+      await enter(page);
+      await page.getByTestId("usage-strip").waitFor({ state: "detached" });
+      assert.equal(await height(), high);
+    }
     await app.close();
   }
   step("the bars of the header move nothing and open the usage");
@@ -1185,7 +1186,10 @@ async function polls() {
         await item("settings-link").click();
         await item("settings").waitFor();
       },
-      () => item("back").click(),
+      async () => {
+        await item("back").click();
+        await item("to-console").click();
+      },
     ],
     [() => app.visible(false), () => app.visible(true)],
   ]) {

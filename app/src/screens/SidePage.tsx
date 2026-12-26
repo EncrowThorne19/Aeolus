@@ -1,77 +1,28 @@
 import type { ReactNode } from "react";
 import { View } from "react-native";
 import { tr } from "../../../client/text.js";
-import { useActions, useSession } from "../session";
-import {
-  Dot,
-  Glass,
-  Icon,
-  Page,
-  Press,
-  radius,
-  side,
-  Text,
-  themed,
-  useBottom,
-  useKeyboard,
-  usePanels,
-} from "../ui";
+import { useSession } from "../session";
+import { Dot, Page, Text, themed, useDock, usePanels } from "../ui";
 
-/** On a phone the return control takes the place of the conversation dock.
- * Give the last scrollable row enough clearance to stay fully tappable. */
-export function SidePage({
-  children,
-  ...props
-}: {
+/** A page beside the conversation. On a phone the way back in the bar floats
+ * above its end, so the last row can scroll clear of it. */
+export function SidePage(props: {
   id: string;
   width?: number;
   children: ReactNode;
 }) {
   const { phone } = usePanels();
-  const compact = useKeyboard();
-  const bottom = useBottom();
-  const styles = useStyles();
-  const { back } = useActions();
-
-  return (
-    <>
-      <Page {...props} hasFooter={phone}>
-        {children}
-      </Page>
-      {phone && (
-        <View
-          pointerEvents="box-none"
-          style={[
-            styles.foot,
-            { paddingBottom: Math.max(compact ? 4 : 14, bottom) },
-          ]}
-        >
-          <Glass>
-            <Press
-              id="back"
-              accessibilityRole="button"
-              accessibilityLabel={tr("Back")}
-              tip={tr("Back")}
-              onPress={back}
-              style={[styles.back, compact && styles.compact]}
-            >
-              <Icon name="back" size={22} />
-            </Press>
-          </Glass>
-          <WorkspaceStatus phone />
-        </View>
-      )}
-    </>
-  );
+  const { room } = useDock();
+  return <Page {...props} room={phone ? room : undefined} />;
 }
 
-/** The connection stays visible on a secondary page even with no subtitle. */
-export function WorkspaceStatus({ phone = false }: { phone?: boolean }) {
+/** The connection below the activity of a wide window. */
+export function WorkspaceStatus() {
   const styles = useStyles();
   const online = useSession((s) => s.online);
   const host = useSession((s) => s.connection?.host);
   return (
-    <View style={[styles.connection, phone ? styles.phone : styles.panel]}>
+    <View style={styles.connection}>
       <Dot tone={online ? "green" : "red"} />
       <Text
         testID="status"
@@ -84,7 +35,6 @@ export function WorkspaceStatus({ phone = false }: { phone?: boolean }) {
       </Text>
       {!!host && (
         <Text kind="small" style={styles.host} lines={1}>
-          {phone ? "· " : ""}
           {host}
         </Text>
       )}
@@ -93,26 +43,12 @@ export function WorkspaceStatus({ phone = false }: { phone?: boolean }) {
 }
 
 const useStyles = themed(() => ({
-  foot: {
-    paddingHorizontal: side,
-    gap: 10,
+  connection: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "flex-start",
-  },
-  back: {
-    width: 58,
-    minHeight: 58,
-    borderRadius: radius.pill,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  compact: { width: 44, minHeight: 44 },
-  connection: { flexDirection: "row", alignItems: "center", gap: 6 },
-  panel: {
+    gap: 6,
     paddingHorizontal: 20,
     paddingVertical: 14,
   },
-  phone: { flex: 1, justifyContent: "center", marginRight: 68 },
   host: { flexShrink: 1, minWidth: 0, fontSize: 11.5 },
 }));

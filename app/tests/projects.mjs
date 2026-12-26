@@ -196,14 +196,30 @@ async function scenario(options) {
   const focused = () =>
     page.evaluate(() => document.activeElement.dataset.testid);
   const box = (id) => item(id).boundingBox();
-  /** The project is open in full, also if it floated first. */
+  /** The project is open, in full except on a phone, where it floats. */
   const heading = async (title) => {
     await enter(page, title);
-    await page.waitForFunction(
-      (title) =>
-        document.querySelector('[data-testid="title"]').textContent === title,
-      title,
-    );
+    await page.waitForFunction((title) => {
+      const [float, page] = ["float-title", "title"].map(
+        (id) => document.querySelector(`[data-testid=${id}]`)?.textContent,
+      );
+      return (float ?? page) === title;
+    }, title);
+  };
+  /** Its settings. */
+  const configure = async () => {
+    await item(phone ? "float-conversation" : "conversation").click();
+    await item("delegation").waitFor();
+  };
+  /** The menu. On a phone it belongs to the console and to a page. */
+  const menu = async () => {
+    if (phone && (await item("float").count())) {
+      await back();
+      await gone("float");
+    }
+    if (phone && (await item("dock").getByRole("tab").count()))
+      await item("to-console").click();
+    await item("more").click();
   };
   const drawer = async () => {
     if (phone) await openDrawer(page);
@@ -218,7 +234,7 @@ async function scenario(options) {
       .waitFor();
     await row(id).click();
     await enter(page);
-    await item("conversation").waitFor();
+    await item(phone ? "float-conversation" : "conversation").waitFor();
   }
   async function capture(part) {
     const faults = await page.evaluate((phone) => {
@@ -384,7 +400,7 @@ async function scenario(options) {
   });
   const [{ id: reader }] = (await f.api()).subjects;
   assert.equal((await f.api()).subjects.length, 1);
-  await item("more").click();
+  await menu();
   await item("action-new").click();
   assert.equal(await item("project-cwd").inputValue(), "");
   // One press repeats a directory. Another one than those is no mistake.
@@ -603,8 +619,7 @@ async function scenario(options) {
   await drawer();
   await item("notice-" + (await notice(doomed)).id).click();
   await heading("Compiler review");
-  await item("conversation").click();
-  await item("delegation").waitFor();
+  await configure();
   await f.api(`inbox/${approved.id}/answer`, {
     questionId: approved.questionId,
     decision: "approve",
@@ -719,7 +734,7 @@ async function scenario(options) {
 
   // The settings of a conversation.
   await visit(reader);
-  await item("conversation").click();
+  await configure();
   const toggle = item("delegation");
   const note = (key) => page.getByRole("alert").getByText(tr(key)).waitFor();
   const delegates = (on, label) =>
@@ -738,7 +753,7 @@ async function scenario(options) {
   await row(reader).getByTestId("off-mark").waitFor();
   await row(reader).click();
   await enter(page);
-  await item("conversation").click();
+  await configure();
   let release = hold();
   answer = lost;
   await toggle.click();
@@ -791,7 +806,11 @@ async function scenario(options) {
   await row(reader).click();
   await heading("Reader");
   await drawer();
-  assert.equal(await row(reader).getAttribute("aria-current"), "page");
+  // On a phone the project was above the list and is closed by now.
+  assert.equal(
+    await row(reader).getAttribute("aria-current"),
+    phone ? null : "page",
+  );
   assert.equal(await row(busy).getAttribute("aria-current"), null);
   // Nothing stands before a name, whatever its conversation does.
   const edges = await item("project-list")
@@ -899,30 +918,34 @@ async function scenario(options) {
 
   // The menu is a sheet for the thumb, or opens below its button.
   await visit(reader);
-  await item("more").click();
+  await menu();
   const hint = f.dir + "/reader · Claude";
-  await page.getByLabel(hint).getByText("reader · Claude").waitFor();
-  assert.equal(await page.getByTitle(hint).count(), 1);
-  const choices = page.getByTestId(/^action-/).filter({ visible: true });
+  if (!phone)
+    await page.getByLabel(hint).getByText("reader · Claude").waitFor();
+  assert.equal(await page.getByTitle(hint).count(), phone ? 0 : 1);
+  const sheet = page.getByRole("dialog", { name: tr("Actions") });
+  const choices = sheet.getByTestId(/^action-/);
   assert.deepEqual(
     await choices.evaluateAll((all) => all.map((n) => n.dataset.testid)),
-    [
-      "configure",
-      "rotate",
-      "history",
-      "new",
-      "search",
-      "inbox",
-      "settings",
-      "archive",
-      "delete",
-    ].map((key) => "action-" + key),
+    (phone
+      ? ["fold", "unfold", "new", "search", "inbox", "history", "settings"]
+      : [
+          "configure",
+          "rotate",
+          "history",
+          "new",
+          "search",
+          "inbox",
+          "settings",
+          "archive",
+          "delete",
+        ]
+    ).map((key) => "action-" + key),
   );
   await capture("actions");
-  const menu = page.getByRole("dialog", { name: tr("Actions") });
   assert.equal(await item("close").count(), phone ? 1 : 0);
   if (phone) {
-    const { x, y, width: across, height: down } = await menu.boundingBox();
+    const { x, y, width: across, height: down } = await sheet.boundingBox();
     assert.deepEqual([x, across, y + down], [0, width, height]);
   } else {
     /** The width of the menu and how far it is from its button. */
@@ -947,15 +970,16 @@ async function scenario(options) {
     for (let i = 0; i < 20 && String(await spot()) !== String(below); i++)
       await page.waitForTimeout(50);
     assert.deepEqual(await spot(), below);
-    const { y, height: down } = await menu.boundingBox();
+    const { y, height: down } = await sheet.boundingBox();
     assert(y + down <= 260);
     await page.setViewportSize({ width, height });
   }
   // The keyboard moves inside. Closing gives the button its focus back.
   await item("action-settings").focus();
   await page.keyboard.press("ArrowUp");
-  assert.equal(await focused(), "action-inbox");
-  for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowDown");
+  assert.equal(await focused(), phone ? "action-history" : "action-inbox");
+  for (let i = 0; i < (phone ? 2 : 4); i++)
+    await page.keyboard.press("ArrowDown");
   assert.equal(await focused(), phone ? "close" : "action-configure");
   await page.keyboard.press("Tab");
   assert.match(await focused(), /^action-/);
@@ -964,22 +988,25 @@ async function scenario(options) {
   assert.equal(await focused(), "more");
   // The browser's way back closes it too, and what it opened after that.
   const address = await page.evaluate(() => location.hash);
-  for (const opens of [undefined, "configure"]) {
+  for (const [opens, inside] of [
+    [],
+    phone ? ["new", "create"] : ["configure", "delegation"],
+  ]) {
     await item("more").click();
     await item("action-new").waitFor();
     if (opens) {
       await item("action-" + opens).click();
-      await item("delegation").waitFor();
+      await item(inside).waitFor();
     }
     await page.goBack();
     await gone("action-new");
-    await gone("delegation");
+    await gone("close");
     assert.equal(await page.evaluate(() => location.hash), address);
   }
 
   // Every entry of the menu, and one that asks first.
   for (const [action, opens] of [
-    ["configure", "delegation"],
+    ...(phone ? [] : [["configure", "delegation"]]),
     ["search", "search"],
     ["new", "create"],
   ]) {
@@ -994,23 +1021,22 @@ async function scenario(options) {
   await gone("action-history");
   await item("close").click();
   await gone("close");
-  const rotated = page.waitForResponse((r) => r.url().endsWith("/rotate"));
-  for (const confirmed of [false, true]) {
+  const rotated =
+    !phone && page.waitForResponse((r) => r.url().endsWith("/rotate"));
+  for (const confirmed of phone ? [] : [false, true]) {
     await item("more").click();
     await item("action-rotate").click();
     await shows("Rotate this session at the next idle point?");
     const [no, yes] = [await box("dismiss"), await box("confirm")];
     assert(no.x + no.width < yes.x);
-    // A thumb reaches both.
-    if (phone) assert(Math.abs(no.width - yes.width) < 1 && no.width > 140);
     await item(confirmed ? "confirm" : "dismiss").click();
     await gone("dismiss");
     if (!confirmed) assert.deepEqual(sent(), []);
   }
-  assert.equal((await rotated).status(), 202);
+  if (rotated) assert.equal((await rotated).status(), 202);
   assert.deepEqual(
     sent().map((p) => p.path),
-    [`subjects/${reader}/rotate`],
+    phone ? [] : [`subjects/${reader}/rotate`],
   );
   for (const action of ["inbox", "settings"]) {
     await item("more").click();
@@ -1026,16 +1052,17 @@ async function scenario(options) {
     await gone("action-new");
   }
   await drawer();
-  await item("main-link").click();
-  await heading(tr("Console"));
-  await drawer();
-  await item("theme").click();
-  await capture("other-theme");
-  assert.equal(
-    await page.evaluate(() => localStorage.getItem("aeolus.theme")),
-    scheme === "dark" ? "light" : "dark",
-  );
-  await item("theme").click();
+  if (!phone) {
+    await item("main-link").click();
+    await heading(tr("Console"));
+    await item("theme").click();
+    await capture("other-theme");
+    assert.equal(
+      await page.evaluate(() => localStorage.getItem("aeolus.theme")),
+      scheme === "dark" ? "light" : "dark",
+    );
+    await item("theme").click();
+  }
   // The usage opens above the place that is open.
   await item("usage-link").click();
   await item("usage").waitFor();
@@ -1046,7 +1073,7 @@ async function scenario(options) {
   // Without a connection the switch waits, and a failed answer stays.
   if (name === "phone") {
     await visit(reader);
-    await item("conversation").click();
+    await configure();
     await delegates(true, "On");
     const restarted = f.restart();
     await note("Offline. Try again after reconnecting.");
@@ -1103,7 +1130,7 @@ async function scenario(options) {
         [press, title],
       );
     await visit(reader);
-    await item("more").click();
+    await menu();
     await item("action-new").waitFor();
     await page.waitForTimeout(500);
     const replaced = await record("action-new", tr("New project"));

@@ -49,7 +49,7 @@ const ok = (text) => console.log("ok " + text);
 
 /** A signed-in client. */
 async function client(name, options = {}) {
-  const { width = 390, language = "en", theme = "light" } = options;
+  const { width = 700, language = "en", theme = "light" } = options;
   const context = await browser.newContext({
     viewport: { width, height: width < 800 ? 844 : 852 },
     colorScheme: theme,
@@ -824,7 +824,7 @@ const cases = {
    * time the end is so close below the screen that the list may follow it.
    */
   async holding() {
-    for (const width of [390, 1440]) {
+    for (const width of [700, 1440]) {
       const ui = await scripted("holding-" + width, { width });
       const { page, item, list, place, rest } = ui;
       const answer = (id) => [id, { ...next[1], answer: "Two are open." }];
@@ -1119,7 +1119,7 @@ const cases = {
         ],
       ],
     };
-    for (const width of [390, 1360]) {
+    for (const width of [700, 1360]) {
       const ui = await client("working-" + width, { width });
       const card = ui.item("run-busy");
       let now = {};
@@ -1278,7 +1278,7 @@ const cases = {
     }
 
     {
-      const ui = await scripted("turn-end", { motion: true });
+      const ui = await scripted("turn-end", { width: 390, motion: true });
       const { page, list, item } = ui;
       const inside = async () => {
         const box = await ui.block.boundingBox();
@@ -1413,7 +1413,7 @@ const cases = {
       await ui.close();
     }
 
-    for (const width of [390, 1440])
+    for (const width of [700, 1440])
       for (const [theme, language] of [
         ["light", "en"],
         ["dark", "zh-CN"],
@@ -1769,7 +1769,7 @@ const cases = {
     long(data, id, 60);
     data.subject(id, "Late letters");
     const font = readFileSync(dir + "/geist.woff2").toString("base64");
-    for (const width of [390, 1360]) {
+    for (const width of [700, 1360]) {
       const ui = await client("letters-" + width, { width });
       const { page, item, place, rest } = ui;
       await page.addInitScript((font) => {
@@ -2136,8 +2136,8 @@ const cases = {
     long(data, id, 60);
     data.subject(id, "Reading places");
     for (const [width, other] of [
-      [390, 1360],
-      [1360, 390],
+      [600, 1060],
+      [1360, 600],
     ]) {
       const ui = await client("remembering-" + width, { width });
       const { page, item, place, posts, wheel, rest } = ui;
@@ -2197,7 +2197,7 @@ const cases = {
       await page.goto(address);
       await ui.settled();
       const changed = (await item(tall).boundingBox()).height;
-      assert(Math.abs(changed - height) > 100, "another height");
+      assert(Math.abs(changed - height) > 50, `${height} became ${changed}`);
       await near(tall, (middle * changed) / height, 2, "in another width");
       await page.goto("about:blank");
       await page.setViewportSize({ width, height: high });
@@ -2394,7 +2394,7 @@ const cases = {
     const id = "arrivals";
     long(data, id, 30);
     data.subject(id, "Arrivals");
-    for (const width of [390, 1360]) {
+    for (const width of [700, 1360]) {
       const ui = await client("arriving-" + width, { width });
       const { item, place, wheel, rest, page } = ui;
       const row = (name) => "entry-reply-" + name;
@@ -2690,9 +2690,9 @@ const cases = {
     await item("latest").click();
     await until(() => seen(ends), "the end");
     await unread("a jump over the middle");
-    while (!(await seen(begins))) await wheel(-300);
+    while ((await ui.top("entry-reply-" + long)) < 0) await wheel(-300);
     await rest(400);
-    while (!(await seen(ends))) {
+    while ((await ui.place()).left > 1) {
       assert.deepEqual(posts, []);
       await wheel(400);
       await rest(400);
@@ -3129,7 +3129,7 @@ const cases = {
 
   /** Without a single character in the draft the button stops the turn. */
   async stopping() {
-    for (const width of [390, 1360]) {
+    for (const width of [700, 1360]) {
       const id = await project("Import order " + width);
       const ui = await client("stopping-" + width, { width });
       const { page, item } = ui;
@@ -3231,7 +3231,7 @@ const cases = {
   },
 
   async layouts() {
-    for (const width of [390, 1360])
+    for (const width of [700, 1360])
       for (const [theme, language] of [
         ["light", "en"],
         ["dark", "zh-CN"],

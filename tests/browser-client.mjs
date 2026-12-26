@@ -33,27 +33,48 @@ export async function leave(browser) {
 /**
  * Load the page again once nothing covers it. What was closed last, such as a
  * sheet or the form to sign in, takes its step out of the browser's history
- * first. A reload that meets this way back is aborted.
+ * first. A reload that meets this way back is aborted. Projects and Activity
+ * of a phone keep their step.
  */
 export async function reload(page) {
-  await page.waitForFunction(() => !history.state?.cover);
+  await page.waitForFunction(() => {
+    const tab = document.querySelector("[role=tab][aria-selected=true]");
+    return (
+      !history.state?.cover ||
+      ["projects", "activity"].includes(tab?.dataset.testid)
+    );
+  });
   await page.reload();
 }
 
 /**
- * The phone dock opens Projects from the console and inside a project.
- * Only go back to find the button when neither it nor a swipe is available.
+ * Show Projects: a view of a phone, else a drawer or the panel that stands
+ * there. A page and a project have only their way back in that place. A phone
+ * takes it, and a tablet can swipe instead.
  */
 export async function openDrawer(page) {
   const [panel, button, back] = ["panel-left", "projects", "back"].map((id) =>
     page.getByTestId(id),
   );
   await page.getByTestId("title").waitFor();
+  const phone = page.viewportSize().width < 600;
+  if (phone) {
+    // A project and the open composer cover the bar.
+    const [float, close, composer] = ["float", "close", "composer-actions"].map(
+      (id) => page.getByTestId(id),
+    );
+    if (await float.count()) {
+      await close.click();
+      await float.waitFor({ state: "detached" });
+    }
+    if (await composer.isVisible()) await composer.click();
+  }
   if (await panel.isVisible()) return;
-  const touch = await page.evaluate(() => navigator.maxTouchPoints > 0);
+  const swipes =
+    !phone && (await page.evaluate(() => navigator.maxTouchPoints > 0));
   for (
     let i = 0;
-    !touch && i < 9 && !(await button.isVisible()) && (await back.isVisible());
+    !swipes && i < 9 && !(await button.isVisible()) && (await back.isVisible());
     i++
   ) {
     await back.click();
@@ -65,7 +86,21 @@ export async function openDrawer(page) {
     await page.getByTestId("leaving").waitFor({ state: "detached" });
     await panel.waitFor({ state: "hidden" });
     if (await page.getByTestId("entries").count()) await settled(page);
-    await swipe(page, [10, 320], [250, 0]);
+    const open = () =>
+      page
+        .waitForFunction(
+          () =>
+            document
+              .querySelector("[data-testid=panel-left]")
+              ?.getBoundingClientRect().x > -1,
+          null,
+          { timeout: 1500 },
+        )
+        .catch(() => false);
+    for (let i = 0; i < 3; i++) {
+      await swipe(page, [10, 320], [250, 0]);
+      if (await open()) break;
+    }
   }
   await panel.waitFor();
 }
@@ -90,7 +125,8 @@ export async function swipe(page, [x, y], [dx, dy]) {
 
 /**
  * Go from a project that floats above the console into the full one. With a
- * `title` it waits until that project floats or has the page already.
+ * `title` it waits until that project floats or has the page already. On a
+ * phone it stays where it floats. Returns the part of the page that has it.
  */
 export async function enter(page, title) {
   const names = (title) =>
@@ -100,23 +136,26 @@ export async function enter(page, title) {
     );
   if (title !== undefined) await page.waitForFunction(names, title);
   const name = page.getByTestId("float-title");
-  if (!(await name.count())) return;
-  if (title !== undefined && (await name.textContent()) !== title) return;
+  if (!(await name.count())) return page;
+  if (title !== undefined && (await name.textContent()) !== title) return page;
+  const float = page.getByTestId("float");
+  if (page.viewportSize().width < 600) return float;
   await page.getByTestId("expand").click();
-  await page.getByTestId("float").waitFor({ state: "detached" });
+  await float.waitFor({ state: "detached" });
+  return page;
 }
 
 /**
  * Press an entry of the left panel by its test ID, such as "main-link",
- * "subject-ID" or "notice-ID", and go into what it opens. The panel is a
- * drawer on a narrow page.
+ * "subject-ID" or "notice-ID", and go into what it opens, as enter() does.
  */
 export async function navigate(page, id) {
   await openDrawer(page);
   await page.getByTestId("panel-left").getByTestId(id).click();
-  await enter(page);
+  const scope = await enter(page);
   // The last place stays until the drawer is out of the way.
   await page.getByTestId("leaving").waitFor({ state: "detached" });
+  return scope;
 }
 
 /**

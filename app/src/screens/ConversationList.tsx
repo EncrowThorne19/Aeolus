@@ -54,7 +54,7 @@ import {
 
 /** Closer than this to the end the list follows it. The browser's distance. */
 const NEAR = 60;
-/** Free room below the last row. */
+/** Free room below the last row, above whatever covers the end. */
 const TAIL = 28;
 /** Room above a long entry that was opened. */
 const MARGIN = 15;
@@ -141,6 +141,11 @@ export function ConversationList(props: {
   start?: Place;
   /** It takes the place of a list with the same rows, which fades itself. */
   instant?: boolean;
+  /**
+   * How much of its lower end the bar of a phone covers. The rows end above
+   * it, and nothing below it counts as seen.
+   */
+  under: number;
   /** The rows of new messages that the reader has not seen. */
   unseen: { row: string }[];
   /** Whether the list follows the end, whenever it changes. */
@@ -201,6 +206,12 @@ export function ConversationList(props: {
     // for Find and selection once the list has faded in.
     let opening = complete > 0 && !still && !latest.current.instant;
     let gone = false;
+    /**
+     * How much is covered as far as the scroll view knows. When the composer
+     * makes room, the view can go back to its old end first. That is no reader
+     * who leaves the end.
+     */
+    let { under } = latest.current;
     /** The rows that fade in, from draw() until they are mounted. */
     let fresh = new Set<string>();
     /** What is mounted, by key, and which child is held. */
@@ -219,7 +230,9 @@ export function ConversationList(props: {
       ("stands" in row &&
         row.stands !== undefined &&
         at.index(row.stands) !== undefined);
-    const size = () => head + at.total + TAIL;
+    const size = () => head + at.total + TAIL + under;
+    /** What can be seen of the screen. */
+    const clear = () => height - under;
     const end = () => Math.max(0, size() - height);
     /**
      * Whether the scroll view has not reported its content yet. It does so on
@@ -238,7 +251,7 @@ export function ConversationList(props: {
     function want({ key, offset: below, part }: Goal) {
       const i = key === undefined ? undefined : at.index(key);
       if (i === undefined) return end();
-      const free = height - at.height(i);
+      const free = clear() - at.height(i);
       if (part !== undefined)
         below =
           (part && part < 1 ? -part * (text(i) - lead(i)) : below!) - lead(i);
@@ -634,6 +647,8 @@ export function ConversationList(props: {
         const view = list.current!;
         if (!views()) return;
         look();
+        const covered = under !== latest.current.under;
+        under = latest.current.under;
         const { range } = next;
         fresh.clear();
         const turned = turn();
@@ -664,6 +679,7 @@ export function ConversationList(props: {
           // Before the end is painted.
           chase();
         }
+        if (covered && follows && !goal) go({});
         level();
         check();
       },
@@ -844,7 +860,7 @@ export function ConversationList(props: {
         },
         reached() {
           look();
-          const edge = y + height - head - LINE;
+          const edge = y + clear() - head - LINE;
           const i = at.at(edge);
           return at.top(i) <= edge ? i : -1;
         },
@@ -857,7 +873,7 @@ export function ConversationList(props: {
           const top = head + at.top(i);
           const total = text(i);
           const first = y - top < BLANK ? 0 : y - top;
-          const end = Math.min(total, y + height - top);
+          const end = Math.min(total, y + clear() - top);
           if (end > first) return { id: key, first, end, total };
         },
       } satisfies ListHandle,
@@ -918,7 +934,7 @@ export function ConversationList(props: {
           );
         })}
         <View style={{ height: below }} />
-        <View style={styles.tail} />
+        <View style={{ height: TAIL + props.under }} />
       </ScrollView>
     </Viewport>
   );
@@ -1062,7 +1078,6 @@ const useStyles = themed((c) => ({
   },
   alone: { flexGrow: 1 },
   row: { width: "100%" },
-  tail: { height: TAIL },
   highlight: {
     position: "absolute",
     top: 0,

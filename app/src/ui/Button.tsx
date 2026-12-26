@@ -1,4 +1,4 @@
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { Icon, type IconId } from "./Icon";
 import { controls, unfocusing } from "./platform";
 import { Press, useFeedback } from "./Press";
@@ -134,9 +134,7 @@ export function IconButton(
               />
             )}
           </View>
-          {props.badge && (
-            <ButtonBadge id={props.id} {...props.badge} />
-          )}
+          {props.badge && <ButtonBadge id={props.id} {...props.badge} />}
         </>
       )}
     </Press>
@@ -144,27 +142,33 @@ export function IconButton(
 }
 
 /** The button announces the count in its label. */
-export function ButtonBadge(props: {id?: string; text: string; tone: Tone}) {
+export function ButtonBadge(props: {
+  id?: string;
+  text: string;
+  tone: Tone;
+  style?: StyleProp<ViewStyle>;
+}) {
   const styles = useStyles();
   const colors = useColors();
   return (
-            <View
-              testID={props.id && props.id + "-badge"}
-              aria-hidden
-              style={[
-                styles.badge,
-                { backgroundColor: colors[props.tone] },
-              ]}
-            >
-              <Text
-                kind="small"
-                tone="bg"
-                maxFontSizeMultiplier={1.4}
-                style={styles.count}
-              >
-                {props.text}
-              </Text>
-            </View>
+    <View
+      testID={props.id && props.id + "-badge"}
+      aria-hidden
+      style={[
+        styles.badge,
+        { backgroundColor: colors[props.tone] },
+        props.style,
+      ]}
+    >
+      <Text
+        kind="small"
+        tone="bg"
+        maxFontSizeMultiplier={1.4}
+        style={styles.count}
+      >
+        {props.text}
+      </Text>
+    </View>
   );
 }
 

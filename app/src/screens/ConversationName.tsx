@@ -24,8 +24,6 @@ export function ConversationName(props: {
   page: Page;
   subject: string;
   prefix?: string;
-  dock?: boolean;
-  compact?: boolean;
 }) {
   const styles = useStyles();
   const { page, subject, prefix = "" } = props;
@@ -37,20 +35,16 @@ export function ConversationName(props: {
   );
   const status = online ? tr("Connected") : tr("Offline");
   const project = page === "chat" && subject !== "main";
-  const footer =
-    !prefix && (panels.right.shown || (panels.phone && page !== "chat"));
+  const footer = !prefix && panels.right.shown;
   const subtitle = footer
     ? crumb
     : online
-      ? props.dock && peers
+      ? panels.phone && page === "chat" && peers
         ? peers
         : (crumb ?? status)
       : status;
   return (
-    <View
-      {...useTip(hint)}
-      style={[styles.name, props.compact && styles.compact]}
-    >
+    <View {...useTip(hint)} style={styles.name}>
       {configurable && (
         <Press
           id={prefix + "conversation"}
@@ -70,12 +64,9 @@ export function ConversationName(props: {
           kind={project ? "title" : "hero"}
           lines={1}
           maxFontSizeMultiplier={1.6}
-          adjustsFontSizeToFit={props.compact}
           style={[
             styles.title,
-            props.compact || (project && (prefix || panels.phone))
-              ? styles.smallTitle
-              : undefined,
+            project && (prefix || panels.phone) ? styles.smallTitle : undefined,
           ]}
         >
           {title}
@@ -86,7 +77,6 @@ export function ConversationName(props: {
         <View style={styles.subline}>
           <Dot tone={online ? (working ? "live" : "green") : "red"} />
           <Text
-            adjustsFontSizeToFit={props.compact}
             testID={footer ? undefined : prefix + "status"}
             kind="small"
             tone={online || footer ? "mid" : "red"}
@@ -121,7 +111,6 @@ const useStyles = themed(() => ({
   },
   line: { flexDirection: "row", alignItems: "center", gap: 5 },
   title: { flexShrink: 1 },
-  compact: { paddingHorizontal: 2 },
   smallTitle: { fontSize: 20, lineHeight: 24 },
   subline: { flexDirection: "row", alignItems: "center", gap: 6 },
   status: { flexShrink: 1, pointerEvents: "none" },

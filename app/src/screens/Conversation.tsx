@@ -33,6 +33,7 @@ import { useOpening, usePosition } from "./ConversationPosition";
 import { useReading } from "./ConversationReading";
 import { Fold } from "./ConversationRow";
 import { useVisit, type Cursor } from "./ConversationVisits";
+import { useCoverage } from "./PhoneDock";
 import { useWatching } from "./WorkCard";
 
 /** The console or a project: its messages and work, and the composer. */
@@ -45,7 +46,8 @@ export function Conversation() {
   const { memory, shared, own, handed } = useVisit(subject);
   const { pages, reads, draft } = shared;
   const cursor = useRef<Cursor>(handed?.cursor ?? { focused: false });
-  const { left: projects } = usePanels();
+  const { left: projects, phone } = usePanels();
+  const under = useCoverage(phone && !floating);
   const list = useRef<ListHandle>(null);
   // Folding and paging change the rows without a snapshot.
   const all = useSession((s) => s.fold);
@@ -187,6 +189,7 @@ export function Conversation() {
             start={opened.start}
             instant={!!handed}
             unseen={news}
+            under={under}
             onFollow={follow}
             onMove={move}
             head={
@@ -217,7 +220,7 @@ export function Conversation() {
               </View>
             }
           />
-          <Presence shown={left} style={styles.jump}>
+          <Presence shown={left} style={[styles.jump, { bottom: under + 8 }]}>
             <Latest news={news.length} next={!!next} onPress={jump} />
           </Presence>
         </View>
@@ -279,7 +282,6 @@ const useStyles = themed((c) => ({
     position: "absolute",
     left: 0,
     right: 0,
-    bottom: 8,
     alignItems: "center",
   },
   latest: {

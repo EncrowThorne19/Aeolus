@@ -40,7 +40,6 @@ import {
   Icon,
   Presence,
   Press,
-  radius,
   Spinner,
   Text,
   themed,
@@ -60,7 +59,7 @@ import {
   useRoom,
 } from "./ConversationDevice";
 import { useWritingKeys } from "./ConversationKeys";
-import { PhoneDock, useWriting } from "./PhoneDock";
+import { useDesk } from "./PhoneDock";
 import { pinned } from "./ConversationRow";
 import type { Cursor } from "./ConversationVisits";
 
@@ -156,8 +155,10 @@ export const Composer = memo(function Composer(props: {
   const { question } = now;
   const { phone } = usePanels();
   const keyboard = useKeyboard();
-  const [editing, setEditing] = useState(!!text);
-  const compact = phone && !floating && !editing && !sending;
+  // On a phone the bar has the button that opens it.
+  const docked = phone && !floating;
+  const [editing, setEditing] = useState(false);
+  const parked = docked && !editing && !sending;
   const [wasUp, setWasUp] = useState(false);
   // The Android back action hides the keyboard and can leave an empty
   // field focused. Return to the navigation controls in that case too.
@@ -168,7 +169,9 @@ export const Composer = memo(function Composer(props: {
       if (phone && !text && !sending) close();
     }
   }, [keyboard, focused, phone, wasUp]);
-  useWriting(phone && !floating && !compact);
+  useDesk(docked ? { open: !parked, draft: !!text } : undefined, () =>
+    field.current?.focus(),
+  );
   function close() {
     Keyboard.dismiss();
     field.current?.blur();
@@ -179,33 +182,24 @@ export const Composer = memo(function Composer(props: {
     subject !== "main" || !!question || !!now.modes.length || !!now.note;
   return (
     <View
+      // Its field stays mounted, so that a press on the bar can give it the
+      // focus at once. The keyboard of a phone opens for nothing later.
+      pointerEvents={parked ? "none" : "auto"}
+      aria-hidden={parked}
       style={[
         styles.place,
         phone && styles.narrow,
         { marginBottom: Math.max(below, bottom) },
+        parked && styles.parked,
       ]}
     >
-      {compact && <PhoneDock tab="chat" />}
-      {compact && now.stop && !text && (
-        <Send
-          shortcut={hint("stop")}
-          busy={ending}
-          ready={false}
-          stop={now.stop.label}
-          onPress={() => now.stop && void end(now.stop)}
-        />
-      )}
       <View
         testID="message-composer"
-        style={[
-          styles.composer,
-          compact ? styles.launcher : styles.expanded,
-          !compact && focused && frame,
-        ]}
+        style={[styles.composer, !parked && focused && frame]}
       >
-        <Frost round={compact ? radius.pill : 32} />
+        {!parked && <Frost round={32} />}
         <View style={styles.input}>
-          {!compact && !floating && (
+          {!parked && !floating && (
             <IconButton
               id="composer-actions"
               icon={phone ? "down" : "add"}
@@ -215,33 +209,13 @@ export const Composer = memo(function Composer(props: {
             />
           )}
           <View style={styles.grow}>
-            {compact && (
-              <View pointerEvents="none" style={styles.pencil}>
-                <Icon name="new" size={22} />
-                <Text
-                  kind="small"
-                  tone="ink"
-                  lines={1}
-                  style={styles.write}
-                  maxFontSizeMultiplier={1.5}
-                >
-                  {text ? tr("Draft") : tr("Write")}
-                </Text>
-              </View>
-            )}
             <Field
               ref={field}
               bare
               multiline
               id="draft"
-              launcher={compact}
-              label={
-                compact
-                  ? text
-                    ? tr("Continue draft")
-                    : tr("Write a message")
-                  : tr("Message")
-              }
+              parked={parked}
+              label={tr("Message")}
               placeholder={now.placeholder}
               minLines={1}
               // A third of the screen, also above a keyboard.
@@ -249,9 +223,7 @@ export const Composer = memo(function Composer(props: {
                 2,
                 Math.min(9, Math.floor(props.room / 3 / line)),
               )}
-              // A parked draft remains private and belongs to its original
-              // address. Focus expands this same native field in one gesture.
-              value={compact ? "" : text}
+              value={text}
               onChangeText={(value) => {
                 setEditing(true);
                 draft.change(value);
@@ -267,7 +239,7 @@ export const Composer = memo(function Composer(props: {
               {...keys}
             />
           </View>
-          {!compact && (
+          {!parked && (
             <Send
               busy={ending}
               ready={now.enabled && !!text.trim()}
@@ -280,7 +252,7 @@ export const Composer = memo(function Composer(props: {
             />
           )}
         </View>
-        {!compact && extra && (
+        {!parked && extra && (
           <View style={styles.line}>
             <Pressable
               accessible={false}
@@ -411,8 +383,15 @@ const useStyles = themed((c) => ({
     gap: 12,
   },
   narrow: { width: "100%", paddingHorizontal: 18 },
-  expanded: { flex: 1 },
+  parked: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    opacity: 0,
+  },
   composer: {
+    flex: 1,
     minWidth: 0,
     minHeight: 66,
     padding: 10,
@@ -429,22 +408,7 @@ const useStyles = themed((c) => ({
     flexGrow: 1,
     minHeight: touch,
   },
-  launcher: {
-    width: 66,
-    minHeight: 66,
-    flexShrink: 0,
-    padding: 0,
-    borderWidth: 0,
-    borderRadius: 33,
-  },
   grow: { flex: 1, minWidth: 0 },
-  pencil: {
-    ...StyleSheet.absoluteFill,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 2,
-  },
-  write: { fontSize: 12, lineHeight: 16, fontWeight: "500" },
   line: {
     flexDirection: "row",
     flexWrap: "wrap",

@@ -143,7 +143,7 @@ export const rowKeys: ViewProps = {};
  * button.
  */
 export const unfocusing: PressableProps = {};
-/** Only an intentional focus should expand a parked editor. */
+/** An editor out of sight, which opens when something focuses it. */
 export const parked = {};
 export const resultKeys: ViewProps = {};
 /** The area around a sheet or a drawer. A press there closes it. */

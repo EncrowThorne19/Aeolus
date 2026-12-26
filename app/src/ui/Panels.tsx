@@ -23,9 +23,10 @@ import { useBack } from "./back";
 import { IconButton } from "./Button";
 import { Covered } from "./cover";
 import type { IconId } from "./Icon";
-import { Sky, SlidingDrawer } from "./Surfaces";
+import { Sky } from "./Surfaces";
 import { useBottom } from "./insets";
 import { move, usePainted, useReducedMotion } from "./motion";
+import { usePanes } from "./panes";
 import {
   fold,
   folded,
@@ -65,23 +66,13 @@ export function usePanels() {
       shown: !narrow && !hidden.left,
       // A camera beside the content takes nothing from it.
       width:
-        insets.left +
-        (narrow
-          ? phone
-            ? width - insets.left
-            : Math.min(304, width * 0.85)
-          : 234 + 58 * extra),
+        insets.left + (narrow ? Math.min(304, width * 0.85) : 234 + 58 * extra),
     },
     right: {
       docked: wide,
       shown: wide && !hidden.right,
       width:
-        insets.right +
-        (wide
-          ? 252 + 94 * extra
-          : phone
-            ? width - insets.right
-            : Math.min(348, width * 0.91)),
+        insets.right + (wide ? 252 + 94 * extra : Math.min(348, width * 0.91)),
     },
   };
 }
@@ -119,8 +110,9 @@ export function PanelButton(props: {
 
 /**
  * The screen between two side panels. A panel is a drawer that a button or
- * a swipe from the edge opens, or stays open on a wide window. A closed
- * drawer keeps its state and receives no updates.
+ * a swipe from the edge opens, or stays open on a wide window. On a phone it is
+ * a view of its own that takes the place of the screen. One that is not shown
+ * keeps its state and receives no updates.
  */
 export function Panels(props: {
   left: ReactNode;
@@ -128,7 +120,7 @@ export function Panels(props: {
   right?: ReactNode;
   /** Announced for each panel. */
   names: Record<Side, string>;
-  /** The open drawer. A docked panel ignores it. */
+  /** The open drawer, or the view of a phone. A docked panel ignores it. */
   open: Side | undefined;
   onOpen: (side: Side | undefined) => void;
   children: ReactNode;
@@ -136,10 +128,13 @@ export function Panels(props: {
   const themedStyles = useStyles();
   const panels = usePanels();
   const { width: window } = useWindowDimensions();
-  const drawer =
+  const { phone } = panels;
+  const open =
     props.open && !panels[props.open].docked && props[props.open]
       ? props.open
       : undefined;
+  const drawer = phone ? undefined : open;
+  const panes = usePanes((phone && open) || "content");
   // From 0, closed, to 1, open.
   const [at] = useState(() => ({
     left: new Animated.Value(panels.left.shown ? 1 : 0),
@@ -166,8 +161,6 @@ export function Panels(props: {
     const before = seen.drawer;
     if (before && before !== drawer && !panels[before].docked)
       setMoving(before);
-    else if (!before && drawer && panels.phone && !moving && !still)
-      setMoving(drawer);
     // A docked panel slides when it is hidden or shown again, but not when
     // the window changes.
     const side = sides.find(
@@ -222,11 +215,11 @@ export function Panels(props: {
       settle(drawer, true);
     }
   }, [drawer]);
-  useBack(!!drawer, () => props.onOpen(undefined));
-  const painted = usePainted(drawer);
-  const covered = !!(drawer || painted);
+  useBack(!!open, () => props.onOpen(undefined));
+  const painted = usePainted(open);
+  const covered = !!(open || painted);
   // Do not let a drawer reappear after the window was wide for a while.
-  const obsolete = !!props.open && !drawer;
+  const obsolete = !!props.open && !open;
   useEffect(() => {
     if (obsolete) props.onOpen(undefined);
   }, [obsolete]);
@@ -257,6 +250,8 @@ export function Panels(props: {
     return PanResponder.create({
       onMoveShouldSetPanResponder(event, { moveX, dx, dy }) {
         const { drawer, panels, window, props } = latest.current;
+        // The outermost points of a phone belong to its own way back.
+        if (panels.phone) return false;
         // Its own `x0` is 0 until this handler has accepted the gesture.
         const start = moveX - dx;
         if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy) * 1.5)
@@ -283,13 +278,13 @@ export function Panels(props: {
     });
   }, [at]);
 
-  const sliding = panels.phone && !!moving && !still;
   return (
     <View style={styles.fill} {...pan.panHandlers}>
-      <View
+      <Animated.View
         {...useSurface(covered)}
         style={[
           styles.fill,
+          phone && panes.styles.content,
           moving && panels[moving].docked && !still && slide,
           {
             marginLeft: panels.left.shown
@@ -306,20 +301,19 @@ export function Panels(props: {
           },
         ]}
       >
-        {/* An opaque phone panel covers the whole workspace. There is no
-            reason to restore the filters underneath until it leaves. */}
-        <SlidingDrawer value={sliding || (panels.phone && !!drawer)}>
-          <Covered by={covered}>{props.children}</Covered>
-        </SlidingDrawer>
-      </View>
+        <Covered by={covered}>{props.children}</Covered>
+      </Animated.View>
       {sides.map((side) => {
         const { docked, width, ...now } = panels[side];
         const shown =
-          !!props[side] && (now.shown || moving === side || drawer === side);
+          !!props[side] &&
+          (now.shown ||
+            open === side ||
+            (phone ? panes.leaving.includes(side) : moving === side));
         const hidden = side === "left" ? -width - 1 : width + 1;
         return (
           <Activity key={side} mode={shown ? "visible" : "hidden"}>
-            {!docked && (
+            {!docked && !phone && (
               <Animated.View
                 style={[themedStyles.veil, { opacity: at[side] }]}
                 pointerEvents={drawer === side ? "auto" : "none"}
@@ -335,35 +329,39 @@ export function Panels(props: {
             )}
             <Animated.View
               testID={"panel-" + side}
-              {...panel(side, props.names[side], docked)}
-              accessibilityViewIsModal={!docked}
-              style={[
-                themedStyles.panel,
-                themedStyles[side],
-                !docked && !panels.phone && themedStyles.raised,
-                { width },
-                {
-                  transform: [
-                    {
-                      translateX: at[side].interpolate({
-                        inputRange: [0, 1],
-                        outputRange: [hidden, 0],
-                      }),
-                    },
-                  ],
-                },
-              ]}
+              {...panel(side, props.names[side], docked || phone)}
+              accessibilityViewIsModal={!docked && !phone}
+              style={
+                phone
+                  ? [StyleSheet.absoluteFill, panes.styles[side]]
+                  : [
+                      themedStyles.panel,
+                      themedStyles[side],
+                      !docked && themedStyles.raised,
+                      { width },
+                      {
+                        transform: [
+                          {
+                            translateX: at[side].interpolate({
+                              inputRange: [0, 1],
+                              outputRange: [hidden, 0],
+                            }),
+                          },
+                        ],
+                      },
+                    ]
+              }
             >
-              {!docked && <Sky drawer={side} />}
+              {!docked && !phone && <Sky drawer={side} />}
               <PanelContent
                 side={side}
                 name={props.names[side]}
                 open={drawer === side}
                 covered={
-                  docked ? !now.shown : drawer !== side && painted !== side
+                  docked ? !now.shown : open !== side && painted !== side
                 }
               >
-                <SlidingDrawer value={sliding}>{props[side]}</SlidingDrawer>
+                {props[side]}
               </PanelContent>
             </Animated.View>
           </Activity>
@@ -392,7 +390,8 @@ function PanelContent(props: {
       style={{
         flex: 1,
         paddingTop: insets.top,
-        paddingBottom: Math.max(phone ? 12 : 8, bottom),
+        // A list on a phone runs on below the bar.
+        paddingBottom: phone ? 0 : Math.max(8, bottom),
         paddingLeft: phone || props.side === "left" ? insets.left : 0,
         paddingRight: phone || props.side === "right" ? insets.right : 0,
       }}

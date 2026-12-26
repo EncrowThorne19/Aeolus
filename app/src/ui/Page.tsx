@@ -24,8 +24,8 @@ export function Page(props: {
   id?: string;
   /** Of the column, if it is not as wide as that of most pages. */
   width?: number;
-  /** A separate footer already covers the bottom inset. */
-  hasFooter?: boolean;
+  /** Room below the last row, clear of what floats there. */
+  room?: number;
   children: ReactNode;
 }) {
   const styles = useStyles();
@@ -66,7 +66,7 @@ export function Page(props: {
       contentContainerStyle={[
         styles.page,
         !!props.width && { maxWidth: props.width + 2 * side },
-        { paddingBottom: props.hasFooter ? 16 : bottom + 36 },
+        { paddingBottom: props.room ?? bottom + 36 },
       ]}
       keyboardShouldPersistTaps="handled"
     >

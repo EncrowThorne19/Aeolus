@@ -798,9 +798,16 @@ try {
       ),
       phone ? "none" : "auto",
     );
+    if (phone) {
+      // Android's own way back starts at the edge of a phone.
+      await swipe(30, 400, 280, 400);
+      await page.waitForTimeout(300);
+      assert(!(await item("panel-left").isVisible()), "A swipe opened a view");
+      await page.setViewportSize({ width: 700, height });
+    }
     for (const side of phone ? ["left", "right"] : []) {
       const drawer = item("panel-" + side);
-      const [edge, inside] = side === "left" ? [30, 280] : [360, 110];
+      const [edge, inside] = side === "left" ? [30, 280] : [670, 420];
       await drawer.waitFor({ state: "hidden" });
       await item(side).click();
       await drawer.waitFor();
@@ -838,6 +845,7 @@ try {
         0,
       );
     }
+    if (phone) await page.setViewportSize({ width, height });
     await item("sheet").click();
     await capture("sheet");
     if (phone) await swipe(195, 700, 195, 840);
