@@ -59,7 +59,8 @@ export type Sheets = {
   Usage: {};
   /** `run` and the attempt it showed when it was opened */
   AttemptDetail: { run: string; attempt?: string };
-  History: {};
+  /** The runs of `subject`, or of every conversation */
+  History: { subject?: string };
   Shortcuts: {};
   /** An `action` of the job `run` that asks for a message */
   JobMessage: { run: string; action: Action };
@@ -115,6 +116,10 @@ export type View = {
   drawer?: "left" | "right";
   sheets: OpenSheet[];
 };
+
+/** The project that has the place itself. */
+export const inFull = ({ page, subject }: View) =>
+  page === "chat" && subject !== "main" ? subject : undefined;
 
 const nothing: State = {
   throughSeq: 0,
@@ -539,6 +544,15 @@ function createSession() {
         const { subject, entry } = float;
         enter({ page: "chat", subject }, { entry, tab: undefined });
       },
+      /**
+       * The reverse: the project that has the place floats above the console.
+       * Nothing leads back to it in full.
+       */
+      raise() {
+        const { subject, entry } = view.get();
+        way.clear();
+        update({ ...root, entry: undefined, float: { subject, entry } });
+      },
       /** Close the floating project. The console is where it was. */
       land: () => update({ float: undefined }),
       /** The place below everything else right now, for an event. */
@@ -592,7 +606,7 @@ function createSession() {
       /** Show a sheet above the others. It closes the drawer. */
       show<Name extends keyof Sheets>(
         name: Name,
-        ...[params]: {} extends Sheets[Name] ? [] : [Sheets[Name]]
+        ...[params]: {} extends Sheets[Name] ? [Sheets[Name]?] : [Sheets[Name]]
       ) {
         const next = sheet(name, (params ?? {}) as Sheets[Name]);
         update({ drawer: undefined, sheets: [...view.get().sheets, next] });

@@ -161,11 +161,12 @@ export async function navigate(page, id) {
 /**
  * A conversation stays transparent until it is in place. Letters that arrive
  * later change the layout. The list answers before the browser paints it, but
- * a script that asks in between would see a place that nobody sees.
+ * a script that asks in between would see a place that nobody sees. What
+ * floats comes after the page below it.
  */
 export const settled = (page) =>
   page.waitForFunction(() => {
-    let node = document.querySelector('[data-testid="entries"]');
+    let node = [...document.querySelectorAll('[data-testid="entries"]')].at(-1);
     if (!node || document.fonts.status !== "loaded") return false;
     for (; node; node = node.parentElement)
       if (getComputedStyle(node).opacity !== "1") return false;

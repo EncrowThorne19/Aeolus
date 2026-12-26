@@ -66,7 +66,7 @@ export function ConversationName(props: {
           maxFontSizeMultiplier={1.6}
           style={[
             styles.title,
-            project && (prefix || panels.phone) ? styles.smallTitle : undefined,
+            project && prefix ? styles.smallTitle : undefined,
           ]}
         >
           {title}

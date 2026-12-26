@@ -918,16 +918,16 @@ const cases = {
         order.push(at);
         await page.keyboard.press("Tab");
       }
-      assert.deepEqual(order.slice(0, 3), [
-        "float-conversation",
-        "expand",
-        "close",
-      ]);
+      // On a phone it has the whole screen already.
+      const full = width < 600 ? [] : [["expand", "Open fully"]];
+      const head = ["float-conversation", ...full.map(([id]) => id), "close"];
+      assert.deepEqual(order.slice(0, head.length), head);
+      assert.equal(await item("expand").count(), full.length);
       const [draft, stop] = ["draft", "stop"].map((id) => order.indexOf(id));
-      assert(draft > 3 && stop > draft, order.join());
+      assert(draft > head.length && stop > draft, order.join());
       for (const [id, name] of [
         ["float-conversation", "Conversation settings"],
-        ["expand", "Open fully"],
+        ...full,
         ["close", "Close"],
         ["stop", "Stop task"],
       ]) {

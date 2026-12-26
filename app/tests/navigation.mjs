@@ -16,7 +16,13 @@ import {
 } from "../../tests/browser-client.mjs";
 import { freeAddress } from "../../tests/client-fixture.ts";
 import { setup } from "../../tests/fixture.ts";
-import { database, liveReply, long, turn } from "./conversation-data.mjs";
+import {
+  database,
+  liveReply,
+  long,
+  reply,
+  turn,
+} from "./conversation-data.mjs";
 import { serveExport } from "./serve.mjs";
 
 const [dir, screenshots, only] = process.argv.slice(2);
@@ -31,6 +37,16 @@ long(data, "notes", 60);
 long(data, "other", 40);
 data.subject("other", "Release checks");
 data.subject("brief", "Field notes");
+// The console scrolls, too. Only then its end can be behind something.
+const tall = reply("tall", 24);
+data.put("exchanges", {
+  id: "tall",
+  text: "Read the notes",
+  answer: tall,
+  status: "done",
+  kind: "direct",
+});
+data.entries(...turn("main", "tall", "Read the notes", tall));
 const token = readFileSync(f.dir + "/state/web.token", "utf8").trim();
 const served = await serveExport(dir, listen);
 const browser = await chromium.launch({
@@ -257,6 +273,77 @@ const cases = {
     assert.equal(page.url(), "about:blank");
     await ui.close();
     ok("a sheet, a page and a project close to the view they came from");
+  },
+
+  /** A phone lets a project float, however it comes to have the place. */
+  async afloat() {
+    const ui = await client("afloat", { width: 390, hash: "#project/notes" });
+    const { page, item } = ui;
+    const floats = async (title) => {
+      await page.waitForFunction(
+        (title) =>
+          document.querySelector("[data-testid=float-title]")?.textContent ===
+          title,
+        title,
+      );
+      await ui.title("Console");
+      assert.equal(await ui.hash(), "");
+      assert.equal(await item("expand").count(), 0);
+    };
+    const lands = async () => {
+      await ui.gone("float");
+      await ui.title("Console");
+      assert.equal(await ui.hash(), "");
+    };
+    await floats("Field notes");
+    await item("close").click();
+    await lands();
+
+    // No frame shows it in full, neither as the page loads nor later on.
+    await page.addInitScript(() => {
+      window.names = new Set();
+      const look = () => {
+        const name = document.querySelector("[data-testid=title]");
+        if (name) window.names.add(name.textContent);
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+    const address = "http://" + new URL(page.url()).host + "/";
+    await page.goto("about:blank");
+    await page.goto(address + "#project/notes");
+    await floats("Field notes");
+    await item("close").click();
+    await lands();
+    await page.evaluate(() => (location.hash = "#project/other"));
+    await floats("Release checks");
+    await page.waitForFunction(() => history.state?.cover);
+    await ui.back();
+    await lands();
+    assert.deepEqual(await page.evaluate(() => [...window.names]), ["Console"]);
+
+    // A window that becomes narrow keeps the draft, and first the open sheet.
+    await page.setViewportSize({ width: 700, height: 844 });
+    await openDrawer(page);
+    await item("subject-notes").click();
+    await enter(page);
+    await ui.title("Field notes");
+    await item("draft").fill("Half a thought");
+    await item("conversation").click();
+    await item("delegation").waitFor();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await item("rotate").click({ trial: true });
+    assert.equal(await item("float").count(), 0);
+    await page.keyboard.press("Escape");
+    await ui.gone("delegation");
+    await floats("Field notes");
+    const draft = item("float").getByTestId("draft");
+    assert.equal(await draft.inputValue(), "Half a thought");
+    await draft.fill("");
+    await item("close").click();
+    await lands();
+    await ui.close();
+    ok("a phone lets a project float from every address and width");
   },
 
   /** Every way to a conversation leads to the place where it was left. */
@@ -882,11 +969,22 @@ const cases = {
       });
       assert(capped, "the hint cannot take the room for the conversation");
       await draft.fill("draft in Console");
-      // The end stays in view as the composer makes room and comes back.
+      // The end stays in view as the composer makes room and comes back. The
+      // row above the bar is the last one.
+      const end = async () => {
+        // The list gives up the room below its last row a moment later.
+        await page.waitForTimeout(400);
+        return item("entries").evaluate((n) => [
+          n.scrollTop,
+          n.scrollHeight - n.clientHeight - n.scrollTop,
+        ]);
+      };
+      const [away, below] = await end();
+      assert(away > 1000 && below <= 1, `${width}: ${away}, ${below}`);
       await item("composer-actions").tap();
       await item("dock").waitFor();
-      await page.waitForTimeout(200);
-      assert(Math.abs((await ui.place()).left) <= 1);
+      const [, left] = await end();
+      assert(left <= 1, `${width}: the end is ${left} below`);
       assert.equal(await write.getAttribute("aria-label"), "Continue draft");
       await ui.drawer();
       await item("subject-notes").click();

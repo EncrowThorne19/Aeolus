@@ -78,7 +78,7 @@ const largest = 1.45;
  */
 export function PhoneDock() {
   const styles = useStyles();
-  const { back, open, place, show, tab: choose } = useActions();
+  const { back, show, tab: choose } = useActions();
   const { below, height, top } = useDock();
   const { left, right } = useSafeAreaInsets();
   const { width: window } = useWindowDimensions();
@@ -141,13 +141,8 @@ export function PhoneDock() {
   ] as const;
   const selected = tab === "left" ? 0 : tab === "right" ? 2 : 1;
   const select = useCallback(
-    (index: number) => {
-      const to = (["left", undefined, "right"] as const)[index];
-      // The console itself, not a project that has its place.
-      if (!to && place().subject !== "main") open("main");
-      else choose(to);
-    },
-    [choose, open, place],
+    (index: number) => choose((["left", undefined, "right"] as const)[index]),
+    [choose],
   );
   const actions = [
     {

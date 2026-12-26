@@ -1021,11 +1021,32 @@ async function scenario(options) {
   await gone("action-history");
   await item("close").click();
   await gone("close");
-  const rotated =
-    !phone && page.waitForResponse((r) => r.url().endsWith("/rotate"));
-  for (const confirmed of phone ? [] : [false, true]) {
-    await item("more").click();
-    await item("action-rotate").click();
+  // The settings of a project lead to its own runs. A phone has no other way
+  // to them, nor to a new session.
+  if (phone) await visit(reader);
+  await configure();
+  await item("history").click();
+  await item("history-search").waitFor();
+  const { runs } = await f.api();
+  assert(runs.some((r) => r.subject !== reader));
+  assert.deepEqual(
+    await page
+      .getByRole("dialog", { name: tr("Activity history") })
+      .getByTestId(/^run-/)
+      .evaluateAll((all) => all.map((n) => n.dataset.testid).sort()),
+    runs
+      .filter((r) => r.subject === reader)
+      .map((r) => "run-" + r.id)
+      .sort(),
+  );
+  await back();
+  await gone("history-search");
+  await capture("settings-end");
+  if (!phone) await back();
+  const rotated = page.waitForResponse((r) => r.url().endsWith("/rotate"));
+  for (const confirmed of [false, true]) {
+    if (!phone) await item("more").click();
+    await item(phone ? "rotate" : "action-rotate").click();
     await shows("Rotate this session at the next idle point?");
     const [no, yes] = [await box("dismiss"), await box("confirm")];
     assert(no.x + no.width < yes.x);
@@ -1033,11 +1054,18 @@ async function scenario(options) {
     await gone("dismiss");
     if (!confirmed) assert.deepEqual(sent(), []);
   }
-  if (rotated) assert.equal((await rotated).status(), 202);
+  assert.equal((await rotated).status(), 202);
   assert.deepEqual(
     sent().map((p) => p.path),
-    phone ? [] : [`subjects/${reader}/rotate`],
+    [`subjects/${reader}/rotate`],
   );
+  if (phone) {
+    for (const id of ["delegation", "float"]) {
+      await back();
+      await gone(id);
+    }
+    await item("to-console").click();
+  }
   for (const action of ["inbox", "settings"]) {
     await item("more").click();
     await item("action-" + action).click();

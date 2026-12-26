@@ -473,7 +473,7 @@ test("conversation settings follow the level chosen for their current architect"
   assert.equal(level(), undefined);
 });
 
-test("history holds the open conversation or everything, the latest first", () => {
+test("history holds one conversation or everything, the latest first", () => {
   const state = snapshot({
     runs: [
       run("one"),
@@ -481,12 +481,10 @@ test("history holds the open conversation or everything, the latest first", () =
       run("one", { id: "late", member: { name: "docs" } }),
     ],
   });
-  const keys = (page: string, id: string) =>
-    web.history(state, page, id).map((r: any) => r.key);
-  assert.deepEqual(keys("chat", "one"), ["late", "run-one"]);
-  assert.deepEqual(keys("chat", "main"), ["late", "run-two", "run-one"]);
-  assert.deepEqual(keys("inbox", "one"), ["late", "run-two", "run-one"]);
-  const latest = web.history(state, "chat", "main", 2);
+  const keys = (id?: string) => web.history(state, id).map((r: any) => r.key);
+  assert.deepEqual(keys("one"), ["late", "run-one"]);
+  assert.deepEqual(keys(), ["late", "run-two", "run-one"]);
+  const latest = web.history(state, undefined, 2);
   assert.deepEqual(
     latest.map((r: any) => [r.key, r.title]),
     [
@@ -508,8 +506,8 @@ test("history filters before paging and groups the matches by local date", () =>
       run("one", { id: "late", started: at + 60000, architect: "claude" }),
     ],
   });
-  const find = (q: string, limit = 20, id = "main") =>
-    web.history(state, "chat", id, limit, q, at);
+  const find = (q: string, limit = 20, id?: string) =>
+    web.history(state, id, limit, q, at);
   const rows = find("");
   assert.deepEqual(
     rows.map((r: any) => [r.day, r.time]),

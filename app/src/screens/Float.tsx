@@ -113,6 +113,7 @@ function Outline() {
 function Heading({ subject }: { subject: string }) {
   const styles = useStyles();
   const { expand } = useActions();
+  const { phone } = usePanels();
   const turn = useSession((s) => header(s.state, "chat", subject).turn);
   return (
     <View style={styles.heading}>
@@ -120,15 +121,18 @@ function Heading({ subject }: { subject: string }) {
         <ConversationName page="chat" subject={subject} prefix="float-" />
       </View>
       {turn && <Turn {...turn} />}
-      <IconButton
-        id="expand"
-        label={tr("Open fully")}
-        icon="link"
-        glass
-        // The composer in full goes on where this one is.
-        keepsFocus
-        onPress={expand}
-      />
+      {/* It has the whole screen of a phone already. */}
+      {!phone && (
+        <IconButton
+          id="expand"
+          label={tr("Open fully")}
+          icon="link"
+          glass
+          // The composer in full goes on where this one is.
+          keepsFocus
+          onPress={expand}
+        />
+      )}
     </View>
   );
 }

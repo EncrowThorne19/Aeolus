@@ -20,8 +20,9 @@ import { still } from "./RunCardLines";
 
 const page = 20;
 
-/** The runs of the open conversation, or all of them in the console. */
-export function History({ close }: { close: () => void }) {
+/** The runs of one conversation, or all of them without a `subject`. */
+export function History(props: { subject?: string; close: () => void }) {
+  const { subject, close } = props;
   const styles = useStyles();
   const { state } = useActions();
   const [limit, setLimit] = useState(page);
@@ -30,7 +31,7 @@ export function History({ close }: { close: () => void }) {
   const { rows, more } = useSession((s) => {
     // A new run must not push the last one out from under the reader.
     const count = limit + Math.max(0, s.state.runs.length - before);
-    const rows = history(s.state, s.page, s.subject, count + 1, query);
+    const rows = history(s.state, subject, count + 1, query);
     return { rows: rows.slice(0, count), more: rows.length > count };
   });
   const title = tr("Activity history");

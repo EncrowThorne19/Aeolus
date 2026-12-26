@@ -3,7 +3,7 @@ import { ScrollView, View } from "react-native";
 import { cards } from "../../../client/navigation.js";
 import type { Run } from "../../../client/snapshot.js";
 import { tr } from "../../../client/text.js";
-import { useActions, useSession } from "../session";
+import { inFull, useActions, useSession } from "../session";
 import {
   usePanels,
   Badge,
@@ -38,6 +38,7 @@ export function Activity() {
   const { room } = useDock();
   const work = useSession((s) => cards(s.state, s.page, s.subject).map(lean));
   const place = useSession((s) => s.page + s.subject);
+  const project = useSession(inFull);
   const open = useTurn(useSession((s) => s.subject));
   // What waits is listed too, but the number is about work.
   const working = work.filter((c) => !c.waiting).length;
@@ -59,7 +60,7 @@ export function Activity() {
               id="activity-history"
               label={tr("Activity history")}
               icon="history"
-              onPress={() => show("History")}
+              onPress={() => show("History", { subject: project })}
             />
             <PanelButton
               close

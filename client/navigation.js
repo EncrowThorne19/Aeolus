@@ -397,6 +397,16 @@ export function pending(state, { id, subject, questionId }) {
 }
 
 /**
+ * Give a conversation a new session.
+ * @param {string} id
+ */
+export const rotation = (id) => ({
+  path: "subjects/" + id + "/rotate",
+  body: {},
+  confirm: tr("Rotate this session at the next idle point?"),
+});
+
+/**
  * The Actions menu: what belongs to the open project, then the rest without
  * the open page. What takes the project out of the list stands apart at the
  * end. `hint` is `detail` with the whole directory.
@@ -470,11 +480,7 @@ export function menu(state, page, id) {
           key: "rotate",
           label: tr("Rotate session"),
           icon: "rotate",
-          request: {
-            path: "subjects/" + id + "/rotate",
-            body: {},
-            confirm: tr("Rotate this session at the next idle point?"),
-          },
+          request: rotation(id),
         },
         history,
       ],
@@ -485,30 +491,27 @@ export function menu(state, page, id) {
 }
 
 /**
- * The runs of the open conversation, or all of them elsewhere, latest first.
+ * The runs of a conversation, or all of them without one, latest first.
  * @param {State} state
- * @param {string} page
- * @param {string} id
+ * @param {string} [id]
  * @param {number} [limit] Leave out all but the latest.
  * @param {string} [query] Search every known run before cutting a page.
  * @param {number} [now]
  */
 export function history(
   state,
-  page,
   id,
   limit = Infinity,
   query = "",
   now = Date.now(),
 ) {
   const wanted = query.trim().toLowerCase();
-  const here = page === "chat" && id !== "main";
   const subjects = new Map(state.subjects.map((s) => [s.id, s]));
   const rows = [];
   let previous;
   for (let i = state.runs.length - 1; i >= 0 && rows.length < limit; i--) {
     const run = state.runs[i];
-    if (here && run.subject !== id) continue;
+    if (id && run.subject !== id) continue;
     const subject = subjects.get(run.subject);
     const name = join(
       subject?.title ?? title(state, run.subject),

@@ -1,7 +1,7 @@
 import { View } from "react-native";
 import { menu, type MenuGroup } from "../../../client/navigation.js";
 import { tr } from "../../../client/text.js";
-import { useActions, useSession } from "../session";
+import { inFull, useActions, useSession } from "../session";
 import { Icon, Row, Rows, Sheet, Text, themed, usePanels, useTip } from "../ui";
 
 /** The menu behind the header's last button. */
@@ -10,12 +10,13 @@ export function Actions({ close }: { close: () => void }) {
   const { archive, fold, go, perform, show } = useActions();
   const { docked } = usePanels().left;
   const subject = useSession((s) => s.subject);
+  const project = useSession(inFull);
   const groups = useSession((s) => menu(s.state, s.page, s.subject));
   const open: Record<string, () => void> = {
     new: () => show("NewProject"),
     search: () => show("Search"),
     inbox: () => go("inbox"),
-    history: () => show("History"),
+    history: () => show("History", { subject: project }),
     configure: () => show("ConversationSettings", { subject }),
     archive: () => void archive(subject),
     delete: () => show("DeleteConversation", { subject }),

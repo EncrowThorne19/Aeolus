@@ -1,9 +1,11 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ComponentType,
   type ReactNode,
 } from "react";
@@ -37,6 +39,7 @@ import { Shortcuts, useEverywhere } from "./screens/Shortcuts";
 import { Usage } from "./screens/Usage";
 import { UsageStrip } from "./screens/UsageStrip";
 import {
+  inFull,
   Still,
   useActions,
   useSession,
@@ -108,15 +111,32 @@ export function Shell() {
   );
 }
 
-/** The way back and the keys that work everywhere. */
+/** The way back, the keys that work everywhere and where a project goes. */
 function Everywhere() {
-  const { back } = useActions();
+  const { back, raise } = useActions();
+  const rises = useRising();
+  useLayoutEffect(() => {
+    if (rises) raise();
+  }, [rises, raise]);
   useBack(
     useSession((s) => s.returns),
     back,
   );
   useEverywhere();
   return null;
+}
+
+/**
+ * On a phone every project floats. An address, the way back and a window that
+ * becomes narrow can still give one the place. It leaves it before anyone sees
+ * it there, or once the sheet above it is closed.
+ */
+function useRising() {
+  const { phone } = usePanels();
+  const { get, subscribe } = useCover();
+  const project = useSession((s) => !!inFull(s));
+  const read = () => phone && project && !get();
+  return useSyncExternalStore(subscribe, read, read);
 }
 
 function Workspace() {
@@ -178,6 +198,7 @@ function Held({ children }: { children: ReactNode }) {
 function CurrentScreen() {
   const { docked } = usePanels().left;
   const place = useShown(!docked);
+  const rises = useRising();
   const Screen = place.page === "chat" ? Conversation : pages[place.page];
   // Nothing of it changes with a drawer or a sheet that useShown() waits for.
   const screen = useMemo(
@@ -188,6 +209,8 @@ function CurrentScreen() {
     ),
     [Screen],
   );
+  // Drawing it here first would be for nothing.
+  if (rises) return null;
   return (
     <Shown.Provider value={place}>
       <Resumed.Provider value={place.returned}>
@@ -416,18 +439,18 @@ function Header() {
       ]}
     >
       {/* All else is a step from the console. Beside the list of projects
-          nothing has gone away. */}
-      {away && !panels.left.docked && !(secondary && phone) ? (
-        <IconButton
-          id="back"
-          glass
-          label={page === "chat" ? projects.label : tr("Back")}
-          icon="back"
-          badge={badge}
-          onPress={actions.back}
-        />
-      ) : (
-        !phone && (
+          nothing has gone away. The bar of a phone has both. */}
+      {!phone &&
+        (away && !panels.left.docked ? (
+          <IconButton
+            id="back"
+            glass
+            label={page === "chat" ? projects.label : tr("Back")}
+            icon="back"
+            badge={badge}
+            onPress={actions.back}
+          />
+        ) : (
           <PanelButton
             side="left"
             id="projects"
@@ -437,8 +460,7 @@ function Header() {
             badge={badge}
             onDrawer={() => actions.drawer("left")}
           />
-        )
-      )}
+        ))}
       <View style={[styles.names, panels.left.shown && styles.aside]}>
         <ConversationName page={page} subject={subject} />
       </View>
