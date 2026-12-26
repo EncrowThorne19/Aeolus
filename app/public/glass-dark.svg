@@ -1,0 +1,9 @@
+<!-- Written by app/scripts/glass.mjs. SPDX-License-Identifier: AGPL-3.0-only -->
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" preserveAspectRatio="none">
+  <linearGradient id="shine" x1="0.239" x2="0.761" y1="0.074" y2="0.926"><stop offset="0" stop-color="#fff" stop-opacity="0.62"/><stop offset="0.05" stop-color="#fff" stop-opacity="0.502"/><stop offset="0.1" stop-color="#fff" stop-opacity="0.403"/><stop offset="0.175" stop-color="#fff" stop-opacity="0.285"/><stop offset="0.25" stop-color="#fff" stop-opacity="0.201"/><stop offset="0.35" stop-color="#fff" stop-opacity="0.137"/><stop offset="0.5" stop-color="#fff" stop-opacity="0.112"/><stop offset="0.65" stop-color="#fff" stop-opacity="0.127"/><stop offset="0.75" stop-color="#fff" stop-opacity="0.167"/><stop offset="0.825" stop-color="#fff" stop-opacity="0.219"/><stop offset="0.9" stop-color="#fff" stop-opacity="0.292"/><stop offset="0.95" stop-color="#fff" stop-opacity="0.354"/><stop offset="1" stop-color="#fff" stop-opacity="0.427"/></linearGradient>
+  <linearGradient id="volume" x1="0.239" x2="0.761" y1="0.074" y2="0.926"><stop offset="0" stop-color="#fff" stop-opacity="0.06"/><stop offset="0.5" stop-color="#fff" stop-opacity="0"/><stop offset="0.5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.06"/></linearGradient>
+  <radialGradient id="round"><stop offset="0.313" stop-color="#fff" stop-opacity="0"/><stop offset="0.484" stop-color="#fff" stop-opacity="0.063"/><stop offset="0.656" stop-color="#fff" stop-opacity="0.25"/><stop offset="0.828" stop-color="#fff" stop-opacity="0.563"/><stop offset="1" stop-color="#fff" stop-opacity="1"/></radialGradient>
+  <mask id="edge"><circle cx="32" cy="32" r="32" fill="url(#round)"/></mask>
+  <circle cx="32" cy="32" r="32" fill="url(#volume)" mask="url(#edge)"/>
+  <circle cx="32" cy="32" r="31.5" fill="none" stroke="url(#shine)" stroke-width="1"/>
+</svg>

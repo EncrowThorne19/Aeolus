@@ -1,0 +1,9 @@
+<!-- Written by app/scripts/glass.mjs. SPDX-License-Identifier: AGPL-3.0-only -->
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" preserveAspectRatio="none">
+  <linearGradient id="x"><stop offset="0" stop-color="#f00"/><stop offset="1" stop-color="#000"/></linearGradient>
+  <linearGradient id="y" x2="0" y2="1"><stop offset="0" stop-color="#0f0"/><stop offset="1" stop-color="#000"/></linearGradient>
+  <radialGradient id="flat"><stop offset="0.313" stop-color="#808000" stop-opacity="1"/><stop offset="0.375" stop-color="#808000" stop-opacity="0.999"/><stop offset="0.438" stop-color="#808000" stop-opacity="0.993"/><stop offset="0.5" stop-color="#808000" stop-opacity="0.979"/><stop offset="0.563" stop-color="#808000" stop-opacity="0.956"/><stop offset="0.625" stop-color="#808000" stop-opacity="0.922"/><stop offset="0.688" stop-color="#808000" stop-opacity="0.874"/><stop offset="0.75" stop-color="#808000" stop-opacity="0.808"/><stop offset="0.813" stop-color="#808000" stop-opacity="0.714"/><stop offset="0.844" stop-color="#808000" stop-opacity="0.652"/><stop offset="0.875" stop-color="#808000" stop-opacity="0.575"/><stop offset="0.906" stop-color="#808000" stop-opacity="0.476"/><stop offset="0.938" stop-color="#808000" stop-opacity="0.345"/><stop offset="0.953" stop-color="#808000" stop-opacity="0.264"/><stop offset="0.969" stop-color="#808000" stop-opacity="0.169"/><stop offset="0.984" stop-color="#808000" stop-opacity="0.06"/><stop offset="0.994" stop-color="#808000" stop-opacity="0"/><stop offset="1" stop-color="#808000" stop-opacity="0.145"/></radialGradient>
+  <path fill="url(#x)" d="M0 0h64v64H0z"/>
+  <path fill="url(#y)" d="M0 0h64v64H0z" style="mix-blend-mode:screen"/>
+  <path fill="url(#flat)" d="M0 0h64v64H0z"/>
+</svg>

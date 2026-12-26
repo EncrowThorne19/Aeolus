@@ -177,6 +177,13 @@ Import them from `src/ui`. The comments there describe the properties.
   that does the same. Only the tip shows it. Take it from `useHint()`.
 - An `IconButton` with `keepsFocus` leaves the focus in a field, for a press
   after which the user goes on writing.
+- `GlassTabs` is a bar of equal tabs above scrolling content and `GlassPane`
+  a single action beside it. Only the gallery shows them so far, from
+  `src/ui/Glass.web.tsx`. Give each tab a `Press` with its role and name and
+  draw it as if it was selected. The bar adds `onPress`, dims the others and
+  calls `onSelect` once for each tap, key or release. Keep a pane out of lists
+  and out of a parent with an opacity, a filter or a mask.
+  `scripts/glass.mjs` draws the pictures in `public/`.
 - `PhoneDock` belongs to the phone layout of `usePanels()`. Keep the same
   three tabs and their positions in both panels and the folded composer.
   Keep one live `Field`, its hint and text metrics through focus changes.

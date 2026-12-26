@@ -60,6 +60,15 @@ inside its frame, even when the keyboard changes the space available.
   surface opacity over moving text, and one shadow does for a control. Never blur an entire page or its rows.
   If the browser requests reduced transparency, use solid paper for
   controls. Follow changes in either direction without disturbing focus.
+- The bar of a phone and the action beside it are clear glass, `GlassTabs`
+  and `GlassPane`. The blur is small, the rim bends what passes below and
+  the veil covers 42 percent, or as much as the text needs. Use it for these
+  two only, because each piece filters again while something moves below it.
+  A browser that cannot bend keeps the blur, the rim and the shadow under a
+  denser veil. A bed marks the selected tab and travels to the next one. A
+  finger that stays or slides holds a lens, which selects where it is lifted
+  and gives up 56 points above or below the bar. With reduced motion the bed
+  jumps and nothing swells or stretches.
 - Use solid sheets. Show a grabber on a bottom sheet and dim the view
   behind it once. A wide dialog stays centered. Anchor a short menu to
   its trigger when space permits. Keep a warning and its action close

@@ -545,7 +545,8 @@ Chromium at phone and desktop widths and in both themes, operates the
 drawers, sheets, questions and choices, and fails on any warning or violation
 of the listener's content security policy. With a clock of its own it compares
 a choice, a tab, a fold and a meter on their way, with and without reduced
-motion. Look at the screenshots.
+motion. It taps, slides and presses keys on the glass bar and counts what
+each of them selects. Look at the screenshots.
 
 ```sh
 (cd app && EXPO_PUBLIC_AEOLUS_GALLERY=1 node_modules/.bin/expo export \

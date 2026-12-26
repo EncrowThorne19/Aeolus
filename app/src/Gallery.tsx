@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { language, tr, translations } from "../../client/text.js";
 import chinese from "../../ui/zh-CN.json";
 import { Root } from "./App";
+import { Bar } from "./GalleryBar";
 import { Runs } from "./GalleryRuns";
 import { Strips } from "./GalleryUsage";
 import {
@@ -80,6 +81,7 @@ export function Gallery() {
   const [theme, setTheme] = useState<Theme>("system");
   const [locale, setLocale] = useState("en");
   const [long, setLong] = useState(false);
+  const [glass, setGlass] = useState(false);
   const [drawer, setDrawer] = useState<"left" | "right">();
   language(locale);
   return (
@@ -129,8 +131,9 @@ export function Gallery() {
             label={long ? "Components" : "Long list"}
             onPress={() => setLong(!long)}
           />
+          <Button id="bar" label="Bar" onPress={() => setGlass(!glass)} />
         </View>
-        {long ? <Long /> : <Components />}
+        {glass ? <Bar /> : long ? <Long /> : <Components />}
       </Panels>
     </Root>
   );
