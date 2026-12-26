@@ -5,6 +5,7 @@ export { Options, Segments, Switch, Tabs } from "./Choice";
 export { Field, useFieldLineHeight } from "./Field";
 export { AgentMark, Icon } from "./Icon";
 export { Brand } from "./Brand";
+export { GlassPane, GlassSource, GlassTabs } from "./Glass";
 export { Frost, Glass, Sky } from "./Surfaces";
 export { useBottom, useKeyboard } from "./insets";
 export { CopyButton, Emphasis, Markdown } from "./Markdown";

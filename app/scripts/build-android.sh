@@ -72,6 +72,8 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 (cd "$work" && jar xf "$OLDPWD/$apk")
 ! grep -qa 'Landroid/webkit/WebView;' "$work"/classes*.dex || fail 'Contains a web view'
+# The minifier renames the local module. The text of its shader stays.
+grep -qa 'uniform shader content;' "$work"/classes*.dex || fail 'Missing the native glass'
 
 mkdir -p "$out"
 install -m644 "$apk" "$out/$name"

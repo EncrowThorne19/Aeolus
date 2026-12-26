@@ -555,6 +555,14 @@ CHROME_BIN="$(command -v google-chrome)" node app/tests/web.mjs \
   /absolute/gallery /absolute/screenshots
 ```
 
+The same switch builds the gallery for Android. The native
+[glass](../../app/modules/aeolus-glass/AGENTS.md#verify) shows only there. Its
+build says nothing about the app itself, so never install it over one.
+
+```sh
+EXPO_PUBLIC_AEOLUS_GALLERY=1 app/scripts/build-android.sh /absolute/gallery-apk
+```
+
 The screens have their own scenarios. They use an export in front of a
 fixture daemon and also fail on any warning or violation. App in
 [CI](#continuous-integration) runs all of them. `access.mjs` signs in like a
@@ -679,6 +687,7 @@ result says nothing about iOS. See the [release guide](mobile-release.md#ios).
 | Conversation or composer in the app | Also `node --test tests/client-places.test.ts` and `app/tests/conversation-emulator.mjs` |
 | Sending, drafts or how a message is confirmed | `node --test tests/client-draft.test.ts tests/client-pending.test.ts tests/client-commands.test.ts tests/client-connection.test.ts tests/web-receipts.test.ts`, `app/tests/sending.mjs` and `app/tests/access.mjs` |
 | Android screens, network or storage | `app/tests/emulator.mjs` with a release build |
+| The native glass | `node --test tests/client-glass.test.ts` and [its own checks](../../app/modules/aeolus-glass/AGENTS.md#verify) with the gallery on Android 9, 12, 13 and 15 |
 | Native configuration or Expo versions | A [`test/mobile-*` build](mobile-release.md#run-a-test-build) and `app/tests/emulator.mjs` |
 | Signing, artifacts or publication | `node --test tests/release.test.ts` and actionlint |
 

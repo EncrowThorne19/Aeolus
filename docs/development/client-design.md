@@ -58,6 +58,11 @@ inside its frame, even when the keyboard changes the space available.
   soft shadow separate the controls from the canvas. Browsers can blur
   the backdrop. Android and browsers without that effect increase the
   surface opacity over moving text, and one shadow does for a control. Never blur an entire page or its rows.
+  A bar and a round action above content that scrolls are a `GlassTabs` and a
+  `GlassPane` over a `GlassSource`. On Android 13 and later they bend the
+  light at the rim, Android 12 blurs, and an older system, battery saver or
+  high contrast text gets the solid tint. Draw text and icons on them in `ink`
+  or `body`. The veil keeps 4.5 to 1 for these over any content.
   If the browser requests reduced transparency, use solid paper for
   controls. Follow changes in either direction without disturbing focus.
 - The bar of a phone and the action beside it are clear glass, `GlassTabs`
@@ -290,6 +295,12 @@ Render the visible rows first while a conversation fades in. A browser
 then fills in the rest of the loaded page for selection and Find, holding
 the same text in place. Skip that staging with reduced motion. Long
 histories still mount a window around the reader.
+
+The selection of a glass bar rests on a quiet bed. Under a finger it turns
+into a lens that follows, shows larger what it passes and selects where the
+finger lifts. A finger that leaves the bar by more than 56 points gives up.
+The bar swells by 3 points and gives way by 6 at most. With reduced motion
+the bed jumps and the bar stands still.
 
 Use the shared motion helpers. Fade and slide a newly opened view, show
 where a sheet came from and move the selected segment. Animate transforms

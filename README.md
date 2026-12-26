@@ -207,3 +207,4 @@ Aeolus can do today.
 Aeolus is licensed under the [GNU Affero General Public License v3.0 only](LICENSE).
 The Markdown renderer retains its [MIT license](tui/src/markdown/LICENSE).
 The rules that mask credentials follow Hermes Agent under its [MIT license](src/contracts/redact.LICENSE).
+The glass of the Android app comes from another app by the same author, as its [notice](app/modules/aeolus-glass/NOTICE) explains.

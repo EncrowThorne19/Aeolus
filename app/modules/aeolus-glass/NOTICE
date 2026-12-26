@@ -1,0 +1,14 @@
+The glass follows the material of Janus, a companion app for watches.
+Copyright (C) 2026 Troy Mitchell
+Commit: 048bf23a61f9a49d4d729ecdd55167bbe17e6c8b
+Files: material/, control/GlassBar.kt, control/Lens.kt, theme/Motion.kt
+and theme/Shapes.kt below ui/glass
+
+Janus is licensed under the GNU General Public License v3.0 only. Its sole
+author licenses these parts, as used here, under the GNU Affero General Public
+License v3.0 only, like the rest of this repository. See LICENSE at its root.
+
+The numbers of the material, the shader, the shapes, the springs and the rule
+that keeps text readable are the same. The code was rewritten from Compose to
+Android views. One piece is drawn at a time, so pieces do not merge, and the
+light does not follow the tilt of the phone.
