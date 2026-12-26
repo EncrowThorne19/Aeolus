@@ -984,6 +984,82 @@ const cases = {
     ok("the heading comes at once and the text after it");
   },
 
+  /** What is open below it is not drawn for its sake, and it goes at once. */
+  async quiet() {
+    for (const width of [390, 1440]) {
+      const ui = await client("quiet-" + width, { width, motion: true });
+      const { page, item } = ui;
+      const line = item("open-reply-notes57");
+      // React gives a node other props whenever its component is drawn again,
+      // also if nothing on the page changes by that.
+      const drawn = () =>
+        page.evaluate(() => {
+          const props = (node) =>
+            node[Object.keys(node).find((k) => k.startsWith("__reactProps"))];
+          // The link itself shows that it is pressed.
+          const below = [...document.querySelectorAll("[data-testid]")].filter(
+            (node) =>
+              !node.closest("[data-testid=float]") &&
+              node.dataset.testid !== "open-reply-notes57",
+          );
+          const again = window.below_?.filter(
+            ([node, old]) => !node.isConnected || props(node) !== old,
+          );
+          window.below_ = below.map((node) => [node, props(node)]);
+          return [below.length, again?.map(([node]) => node.dataset.testid)];
+        });
+      // What the cases before have left can still be marked as read.
+      const rests = async () => {
+        await ui.rest(700);
+        const [nodes, again] = await drawn();
+        return nodes > 20 && again?.length === 0;
+      };
+      await until(rests, "the console and what is beside it at rest");
+      await line.click();
+      await ui.floats("Field notes");
+      await ui.rest(400);
+      assert.deepEqual((await drawn())[1], [], "while it opens");
+
+      await page.evaluate(() => {
+        const look = () => {
+          const float = document.querySelector("[data-testid=float]");
+          if (!float) return { opacity: 0 };
+          let opacity = 1;
+          for (let n = float; n; n = n.parentElement)
+            opacity *= Number(getComputedStyle(n).opacity);
+          const { x, y } = float.getBoundingClientRect();
+          return { opacity, x, y };
+        };
+        window.frames_ = [];
+        addEventListener(
+          "click",
+          () => {
+            window.frames_.push(look());
+            requestAnimationFrame(function next() {
+              window.frames_.push(look());
+              if (window.frames_.at(-1).opacity) requestAnimationFrame(next);
+            });
+          },
+          { capture: true, once: true },
+        );
+      });
+      await item("close").click();
+      await ui.landed();
+      const [at, ...frames] = await page.evaluate(() => window.frames_);
+      const seen = frames.findIndex(
+        ({ opacity, x, y }) =>
+          opacity < 0.95 || Math.max(Math.abs(x - at.x), y - at.y) > 4,
+      );
+      // The first frame can still be the one of the press. A busy machine
+      // paints fewer of them, and each shows more of the way.
+      assert(seen >= 0 && seen < 5, `it moves in frame ${seen} of its way`);
+      await ui.rest(400);
+      assert.deepEqual((await drawn())[1], [], "while it closes");
+      await ui.end();
+    }
+    ok("a floating project comes and goes without drawing the console");
+  },
+
   async layouts() {
     for (const [width, theme] of [
       [390, "light"],

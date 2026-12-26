@@ -59,6 +59,7 @@ import {
   themed,
   useBack,
   useFloating,
+  useFloats,
   usePanels,
   useReducedMotion,
 } from "./ui";
@@ -86,65 +87,97 @@ const sheets: {
   Shortcuts,
 };
 
-/** Header, side panels, the current page, what floats and the open sheets. */
+/**
+ * Header, side panels, the current page, what floats and the open sheets. Each
+ * part follows only what it shows. A press that opens or closes something above
+ * the page draws neither the page nor the panels again, so the movement begins
+ * at once.
+ */
 export function Shell() {
-  const {
-    left: { docked },
-  } = usePanels();
-  const [writing, setWriting] = useState(false);
-  const place = useShown(!docked);
-  const drawer = useSession((s) => s.drawer);
-  const open = useSession((s) => s.sheets);
-  const actions = useActions();
+  return (
+    <>
+      <Everywhere />
+      <Workspace />
+      <Floating />
+      <OpenedSheets />
+    </>
+  );
+}
+
+/** The way back and the keys that work everywhere. */
+function Everywhere() {
+  const { back } = useActions();
   useBack(
     useSession((s) => s.returns),
-    actions.back,
+    back,
   );
-  const float = useSession((s) => s.float);
-  const floating = useFloating();
-  const still = useBelow(floating);
   useEverywhere();
-  const Screen = place.page === "chat" ? Conversation : pages[place.page];
+  return null;
+}
+
+function Workspace() {
+  const { drawer } = useActions();
   return (
     <Panels
-      left={<Navigator />}
-      right={
-        <Still still={still}>
-          <Activity />
-        </Still>
-      }
+      left={navigator}
+      right={activity}
       names={{ left: tr("Projects"), right: tr("Activity") }}
-      open={drawer}
-      onOpen={actions.drawer}
+      open={useSession((s) => s.drawer)}
+      onOpen={drawer}
     >
-      <Main>
-        <Header writing={writing} />
-        <Offline />
-        <Writing.Provider value={setWriting}>
-          <Shown.Provider value={place}>
-            <Resumed.Provider value={place.returned}>
-              <Entering
-                key={
-                  place.page === "chat" ? "chat/" + place.subject : place.page
-                }
-                aside={docked ? 0 : place.returned ? -SHIFT : SHIFT}
-                leaving={place.leaving}
-                below={floating}
-              >
-                <Still still={still}>
-                  <Screen />
-                </Still>
-              </Entering>
-            </Resumed.Provider>
-          </Shown.Provider>
-        </Writing.Provider>
-      </Main>
-      {float && <Float {...float} />}
-      {open.map((sheet) => (
-        <OpenedSheet key={sheet.key} sheet={sheet} />
-      ))}
+      {content}
     </Panels>
   );
+}
+
+function Content() {
+  const [writing, setWriting] = useState(false);
+  return (
+    <Main>
+      <Header writing={writing} />
+      <Offline />
+      <Writing.Provider value={setWriting}>{screen}</Writing.Provider>
+    </Main>
+  );
+}
+
+function CurrentScreen() {
+  const { docked } = usePanels().left;
+  const place = useShown(!docked);
+  const Screen = place.page === "chat" ? Conversation : pages[place.page];
+  // Nothing of it changes with a drawer or a sheet that useShown() waits for.
+  const screen = useMemo(
+    () => (
+      <Below>
+        <Screen />
+      </Below>
+    ),
+    [Screen],
+  );
+  return (
+    <Shown.Provider value={place}>
+      <Resumed.Provider value={place.returned}>
+        <Entering
+          key={place.page === "chat" ? "chat/" + place.subject : place.page}
+          aside={docked ? 0 : place.returned ? -SHIFT : SHIFT}
+          leaving={place.leaving}
+        >
+          {screen}
+        </Entering>
+      </Resumed.Provider>
+    </Shown.Provider>
+  );
+}
+
+function Floating() {
+  const float = useSession((s) => s.float);
+  return float && <Float {...float} />;
+}
+
+function OpenedSheets() {
+  return useSession((s) => s.sheets).map((sheet) => (
+    <OpenedSheet key={sheet.key} sheet={sheet} />
+  ));
 }
 
 /**
@@ -153,8 +186,9 @@ export function Shell() {
  * and closing would wait for it. A link to one of its messages ends this at
  * once.
  */
-function useBelow(floating: boolean) {
-  return useCallback(
+function Below({ children }: { children: ReactNode }) {
+  const floating = useFloating();
+  const still = useCallback(
     (next: Session, shown: Session) =>
       !!next.float ||
       (floating &&
@@ -162,14 +196,25 @@ function useBelow(floating: boolean) {
         next.entry === shown.entry),
     [floating],
   );
+  return <Still still={still}>{children}</Still>;
 }
+
+// The same elements each time, so that a part draws again only for itself.
+const navigator = <Navigator />;
+const activity = (
+  <Below>
+    <Activity />
+  </Below>
+);
+const content = <Content />;
+const screen = <CurrentScreen />;
 
 /** How far a new screen slides in, towards the way back or away from it. */
 const SHIFT = 18;
 // How long to wait for what closes above the screen. The drawer is out of
 // sight some time before it stands still.
-const DRAWER = 180;
-const SHEET = 220;
+const DRAWER = 165;
+const SHEET = 185;
 /** How much of a screen is seen while it waits to be replaced or starts. */
 const DIM = 0.35;
 
@@ -225,12 +270,11 @@ function Entering(props: {
   /** Where it comes from, in points to the right. */
   aside: number;
   leaving: boolean;
-  /** Something floats above it. */
-  below: boolean;
   children: ReactNode;
 }) {
-  const { aside, leaving, below } = props;
-  const rest = useRef(!started || below || stands()).current;
+  const { aside, leaving } = props;
+  const floats = useFloats();
+  const [rest] = useState(() => !started || floats.get() || stands());
   const place = useRef(new Animated.Value(rest ? 0 : aside)).current;
   const opacity = useRef(new Animated.Value(rest ? 1 : DIM)).current;
   useEffect(() => {

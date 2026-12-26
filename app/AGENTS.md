@@ -123,15 +123,18 @@ Import them from `src/ui`. The comments there describe the properties.
   screen and looks like `Segments`. Let `Field` reflect a native edit during
   the render before `Sheet` publishes the next value. Keep the form in
   charge of clearing, replacing and submitting it.
-- Above the screen: `Sheet`, `confirm()`, `toast()`, `useCovered()`. A `Sheet`
+- Above the screen: `Sheet`, `confirm()`, `toast()`, `useCover()`. A `Sheet`
   follows the height of its content. One that is `fixed` does not, and its
   content scrolls itself. With `menu` it opens on a wide window below the button
   inside `MenuPlace`, and with `wide` it has room for two columns there. With
   `float` it is a whole screen above the one it was opened from, at the right
   edge of a wide window. What it shows keeps clear of the lower edge by itself.
   It is visible in its first frame, so draw what takes long after that one.
-  `useCovered()` counts only what is above the caller, so a floating screen is
-  covered by a question and not by itself. A `toast` can carry one action, such
+  `useCover()` counts only what is above the caller, so a floating screen is
+  covered by a question and not by itself. Read it in an event or subscribe to
+  it in an effect, and the caller is not drawn for it. A part that has just been
+  uncovered takes the focus only after the first frame of what goes, so focus a
+  field there with `seek()`. A `toast` can carry one action, such
   as **Undo**. It disappears by itself, so the same must be possible elsewhere.
   Keep a message clear of a newly opened sheet without restarting its timer.
   Withdraw an offer when it no longer applies, even on another device.
@@ -139,8 +142,8 @@ Import them from `src/ui`. The comments there describe the properties.
   send the message in any order.
   Keep menu entries in keyboard order and use a divider
   between rows. Keep confirmations in the same overlay stack. Center their
-  title and put the main action alongside Cancel. Draw at most one backdrop
-  filter, on the foremost visible veil. Give each sliding panel its own
+  title and put the main action alongside Cancel. A veil only dims. A blur of
+  the whole window costs every frame of a movement. Give each sliding panel its own
   `Sky` and keep its gradient IDs separate from the window's.
 - Layout: `themed()` creates a `useStyles` hook from the theme's colors.
   `side`, `touch`, `bar`, `column` and `radius` are the shared sizes.
@@ -197,7 +200,9 @@ new, with `again` for a place whose content changes, `Presence` for something
 that also leaves and `Chevron` for a mark that unfolds. Anything else animates
 with `move` from `motion.ts`, which respects reduced motion. Animate only the
 opacity and the transform. Both leave the layout alone and run on a phone while
-JavaScript is busy. `LiveRows` does all of this for a list whose rows come and
+JavaScript is busy. Begin the movement that answers a press in a layout effect,
+in the frame that draws the change. `useSurfaceMotion()` holds how every sheet
+and floating screen comes, follows a finger and goes. `LiveRows` does all of this for a list whose rows come and
 go, and hands the focus of a row that leaves to the next one. `useDrawn()`
 tells a component whether it was drawn before, for `still`.
 
@@ -255,6 +260,10 @@ Android differs from a browser where no scenario in Chromium shows it:
   each conversation.
 - Add a sheet to `Sheets` in `session.tsx` and to the table in `Shell.tsx`.
   It receives its parameters and `close`.
+- `Shell` is split into parts that each select one thing, and passes on
+  elements that never change. Opening or closing something must not draw the
+  page, a panel or the composer. The `quiet` case of the float scenario fails if
+  one of them is drawn.
 - `tr()` is not reactive. A new language draws every screen again, so call
   it while rendering and never at the top of a module.
 
@@ -284,8 +293,9 @@ holds what floats. `expand()` makes it the place and `land()` closes it.
 - `Still` stops everything inside it from reading the session. The page and the
   activity panel stand still while a project floats, and the project stands
   still while it closes. What goes on by itself, such as the reader of
-  `/v1/live`, asks `useFloating()`.
-- The body is drawn after the first painted frame, at once and not deferred.
+  `/v1/live`, asks `useFloats()`.
+- The body is drawn after the first painted frame, at once and not deferred. On
+  a phone it waits until the project has all but arrived, below an outline of it.
   The lists animate with JavaScript in a browser, and each of those frames would
   start a deferred drawing over.
 - Keep the measured viewport of the covered console through keyboard

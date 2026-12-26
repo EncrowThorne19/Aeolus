@@ -1117,7 +1117,7 @@ const cases = {
       const ui = await client("expand-" + width, { width });
       const { item } = ui;
       await ui.open(subject, "peek");
-      await item("float").waitFor();
+      await item("float").getByTestId("draft").waitFor();
       ui.answers.close();
       ui.snapshots.close();
       await ui.send("Look at the import");

@@ -21,10 +21,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { tr } from "../../../client/text.js";
 import { useBack } from "./back";
 import { IconButton } from "./Button";
+import { Covered } from "./cover";
 import type { IconId } from "./Icon";
 import { Sky, SlidingDrawer } from "./Surfaces";
 import { useBottom } from "./insets";
-import { move, useReducedMotion } from "./motion";
+import { move, usePainted, useReducedMotion } from "./motion";
 import {
   fold,
   folded,
@@ -210,7 +211,8 @@ export function Panels(props: {
     layout.current = panels;
   }, [panels.left.docked, panels.right.docked]);
   const last = useRef(drawer);
-  useEffect(() => {
+  // In the frame that draws the change, before anything else has time to run.
+  useLayoutEffect(() => {
     const before = last.current;
     last.current = drawer;
     if (before && before !== drawer && !panels[before].docked)
@@ -221,6 +223,8 @@ export function Panels(props: {
     }
   }, [drawer]);
   useBack(!!drawer, () => props.onOpen(undefined));
+  const painted = usePainted(drawer);
+  const covered = !!(drawer || painted);
   // Do not let a drawer reappear after the window was wide for a while.
   const obsolete = !!props.open && !drawer;
   useEffect(() => {
@@ -283,7 +287,7 @@ export function Panels(props: {
   return (
     <View style={styles.fill} {...pan.panHandlers}>
       <View
-        {...useSurface(!!drawer)}
+        {...useSurface(covered)}
         style={[
           styles.fill,
           moving && panels[moving].docked && !still && slide,
@@ -305,7 +309,7 @@ export function Panels(props: {
         {/* An opaque phone panel covers the whole workspace. There is no
             reason to restore the filters underneath until it leaves. */}
         <SlidingDrawer value={sliding || (panels.phone && !!drawer)}>
-          {props.children}
+          <Covered by={covered}>{props.children}</Covered>
         </SlidingDrawer>
       </View>
       {sides.map((side) => {
@@ -355,7 +359,9 @@ export function Panels(props: {
                 side={side}
                 name={props.names[side]}
                 open={drawer === side}
-                covered={docked ? !now.shown : drawer !== side}
+                covered={
+                  docked ? !now.shown : drawer !== side && painted !== side
+                }
               >
                 <SlidingDrawer value={sliding}>{props[side]}</SlidingDrawer>
               </PanelContent>

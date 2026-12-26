@@ -12,7 +12,7 @@ import type { Link } from "../../../client/navigation.js";
 import { same, type Place } from "../../../client/trail.js";
 import { seek, useShortcuts, useSought } from "../keys";
 import { useActions, useSession } from "../session";
-import { useBackHandler, useCovered } from "../ui";
+import { backWaits, usePanels } from "../ui";
 import { useHeirs } from "../ui/platform";
 import { returnFocus } from "./ConversationKeys";
 import type { Section } from "./NavigatorKeys";
@@ -168,10 +168,9 @@ export function useOpening() {
 
 export function useListKeys(links: Link[], sections: Section[]) {
   const { drawer } = useActions();
-  const covers = useSession((s) => s.drawer === "left");
+  const { docked } = usePanels().left;
   const page = useSession((s) => s.page);
   const chat = page === "chat";
-  const { waits } = useBackHandler();
   const rows = useMemo<Listed[]>(() => {
     const [main, ...others] = links.map(({ key }) => ({ id: key + "-link" }));
     const projects = sections.flatMap(({ key, counts, data }) => [
@@ -207,16 +206,16 @@ export function useListKeys(links: Link[], sections: Section[]) {
       ...moves,
       // Beside the list the composer answers itself.
       write() {
-        if (!covers || !chat || !here()) return false;
+        if (docked || !chat || !here()) return false;
         seek("draft");
         drawer(undefined);
         return true;
       },
       // Whatever closes with this key comes first, as a drawer does.
-      leave: () => !waits && chat && returnFocus(),
+      leave: () => !backWaits() && chat && returnFocus(),
     },
     true,
     () => !!here(),
   );
-  useSought("projects", useCovered(), claim);
+  useSought("projects", true, claim);
 }

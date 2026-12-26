@@ -229,7 +229,7 @@ archived one.
   and marks nothing as read. The project above it reads
   and marks like any conversation, and the list on the left goes on.
 - The heading appears in the first frame and the messages after it, however long
-  the conversation is.
+  the conversation is. On a phone an outline stands for them while it moves.
 
 ### Reading position
 

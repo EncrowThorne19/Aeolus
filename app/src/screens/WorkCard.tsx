@@ -10,7 +10,7 @@ import { AppState } from "react-native";
 import { offersLive, unanswered, work } from "../../../client/live.js";
 import type { Working } from "../../../client/transcript.js";
 import { useActions, useSession } from "../session";
-import { useFloating } from "../ui";
+import { useFloats } from "../ui";
 import type { ListHandle } from "./ConversationList";
 import type { RowModel } from "./ConversationRow";
 import { WorkView } from "./RunCardView";
@@ -48,8 +48,8 @@ export function useWatching(
   const { turns } = useActions();
   const reachable = useSession((s) => s.online && offersLive(s.state));
   const foreground = useSyncExternalStore(appears, apparent, apparent);
-  const below = useFloating();
-  const active = reachable && foreground && !leaving && !below;
+  const floats = useFloats();
+  const active = reachable && foreground && !leaving;
   const latest = useRef({ rows, active });
   latest.current = { rows, active };
   const look = useCallback(() => {
@@ -57,6 +57,7 @@ export function useWatching(
     if (!main) return;
     turns.watch(
       active &&
+        !floats.get() &&
         rows.some(
           (row) =>
             row.kind === "work" &&
@@ -64,8 +65,9 @@ export function useWatching(
             list.current?.exposure(row.key),
         ),
     );
-  }, [main, turns, list]);
+  }, [main, turns, list, floats]);
   useEffect(look, [look, rows, active]);
+  useEffect(() => floats.subscribe(look), [floats, look]);
   useEffect(() => {
     if (main) return () => turns.watch(false);
   }, [main, turns]);

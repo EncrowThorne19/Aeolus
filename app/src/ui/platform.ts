@@ -26,6 +26,9 @@ export const nativeDriver = true;
 // ancestors, even if a transform has moved it outside those bounds.
 export const sheetFrame = (_initial: number, room: number) => room;
 
+/** Whether a key was pressed last. A finger never goes on that fast. */
+export const byKey = () => false;
+
 /** Native lists report their position through scroll events. */
 export const scrollOffset = (_list: ScrollViewInstance): number | undefined =>
   undefined;
@@ -39,7 +42,6 @@ export const display: TextStyle =
 // The native surface uses a denser tint to keep moving text underneath
 // from showing through. Avoid sampling the whole window on every frame.
 export const backdrop: ViewStyle = {};
-export const veilFilter: ViewStyle = {};
 export const canBlur = false;
 export const useSolidControls = () => false;
 /** The platform's own monospace font. */

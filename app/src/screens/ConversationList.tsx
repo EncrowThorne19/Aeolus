@@ -153,7 +153,6 @@ export function ConversationList(props: {
   const styles = useStyles();
   const window = useWindowDimensions();
   const { floating, subject } = usePlace();
-  const behind = useFloating() && !floating && subject === "main";
   const still = useReducedMotion();
   const list = useRef<ScrollViewInstance>(null);
   const [, redraw] = useReducer((n: number) => n + 1, 0);
@@ -878,16 +877,9 @@ export function ConversationList(props: {
   }, [marked]);
 
   return (
-    // A keyboard in the floating project resizes the whole window. Keep the
-    // console's measured viewport until it is visible again. Even without a
-    // new message, following a shorter viewport would snap a reader who is
-    // near the end to the very last line.
-    <Animated.View
-      style={[
-        styles.list,
-        { opacity: visible },
-        behind && viewport > 0 && { minHeight: viewport, maxHeight: viewport },
-      ]}
+    <Viewport
+      height={!floating && subject === "main" ? viewport : 0}
+      opacity={visible}
     >
       <ScrollView
         ref={list}
@@ -928,6 +920,33 @@ export function ConversationList(props: {
         <View style={{ height: below }} />
         <View style={styles.tail} />
       </ScrollView>
+    </Viewport>
+  );
+}
+
+/**
+ * A keyboard in the floating project resizes the whole window. Keep the
+ * console's measured `height` until it is visible again. Even without a new
+ * message, following a shorter viewport would snap a reader who is near the end
+ * to the very last line. The list itself is not drawn for that.
+ */
+function Viewport(props: {
+  height: number;
+  opacity: Animated.Value;
+  children: ReactNode;
+}) {
+  const { height, opacity } = props;
+  const styles = useStyles();
+  const behind = useFloating() && height > 0;
+  return (
+    <Animated.View
+      style={[
+        styles.list,
+        { opacity },
+        behind && { minHeight: height, maxHeight: height },
+      ]}
+    >
+      {props.children}
     </Animated.View>
   );
 }

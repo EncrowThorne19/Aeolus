@@ -1,4 +1,5 @@
 import {
+  memo,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -69,7 +70,7 @@ import type { Cursor } from "./ConversationVisits";
  * to this composer, because the floating and the full one can both be there for
  * a moment. `room` is the height of the conversation with the composer.
  */
-export function Composer(props: {
+export const Composer = memo(function Composer(props: {
   room: number;
   draft: Drafting;
   /** Where the user writes, kept for a composer that takes the place. */
@@ -118,7 +119,7 @@ export function Composer(props: {
     });
     if (!sent) return;
     props.onSent();
-    resume(field.current);
+    resume();
   }
   // From the press until the snapshot shows that the turn stops.
   const [ending, setEnding] = useState(false);
@@ -311,7 +312,7 @@ export function Composer(props: {
       </View>
     </View>
   );
-}
+});
 
 /** The other ways to send, beside the button. One that joins later fades in. */
 function Modes(props: {

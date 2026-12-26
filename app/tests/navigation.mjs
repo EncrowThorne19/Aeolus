@@ -620,7 +620,10 @@ const cases = {
       // It ends once its reply was read.
       await page.evaluate(() => (document.hasFocus = () => true));
     });
-    await page.getByLabel("Show activity", { exact: true }).waitFor();
+    // The panels that are hidden have one as well, which catches up later.
+    await page
+      .getByRole("button", { name: "Show activity", exact: true })
+      .waitFor();
     await ui.close();
     ok("the dock keeps its place and each button says what it does");
   },

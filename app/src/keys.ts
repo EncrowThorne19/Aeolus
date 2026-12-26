@@ -12,10 +12,9 @@ import type { Name } from "../../client/keys.js";
 export type Does = Partial<Record<Name, (repeat: boolean) => boolean>>;
 
 /**
- * Answer the keys while this layer is the topmost one: the screen, what floats
- * above it or a sheet. What covers the layer without being one, such as a
- * drawer, makes it not `active`. A list says with `listed` whether one of its
- * rows has the focus. It is asked first then, and nobody else moves.
+ * Answer the keys while this layer is `active` and nothing covers it: the
+ * screen, what floats above it or a sheet. A list says with `listed` whether
+ * one of its rows has the focus. It is asked first then, and nobody else moves.
  */
 export const useShortcuts = (
   _does: Does,
@@ -39,9 +38,12 @@ export const submitKey = (
 export type Sought = "projects" | "draft";
 /** Give the focus to this part once nothing covers it. */
 export const seek = (_part: Sought) => {};
-/** Mount in that part. `take` tells whether it has the focus now. */
+/**
+ * Mount in that part, which can be `reached` unless something covers it. `take`
+ * tells whether it has the focus now.
+ */
 export const useSought = (
   _part: Sought,
-  _covered: boolean,
+  _reached: boolean,
   _take: () => boolean,
 ) => {};

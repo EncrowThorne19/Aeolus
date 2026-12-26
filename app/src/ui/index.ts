@@ -10,6 +10,7 @@ export { useBottom, useKeyboard } from "./insets";
 export { CopyButton, Emphasis, Markdown } from "./Markdown";
 export { Meter, Shares } from "./Meter";
 export { Appear, Chevron, Presence, useDrawn } from "./Appear";
+export { useCover } from "./cover";
 export { LiveRows } from "./LiveRows";
 export { useReducedMotion } from "./motion";
 export {
@@ -20,8 +21,8 @@ export {
   Sheet,
   toast,
   commandNotice,
-  useCovered,
   useFloating,
+  useFloats,
   withdraw,
 } from "./overlay";
 export { Empty, Page, Resumed } from "./Page";
@@ -42,4 +43,4 @@ export {
   type Theme,
   type Tone,
 } from "./theme";
-export { useBack, useBackAction, useBackHandler } from "./back";
+export { backWaits, useBack, useBackAction, useBackHandler } from "./back";

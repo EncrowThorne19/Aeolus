@@ -59,14 +59,12 @@ inside its frame, even when the keyboard changes the space available.
   the backdrop. Android and browsers without that effect increase the
   surface opacity over moving text, and one shadow does for a control. Never blur an entire page or its rows.
   If the browser requests reduced transparency, use solid paper for
-  controls and remove the blur behind sheets. Follow changes in either
-  direction without disturbing focus.
+  controls. Follow changes in either direction without disturbing focus.
 - Use solid sheets. Show a grabber on a bottom sheet and dim the view
   behind it once. A wide dialog stays centered. Anchor a short menu to
   its trigger when space permits. Keep a warning and its action close
-  together, away from the usual affirmative action. Apply a light backdrop
-  filter only to the foremost visible veil in a browser. A floating menu
-  keeps the surrounding screen visible.
+  together, away from the usual affirmative action. The veil only dims. A
+  floating menu keeps the surrounding screen visible.
 
 ## Forms and decisions
 
@@ -276,7 +274,8 @@ histories still mount a window around the reader.
 Use the shared motion helpers. Fade and slide a newly opened view, show
 where a sheet came from and move the selected segment. Animate transforms
 and opacity, keep identity across live updates and skip nonessential
-motion when requested. A full-width drawer has no outer shadow. While
+motion when requested. What closes moves in the first frame after the press
+and is gone within a quarter of a second. A full-width drawer has no outer shadow. While
 it slides, use the rim and a denser tint on the controls. Restore their
 shadows and backdrop only on the surface that comes to rest in view.
 Respect focus, Escape, Android back and browser
