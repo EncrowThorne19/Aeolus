@@ -620,8 +620,12 @@ const LayerView = memo(function LayerView(props: {
               ]}
             >
               {!menu && (
+                // It drags only while the content scrolls, and the footer has
+                // a line only then. The first measurement can take that away.
+                // Android then loses a native view that is needed again.
                 <View
                   ref={heading}
+                  collapsable={false}
                   onLayout={(event) =>
                     measure("head", event.nativeEvent.layout.height)
                   }
@@ -710,6 +714,7 @@ const LayerView = memo(function LayerView(props: {
                 onLayout={(event) =>
                   measure("foot", event.nativeEvent.layout.height)
                 }
+                collapsable={false}
                 style={[styles.footer, scrolls && themedStyles.lined]}
               >
                 {footer}

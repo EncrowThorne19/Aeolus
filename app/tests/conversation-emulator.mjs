@@ -1196,7 +1196,19 @@ const cases = {
     await drawer();
     await tap("settings-link");
     await tap("tab-about");
-    await tap("license");
+    // The rows move down when the versions above them arrive.
+    await wait(1500);
+    const row = await byId("license");
+    // Close it while it opens, grows and rests. Nothing reads the window
+    // between the two presses: that alone changes when the text comes.
+    for (const pause of [50, 150, 300, 600, 1000, 2000, 100, 400]) {
+      press(row);
+      await wait(pause);
+      back();
+      await wait(1500);
+      await byId("license");
+    }
+    press(row);
     const words = (text) => text.trim().replace(/\s+/g, " ");
     const file = words(readFileSync("LICENSE", "utf8"));
     const first = await byId("license-text");
@@ -1206,6 +1218,7 @@ const cases = {
       first.bottom - first.top > height / 2,
       "the sheet grew beyond the spinner",
     );
+    await byId("close");
     capture("license-start");
 
     // The tree has the whole file at every position. Its visible bounds
