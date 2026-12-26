@@ -131,7 +131,7 @@ function part(style: Partial<CSSStyleDeclaration>) {
 
 const STRIPS = 40;
 /** They overlap a little, so that nothing shines through between them. */
-const SEAM = 0.6;
+const SEAM = 1.5;
 /** Lengths of the lines of text in percent. Nothing is a wider gap. */
 const LINES = [52, 78, 71, 34, 0, 80, 66, 75, 48, 0, 73, 82, 39];
 /**

@@ -174,7 +174,7 @@ export function Conversation() {
   return (
     <View
       {...keys}
-      style={[styles.screen, projects.docked && styles.pane]}
+      style={[styles.screen, projects.docked && !floating && styles.pane]}
       onLayout={(event) => setRoom(event.nativeEvent.layout.height)}
     >
       <Fold.Provider value={fold}>
