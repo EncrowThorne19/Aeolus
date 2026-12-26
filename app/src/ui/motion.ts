@@ -76,29 +76,3 @@ export function move(
     if (finished) done?.();
   });
 }
-
-// Every spinner turns together, so any number of them costs one animation.
-const turn = new Animated.Value(0);
-const loop = Animated.loop(
-  Animated.timing(turn, {
-    toValue: 1,
-    duration: 1250,
-    easing: Easing.linear,
-    useNativeDriver: nativeDriver,
-  }),
-);
-let turning = 0;
-export const spin = turn.interpolate({
-  inputRange: [0, 1],
-  outputRange: ["0deg", "360deg"],
-});
-export function startSpin() {
-  if (!turning++) {
-    // In a browser a stopped loop does not start again before this.
-    loop.reset();
-    loop.start();
-  }
-  return () => {
-    if (!--turning) loop.stop();
-  };
-}

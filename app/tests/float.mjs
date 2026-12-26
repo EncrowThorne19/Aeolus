@@ -1060,6 +1060,55 @@ const cases = {
     ok("a floating project comes and goes without drawing the console");
   },
 
+  /** Work that goes on costs a page at rest nothing. */
+  async resting() {
+    const run = await busy(await idle());
+    for (const width of [390, 1440]) {
+      const ui = await client("resting-" + width, { width, motion: true });
+      const { page, item } = ui;
+      /** Where spinners turn: below what floats, or in it. */
+      const spinners = () =>
+        page.evaluate(() => {
+          const all = document
+            .getAnimations()
+            .map(({ effect }) =>
+              effect.target.closest("[data-testid=float]") ? "above" : "below",
+            );
+          return [...new Set(all)].join();
+        });
+      const turn = (where, why) =>
+        until(async () => (await spinners()) === where, why);
+      await item("open-" + run.id).waitFor();
+      await turn("below", "they turn");
+      await ui.rest(500);
+      const styles = await page.evaluate(
+        () =>
+          new Promise((done) => {
+            let count = 0;
+            new MutationObserver((all) => (count += all.length)).observe(
+              document,
+              { attributes: true, subtree: true },
+            );
+            setTimeout(() => done(count), 1000);
+          }),
+      );
+      assert.equal(styles, 0, "no script moves them");
+
+      await item("open-" + run.id).click();
+      await ui.floats(named);
+      await turn("above", "only those in front turn");
+      await ui.close();
+      await turn("below", "they turn again");
+      if (ui.phone) {
+        await item("projects").click();
+        await turn("", "a drawer covers them");
+      }
+      await ui.end();
+    }
+    await stop(run);
+    ok("spinners cost no script, and none turns where nobody sees it");
+  },
+
   async layouts() {
     for (const [width, theme] of [
       [390, "light"],

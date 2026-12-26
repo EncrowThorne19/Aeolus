@@ -202,7 +202,9 @@ with `move` from `motion.ts`, which respects reduced motion. Animate only the
 opacity and the transform. Both leave the layout alone and run on a phone while
 JavaScript is busy. Begin the movement that answers a press in a layout effect,
 in the frame that draws the change. `useSurfaceMotion()` holds how every sheet
-and floating screen comes, follows a finger and goes. `LiveRows` does all of this for a list whose rows come and
+and floating screen comes, follows a finger and goes. What repeats without end
+runs without a script in a browser, as `Spin` does, and nowhere below something
+that covers it. `LiveRows` does all of this for a list whose rows come and
 go, and hands the focus of a row that leaves to the next one. `useDrawn()`
 tells a component whether it was drawn before, for `still`.
 
