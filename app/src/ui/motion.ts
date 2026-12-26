@@ -22,7 +22,7 @@ const close = Easing.bezier(0.39, 0.575, 0.565, 1);
 /**
  * In milliseconds: a surface that comes or goes, a drawer or a sheet that
  * closes, something that ends where the finger left it or that changes sides,
- * and a part that fades in place.
+ * a part that appears in its place, and a whole screen that only fades.
  */
 const durations = {
   enter: 340,
@@ -30,9 +30,17 @@ const durations = {
   close: 200,
   settle: 200,
   appear: 180,
+  fade: 180,
 };
-const easings: Partial<Record<Move, (at: number) => number>> = { leave, close };
+const easings: Partial<Record<Move, (at: number) => number>> = {
+  leave,
+  close,
+  fade: close,
+};
 export type Move = keyof typeof durations;
+
+/** The way of a sheet out of what was pressed, and back. See genie.web.ts. */
+export const flight = { open: 440, close: 360 };
 
 /**
  * The value of some frames ago. What closes is seen to move first, and only
@@ -58,7 +66,10 @@ export function usePainted<T extends object | string | undefined>(value: T) {
 /** By then what comes with "enter" has all but three hundredths of its way. */
 export const arrival = 180;
 
-/** Move at once under reduced motion. `done` runs unless a later move takes over. */
+/**
+ * Move at once under reduced motion, except for a mere "fade". `done` runs
+ * unless a later move takes over.
+ */
 export function move(
   value: Animated.Value,
   toValue: number,
@@ -67,7 +78,7 @@ export function move(
 ) {
   Animated.timing(value, {
     toValue,
-    duration: reduced.get() ? 0 : durations[kind],
+    duration: reduced.get() && kind !== "fade" ? 0 : durations[kind],
     easing: easings[kind] ?? enter,
     useNativeDriver: nativeDriver,
   }).start(({ finished }) => {

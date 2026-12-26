@@ -160,6 +160,9 @@ export const useSurface = (covered: boolean, _above = false): ViewProps => ({
 /** The focus in a row that `leaves` its list goes to the next one. */
 export const useHeir = (_leaves: boolean): ViewProps => ({});
 
+/** Whether what is covered takes no press either. */
+export const inert: boolean = false;
+
 /** Tell a screen reader that a sheet or a question is a dialog. */
 export const dialog = (_title: string): ViewProps => ({});
 

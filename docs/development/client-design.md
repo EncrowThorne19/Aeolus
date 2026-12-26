@@ -207,7 +207,11 @@ user's choice for every device, the scope only for the open sheet.
 ## Floating conversation
 
 Open the project above the console using the same reader and composer
-as the full view. Keep it within 640 points plus any right safe area.
+as the full view. On a wide window put it in the middle, at most 760 by 860
+points, and leave at least 24 points of the console at the sides and 55 above
+and below. In a browser it comes out of the pressed row like a funnel and goes
+back there, so the user sees where it belongs. A drawing of its paper, its title
+and grey lines flies in its place. The conversation never bends.
 Use the phone's separate paper replies here even on a wide desktop.
 Give it its name, an expand action and Close. Keep the phone dock on the
 underlying page. A thin green rule in the margin locates a requested message
@@ -282,8 +286,8 @@ Use the shared motion helpers. Fade and slide a newly opened view, show
 where a sheet came from and move the selected segment. Animate transforms
 and opacity, keep identity across live updates and skip nonessential
 motion when requested. What closes moves in the first frame after the press
-and is gone within a quarter of a second. Spinners turn only where they can
-be seen. A full-width drawer has no outer shadow. While
+and is gone within a quarter of a second. Only a project that flies back into
+its row takes 0.36 seconds. Spinners turn only where they can be seen. A full-width drawer has no outer shadow. While
 it slides, use the rim and a denser tint on the controls. Restore their
 shadows and backdrop only on the surface that comes to rest in view.
 Respect focus, Escape, Android back and browser

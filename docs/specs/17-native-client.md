@@ -212,8 +212,14 @@ activity panel, the list on the left, the inbox, the search, a new project,
   buttons. Its heading has the name, which opens the settings, the state of the
   turn that is not over, **Open fully** and the button to close it.
 - On a phone it has the whole width and leaves a strip of the console at the
-  top. From 800 points of width it stands at the right edge below the header and
-  is 640 points wide. The console is dimmed and takes no press.
+  top. From 800 points of width it stands in the middle of the window, up to 760
+  points wide and 860 high, with the console around it. The console is dimmed
+  and takes no press.
+- On a wide window of a browser it comes out of the row or card that was
+  pressed and goes back into it when it closes. A key counts as a press on the
+  row that has the focus. Without such a row on the screen, with reduced motion
+  and in the app it fades. A second press on the way turns it round. Another
+  project takes its place without any of that.
 - The button, Escape, the back action, a press beside it and a swipe down on the
   heading close it. The console is at the same line, and in a browser the focus
   returns to what was pressed.
@@ -228,7 +234,7 @@ activity panel, the list on the left, the inbox, the search, a new project,
   and marks nothing as read. The project above it reads
   and marks like any conversation, and the list on the left goes on.
 - The heading appears in the first frame and the messages after it, however long
-  the conversation is. On a phone an outline stands for them while it moves.
+  the conversation is. An outline stands for them while it moves.
 
 ### Reading position
 

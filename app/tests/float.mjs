@@ -469,14 +469,20 @@ const cases = {
         await item(line).click();
         await ui.floats("Field notes");
         const box = await ui.float.boundingBox();
-        if (wide)
-          assert.deepEqual([box.width, box.x + box.width], [640, width]);
-        else assert.equal(box.width, width);
-        assert(box.y > 30 && box.y < 70, "below the header: " + box.y);
-        assert.equal(
-          Math.round(box.y + box.height),
-          page.viewportSize().height,
-        );
+        const { height } = page.viewportSize();
+        if (wide) {
+          // In the middle, with the console all around it.
+          const size = [Math.min(760, width - 48), Math.min(860, height - 110)];
+          assert.deepEqual([box.width, box.height], size);
+          assert.deepEqual(
+            [box.x * 2 + box.width, box.y * 2 + box.height],
+            [width, height],
+          );
+        } else {
+          assert.equal(box.width, width);
+          assert(box.y > 30 && box.y < 70, "below the header: " + box.y);
+          assert.equal(Math.round(box.y + box.height), height);
+        }
         await leave();
         await ui.landed();
         assert.deepEqual(await ui.place(list), before, way);
@@ -973,12 +979,15 @@ const cases = {
         window.frames_ = [];
         (function next() {
           const float = document.querySelector("[data-testid=float]");
+          // On a wide window a likeness of the sheet comes first.
+          const flight = document.querySelector("[data-testid=flight]");
           const { top } = float?.getBoundingClientRect() ?? {};
           window.frames_.push({
             seen:
-              !!float &&
-              getComputedStyle(float).opacity > 0.9 &&
-              top < innerHeight / 2,
+              !!flight ||
+              (!!float &&
+                getComputedStyle(float).opacity > 0.9 &&
+                top < innerHeight / 2),
             title: float?.querySelector("[data-testid=float-title]")
               ?.textContent,
             text: !!float?.querySelector("[data-testid^=entry-]"),
@@ -1000,6 +1009,167 @@ const cases = {
       await ui.end();
     }
     ok("the heading comes at once and the text after it");
+  },
+
+  /** On a wide window it comes out of what was pressed and goes back there. */
+  async flight() {
+    const ui = await client("flight", { width: 1440, motion: true });
+    const { page, item } = ui;
+    const flight = item("flight");
+    await page.evaluate(() => {
+      window.flights = [];
+      let holds = false;
+      window.hold = () => (holds = true);
+      new MutationObserver((all) => {
+        for (const node of all.flatMap((x) => [...x.addedNodes])) {
+          if (node.dataset?.testid !== "flight") continue;
+          const runs = node.getAnimations({ subtree: true });
+          window.flights.push({ node, runs, from: runs[0].currentTime });
+          if (holds) for (const run of runs) run.pause();
+          holds = false;
+        }
+      }).observe(document, { childList: true, subtree: true });
+    });
+    const flights = () => page.evaluate(() => window.flights.length);
+    /** Stop the next one before its first frame, and wait for it. */
+    const held = async (act) => {
+      const before = await flights();
+      await page.evaluate(() => window.hold());
+      await act();
+      await until(async () => (await flights()) > before, "a flight");
+    };
+    /** What its strips cover at a part of the time. */
+    const covers = (part) =>
+      page.evaluate((part) => {
+        const { node, runs } = window.flights.at(-1);
+        for (const run of runs)
+          run.currentTime = part * run.effect.getTiming().duration;
+        const all = [...node.children]
+          .filter((strip) => strip.getAnimations().length)
+          .map((strip) => strip.getBoundingClientRect());
+        const [x, y] = ["x", "y"].map((k) => Math.min(...all.map((r) => r[k])));
+        const [right, bottom] = ["right", "bottom"].map((k) =>
+          Math.max(...all.map((r) => r[k])),
+        );
+        return { x, y, width: right - x, height: bottom - y };
+      }, part);
+    const goes = () =>
+      page.evaluate(() => {
+        for (const run of window.flights.at(-1).runs) run.play();
+      });
+    const same = (a, b, what) => {
+      for (const key of ["x", "y", "width", "height"])
+        assert(
+          Math.abs(a[key] - b[key]) < 2,
+          `${what}: ${JSON.stringify([a, b])}`,
+        );
+    };
+    /** At most this much of a row, around the press. */
+    const source = (row, x, y) => {
+      const [width, height] = [
+        Math.min(150, row.width),
+        Math.min(56, row.height),
+      ];
+      const within = (at, size, all) =>
+        Math.max(0, Math.min(all - size, at - size / 2));
+      return {
+        x: row.x + within(x, width, row.width),
+        y: row.y + within(y, height, row.height),
+        width,
+        height,
+      };
+    };
+    const line = item("open-reply-notes57");
+
+    for (const [row, x, y] of [
+      [line, 400, 20],
+      [item("subject-notes"), 30, 12],
+      [item("subject-notes")],
+    ]) {
+      await row.scrollIntoViewIfNeeded();
+      const box = await row.boundingBox();
+      // A key has no place in the row, so it counts as one near its beginning.
+      const place = source(box, x ?? box.width * 0.3, y ?? box.height / 2);
+      if (x) await held(() => row.click({ position: { x, y } }));
+      else {
+        await row.focus();
+        await held(() => page.keyboard.press("Enter"));
+      }
+      same(await covers(0), place, "it starts at the press");
+      const sheet = await ui.float.boundingBox();
+      same(await covers(1), sheet, "it ends as the sheet");
+      // Until then the sheet has the focus, but nobody sees it.
+      assert(
+        await ui.float.evaluate((n) => n.contains(document.activeElement)),
+      );
+      assert.equal(
+        await ui.float.evaluate((n) => getComputedStyle(n).opacity),
+        "0",
+      );
+      assert.equal(await flight.getAttribute("aria-hidden"), "true");
+      assert.match(await flight.textContent(), /Field notes/);
+      await covers(0.5);
+      await goes();
+      await ui.floats("Field notes");
+      await ui.gone("flight");
+      await held(() => item("close").click());
+      same(await covers(0), sheet, "it leaves its place");
+      same(await covers(1), place, "it returns to the press");
+      assert.equal(
+        await ui.float.evaluate((n) => getComputedStyle(n).opacity),
+        "0",
+      );
+      await covers(0.5);
+      await goes();
+      await ui.landed();
+      assert.equal(await flight.count(), 0);
+    }
+    ok("it flies out of the pressed row and back");
+
+    // A second press turns the first flight round.
+    let before = await flights();
+    await held(() => line.click());
+    await covers(0.5);
+    await page.keyboard.press("Escape");
+    await ui.landed();
+    assert.equal(await flight.count(), 0);
+    assert.equal(await flights(), before + 1);
+    assert.equal(await ui.focused(), "open-reply-notes57");
+    // The same row while the sheet is on its way back to it. The next one
+    // goes on where this one was.
+    await line.click();
+    await ui.floats("Field notes");
+    await ui.gone("flight");
+    await held(() => page.keyboard.press("Escape"));
+    await covers(0.5);
+    await line.click();
+    await ui.floats("Field notes");
+    await ui.gone("flight");
+    const from = await page.evaluate(() => window.flights.at(-1).from);
+    assert(from > 100 && from < 300, "it goes on after " + from + " ms");
+    await ui.close();
+    ok("a second press on the way turns it round");
+
+    // The row of a search is gone by the time the project closes, and nothing
+    // was pressed for the other one. Both only fade.
+    before = await flights();
+    await ui.search("release", "other");
+    await ui.floats("Release checks");
+    await ui.gone("flight");
+    assert.equal(await flights(), before + 1);
+    await ui.close();
+    const actions = await ui.actions();
+    await actions.evaluate((actions) => actions.peek("notes"));
+    await ui.floats("Field notes");
+    await ui.close();
+    assert.equal(await flights(), before + 1);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await line.click();
+    await ui.floats("Field notes");
+    await ui.close();
+    assert.equal(await flights(), before + 1);
+    await ui.end();
+    ok("without a row or with reduced motion it fades");
   },
 
   /** What is open below it is not drawn for its sake, and it goes at once. */
