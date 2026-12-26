@@ -114,13 +114,19 @@ const useStyles = themed((c) => ({
     borderRightColor: c.rim,
     borderBottomColor: c.reflection,
   },
+  // Android blurs each shadow by itself whenever the control is drawn. There
+  // a single one has to do, and the rim shows the edge.
   shadow: {
-    boxShadow: `0 9px 28px ${c.shade}, 0 2px 6px ${c.lift}, inset 0 2px 5px ${c.reflection}, inset 0 -1px 2px ${c.lift}`,
+    boxShadow: canBlur
+      ? `0 9px 28px ${c.shade}, 0 2px 6px ${c.lift}, inset 0 2px 5px ${c.reflection}, inset 0 -1px 2px ${c.lift}`
+      : `0 4px 12px ${c.shade}`,
   },
   thin: { backgroundColor: c.thinGlass },
   still: { backgroundColor: c.stillGlass },
   lightShadow: {
-    boxShadow: `0 4px 14px ${c.lift}, 0 1px 2px ${c.lift}, inset 0 1px 6px ${c.reflection}`,
+    boxShadow: canBlur
+      ? `0 4px 14px ${c.lift}, 0 1px 2px ${c.lift}, inset 0 1px 6px ${c.reflection}`
+      : `0 2px 8px ${c.lift}`,
   },
   solid: { backgroundColor: c.paper },
 }));

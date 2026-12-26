@@ -57,7 +57,7 @@ inside its frame, even when the keyboard changes the space available.
   Leave the text sharp. Use thin glass only over the sky. A light rim and
   soft shadow separate the controls from the canvas. Browsers can blur
   the backdrop. Android and browsers without that effect increase the
-  surface opacity over moving text. Never blur an entire page or its rows.
+  surface opacity over moving text, and one shadow does for a control. Never blur an entire page or its rows.
   If the browser requests reduced transparency, use solid paper for
   controls and remove the blur behind sheets. Follow changes in either
   direction without disturbing focus.
