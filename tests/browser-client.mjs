@@ -49,6 +49,7 @@ export async function openDrawer(page) {
     page.getByTestId(id),
   );
   await page.getByTestId("title").waitFor();
+  if (await panel.isVisible()) return;
   const touch = await page.evaluate(() => navigator.maxTouchPoints > 0);
   for (
     let i = 0;

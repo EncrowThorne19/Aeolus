@@ -114,14 +114,19 @@ function Everywhere() {
 }
 
 function Workspace() {
-  const { drawer } = useActions();
+  const { drawer, tab } = useActions();
+  const { phone } = usePanels();
+  // A page lies above the tab that it was opened from.
+  const open = useSession((s) =>
+    !phone ? s.drawer : s.page === "chat" ? s.tab : undefined,
+  );
   return (
     <Panels
       left={navigator}
       right={activity}
       names={{ left: tr("Projects"), right: tr("Activity") }}
-      open={useSession((s) => s.drawer)}
-      onOpen={drawer}
+      open={open}
+      onOpen={phone ? tab : drawer}
     >
       {content}
     </Panels>
@@ -140,8 +145,9 @@ function Content() {
 }
 
 function CurrentScreen() {
-  const { docked } = usePanels().left;
-  const place = useShown(!docked);
+  const { phone, left } = usePanels();
+  const { docked } = left;
+  const place = useShown(!docked, phone);
   const Screen = place.page === "chat" ? Conversation : pages[place.page];
   // Nothing of it changes with a drawer or a sheet that useShown() waits for.
   const screen = useMemo(
@@ -221,7 +227,7 @@ const DIM = 0.35;
  * then a drawer or a sheet that closes at the same time would not move but
  * vanish. So it closes first, while the header already names the next place.
  */
-function useShown(waits: boolean): Shown {
+function useShown(waits: boolean, phone: boolean): Shown {
   const next = useSession(({ page, subject, entry, returned }) => ({
     page,
     subject,
@@ -229,7 +235,11 @@ function useShown(waits: boolean): Shown {
     returned,
   }));
   const cover = useSession((s) =>
-    s.drawer ? DRAWER : s.sheets.length ? SHEET : 0,
+    (phone ? s.page === "chat" && s.tab : s.drawer)
+      ? DRAWER
+      : s.sheets.length
+        ? SHEET
+        : 0,
   );
   const before = useRef(0);
   const still = useReducedMotion();
@@ -342,6 +352,7 @@ function Header({ writing }: { writing: boolean }) {
       : undefined;
   useWindowTitle(useSession((s) => windowTitle(s.state, s.page, s.subject)));
   const phone = panels.phone;
+  const turn = phone ? actions.tab : actions.drawer;
   const secondary = page !== "chat";
   const dock = phone && page === "chat" && !writing;
   const large = panels.left.docked;
@@ -397,7 +408,7 @@ function Header({ writing }: { writing: boolean }) {
             shortcut={hint}
             icon="menu"
             badge={badge}
-            onDrawer={() => actions.drawer("left")}
+            onDrawer={() => turn("left")}
           />
         )
       )}
@@ -452,7 +463,7 @@ function Header({ writing }: { writing: boolean }) {
           }
           icon="pulse"
           mark={working ? "green" : undefined}
-          onDrawer={() => actions.drawer("right")}
+          onDrawer={() => turn("right")}
         />
       )}
     </View>

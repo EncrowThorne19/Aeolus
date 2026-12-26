@@ -249,7 +249,10 @@ Android differs from a browser where no scenario in Chromium shows it:
   One whose conversation is no longer in the snapshot leaves at once, because
   it has nothing to show and its reader's place is written on leaving.
 - `useActions()` returns functions that never change. `peek(subject, entry?)`,
-  `go(page)`, `back()`, `show(sheet, params)` and `drawer(side)` navigate. Every
+  `go(page)`, `back()`, `show(sheet, params)`, `tab(side)` and `drawer(side)`
+  navigate. `tab` is what a phone shows instead of the console, and `drawer`
+  what covers a wider window for a moment. Opening something keeps the tab, so
+  closing it needs no rule of its own. Only the console itself ends it. Every
   press that leads to a conversation calls `peek()`, which decides whether it
   [floats](#floating-conversation). `open()` always changes the place. The
   way back is in `client/trail.js`, and in a browser `src/trail.web.ts` puts it

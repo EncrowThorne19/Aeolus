@@ -40,7 +40,7 @@ type Action = {
 /** In a conversation the last control is the live message field, supplied
  * by Composer. On either panel it is the local primary action. */
 export function PhoneDock({ tab, action }: { tab: Tab; action?: Action }) {
-  const { drawer, open } = useActions();
+  const { open, tab: turn } = useActions();
   const styles = useStyles();
   const working = useSession(
     ({ state, subject }) => header(state, "chat", subject).working,
@@ -63,7 +63,9 @@ export function PhoneDock({ tab, action }: { tab: Tab; action?: Action }) {
           const title =
             key === "right"
               ? tr("Show activity") + (working ? " · " + tr("Running") : "")
-              : key === "left" ? projects.label : label;
+              : key === "left"
+                ? projects.label
+                : label;
           return (
             <Press
               key={key}
@@ -80,10 +82,10 @@ export function PhoneDock({ tab, action }: { tab: Tab; action?: Action }) {
               {...(key !== "chat" && controls(key, chosen))}
               onPress={() => {
                 if (key === "chat") {
-                  if (main) drawer();
+                  if (main) turn();
                   else open("main");
-                } else if (chosen) drawer();
-                else drawer(key);
+                } else if (chosen) turn();
+                else turn(key);
               }}
               fill={chosen ? "selected" : "none"}
               style={[styles.tab, chosen && styles.chosen]}
@@ -97,7 +99,11 @@ export function PhoneDock({ tab, action }: { tab: Tab; action?: Action }) {
                 )}
               </View>
               {key === "left" && tab === "chat" && main && projects.badge && (
-                <ButtonBadge id={id} text={projects.badge.text} tone={projects.badge.urgent ? "amber" : "muted"} />
+                <ButtonBadge
+                  id={id}
+                  text={projects.badge.text}
+                  tone={projects.badge.urgent ? "amber" : "muted"}
+                />
               )}
               <Text
                 kind="small"

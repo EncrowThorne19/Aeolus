@@ -114,7 +114,8 @@ draft.
 
 In a full project the back arrow replaces the left button. In the inbox and
 settings it floats below the page on a phone. Both the arrow and the
-phone's back action return you to where you were. Swipe from the left edge
+phone's back action return you to where you were. What you open in Projects or
+Activity closes to that list, at the same place. Swipe from the left edge
 to open your projects there. Back closes the topmost sheet or panel first.
 On the console it leaves the app. A page to which you return continues where you
 left it, and so does [a conversation](#read-and-write-in-a-conversation).

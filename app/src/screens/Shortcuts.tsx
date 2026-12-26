@@ -11,8 +11,18 @@ import { mono } from "../ui/platform";
  * that is `floating` above it. The topmost of them answers.
  */
 export function useEverywhere(floating = false) {
-  const { drawer, go, land, place, show, state } = useActions();
-  const { docked, shown } = usePanels().left;
+  const {
+    drawer,
+    go,
+    land,
+    open: enter,
+    place,
+    show,
+    state,
+    tab,
+  } = useActions();
+  const { left, phone } = usePanels();
+  const { docked, shown } = left;
   const open = useSession((s) => !!s.drawer);
   useShortcuts({
     inbox() {
@@ -27,7 +37,11 @@ export function useEverywhere(floating = false) {
     },
     projects() {
       if (floating) land();
-      if (!docked) drawer("left");
+      if (phone) {
+        // A page would lie above them.
+        if (place().page !== "chat") enter("main");
+        tab("left");
+      } else if (!docked) drawer("left");
       else if (!shown) fold?.("left", false);
       seek("projects");
       return true;

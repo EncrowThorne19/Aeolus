@@ -33,7 +33,7 @@ import { RunMark } from "./RunMark";
 /** The right panel: what runs in the open conversation, or everywhere. */
 export function Activity() {
   const styles = useStyles();
-  const { show, drawer } = useActions();
+  const { show, drawer, tab } = useActions();
   const { phone, gutter, right } = usePanels();
   const work = useSession((s) => cards(s.state, s.page, s.subject).map(lean));
   const place = useSession((s) => s.page + s.subject);
@@ -65,7 +65,7 @@ export function Activity() {
           id="hide-activity"
           label={tr("Hide activity")}
           icon="panel"
-          onDrawer={() => drawer(undefined)}
+          onDrawer={() => (phone ? tab() : drawer())}
         />
       </View>
       <ScrollView testID="work" contentContainerStyle={styles.list}>

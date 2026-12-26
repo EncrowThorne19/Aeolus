@@ -173,6 +173,89 @@ const near = (a, b, text) => {
 };
 
 const cases = {
+  /** What opens from a view of a phone ends there again, where it was. */
+  async origin() {
+    for (let i = 0; i < 9; i++) data.subject("more" + i, "Project " + i);
+    const ui = await client("origin");
+    const { page, item } = ui;
+    await page.evaluate(() => (document.hasFocus = () => true));
+    const projects = item("panel-left");
+    const activity = item("panel-right");
+    const list = item("project-list");
+    // A row can be below the edge. The list must not move for the press.
+    const press = (id) => item(id).evaluate((n) => n.click());
+    const button = () => item("back").click();
+    const close = () => item("close").click();
+    await ui.drawer();
+    await list.evaluate((n) => (n.scrollTop = 150));
+    for (const [id, opened, leave] of [
+      ["usage-link", "usage", close],
+      ["usage-link", "usage", ui.back],
+      ["search-projects", "search", close],
+      ["subject-notes", "float", close],
+      ["subject-notes", "float", ui.back],
+      ["settings-link", "settings", button],
+      ["settings-link", "settings", ui.back],
+      ["group-inbox", "inbox", button],
+    ]) {
+      await press(id);
+      await item(opened).waitFor();
+      await page.waitForFunction(() => history.state);
+      await leave();
+      await ui.gone(opened);
+      await projects.waitFor();
+      assert.equal(await list.evaluate((n) => n.scrollTop), 150, id);
+      assert.equal(await ui.hash(), "");
+      await page.waitForFunction(() => history.state?.cover);
+    }
+
+    // Behind the projects nothing is read.
+    const text = "Counted on the console";
+    data.put("exchanges", {
+      id: "count",
+      text: "How many?",
+      answer: text,
+      status: "done",
+      kind: "direct",
+    });
+    data.entries(...turn("main", "count", "How many?", text));
+    data.notice("reply-count", "main", "count");
+    const unread = (s) => s.inbox.some((i) => i.id === "reply-count");
+    await item("summary-unread").waitFor();
+    await page.waitForTimeout(900);
+    assert(unread(await f.api()), "the console is covered");
+    await ui.back();
+    await projects.waitFor({ state: "hidden" });
+    await f.until((s) => !unread(s));
+
+    // What floats above the activity is read there and closes to it.
+    await liveReply(f, "other", async () => {
+      await page.getByLabel("Show activity · Running").click();
+      await activity.locator("[data-testid^=activity-]").first().waitFor();
+      for (const leave of [close, ui.back]) {
+        await activity.getByText("Release checks").click();
+        await item("float").waitFor();
+        await page.waitForFunction(() => history.state?.cover);
+        await leave();
+        await ui.gone("float");
+        await activity.waitFor();
+      }
+      await activity.getByText("Release checks").click();
+      await item("float").waitFor();
+    });
+    await ui.back();
+    await ui.gone("float");
+    await activity.waitFor();
+    await page.waitForFunction(() => history.state?.cover);
+    await ui.back();
+    await activity.waitFor({ state: "hidden" });
+    await ui.title("Console");
+    await ui.back();
+    assert.equal(page.url(), "about:blank");
+    await ui.close();
+    ok("a sheet, a page and a project close to the view they came from");
+  },
+
   /** Every way to a conversation leads to the place where it was left. */
   async returning() {
     for (const width of [390, 1360]) {
@@ -241,7 +324,12 @@ const cases = {
       const top = () => item("settings").evaluate((n) => n.scrollTop);
       // Check both a normal scroll and Back before the page hears of it.
       for (const report of [true, false]) {
-        await ui.choose("settings-link");
+        // The projects of a phone are a step above what leads forward.
+        if (phone) {
+          await item("more").click();
+          await item("action-settings").click();
+          await item("settings").waitFor();
+        } else await ui.choose("settings-link");
         assert.equal(await top(), 0);
         await item("settings").evaluate((n, report) => {
           const heard = new Promise((done) => {
@@ -369,10 +457,9 @@ const cases = {
   async presses() {
     const ui = await client("presses");
     const { page, item } = ui;
-    // The first step has no state. A drawer that opens there again before the
-    // page has taken back the step of the last one stays open.
+    // A drawer that opens on the first step again before the page has taken
+    // back the step of the last one stays open.
     const panel = item("panel-left");
-    await page.waitForFunction(() => !history.state);
     await ui.drawer();
     await page.waitForFunction(() => history.state?.cover);
     await page.evaluate(() => {
@@ -516,7 +603,8 @@ const cases = {
       await ui.title("Field notes");
     }
 
-    // The usage opens above any place and leaves it where it was.
+    // The usage opens above any place and leaves it where it was. On a phone it
+    // leads back to the projects first.
     await ui.settled();
     await ui.scroll(-900);
     const place = await ui.place();
@@ -524,9 +612,11 @@ const cases = {
     await item("usage-link").click();
     await item("usage").waitFor();
     assert.equal(await ui.hash(), "#project/notes");
-    await panel.waitFor({ state: "hidden" });
     await ui.back();
     await ui.gone("usage");
+    await page.waitForFunction(() => history.state?.cover);
+    await ui.back();
+    await panel.waitFor({ state: "hidden" });
     await ui.title("Field notes");
     near(await ui.place(), place, "the text behind the usage");
 
@@ -877,7 +967,9 @@ const cases = {
     assert.equal(closed.at(-1).drawer, 0);
 
     // The way back comes from the other side and waits for nothing.
-    await ui.choose("settings-link");
+    await item("more").click();
+    await item("action-settings").click();
+    await item("settings").waitFor();
     await page.waitForTimeout(400);
     const returned = await frames(() => item("back").click());
     const again = returned.filter((p) => p.row?.includes("notes"));
@@ -1149,8 +1241,8 @@ const cases = {
 
 try {
   const wanted = only?.split(",") ?? Object.keys(cases);
-  // The first one measures time and the second fills the inbox of all.
-  const alone = ["motion", "waiting"];
+  // One adds an unread reply, one measures time and one fills the inbox.
+  const alone = ["origin", "motion", "waiting"];
   await Promise.all(
     wanted.filter((name) => !alone.includes(name)).map((name) => cases[name]()),
   );

@@ -167,8 +167,9 @@ export function useOpening() {
 }
 
 export function useListKeys(links: Link[], sections: Section[]) {
-  const { drawer } = useActions();
-  const { docked } = usePanels().left;
+  const { drawer, tab } = useActions();
+  const { left, phone } = usePanels();
+  const { docked } = left;
   const page = useSession((s) => s.page);
   const chat = page === "chat";
   const rows = useMemo<Listed[]>(() => {
@@ -208,7 +209,8 @@ export function useListKeys(links: Link[], sections: Section[]) {
       write() {
         if (docked || !chat || !here()) return false;
         seek("draft");
-        drawer(undefined);
+        if (phone) tab();
+        else drawer();
         return true;
       },
       // Whatever closes with this key comes first, as a drawer does.

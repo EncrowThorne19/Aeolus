@@ -43,7 +43,7 @@ const END = 16;
 export function Navigator() {
   const styles = useStyles();
   const dark = useDark();
-  const { drawer, go, open, setTheme, show } = useActions();
+  const { drawer, go, open, setTheme, show, tab } = useActions();
   const opening = useOpening();
   const { phone, gutter, left } = usePanels();
   const { docked } = left;
@@ -150,7 +150,7 @@ export function Navigator() {
           id="hide-projects"
           label={tr("Hide sidebar")}
           icon={phone ? "close" : "menu"}
-          onDrawer={() => drawer(undefined)}
+          onDrawer={() => (phone ? tab() : drawer())}
         />
       </View>
       {!phone && <SearchButton />}

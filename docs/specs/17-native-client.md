@@ -178,6 +178,11 @@ names the places and keeps the way:
   place is on it once and the console is its root. Choosing the console ends
   the way, a link to one of its messages does not. The back action leaves the
   app only from the console.
+- Projects and Activity are views of a phone, no places. What opens from one
+  of them, above it or as a page, ends there again at the same line, in the
+  app and in a browser. The way back then leads to the console. A link to a
+  message of the console leads there at once. Nothing on the console is read
+  meanwhile.
 - A browser uses its own history with one step for each place. Its address is
   empty for the console, `#inbox`, `#settings` or `#project/` with the ID. The
   listener never receives it. What covers the screen is one more step, which
