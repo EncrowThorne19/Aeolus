@@ -1228,6 +1228,97 @@ async function polls() {
   step("usage is only asked for while somebody can see it");
 }
 
+/** The layout of the usage belongs to the daemon and not to a browser. */
+async function layouts() {
+  const change = (state) => join(state, []);
+  const compact = (app) => app.button(app.t("Show overview")).waitFor();
+  const overview = (app) => app.button(app.t("Compact list")).waitFor();
+  const choices = (app) =>
+    app.writes.filter((w) => w.path === "preferences").map((w) => w.body.usage);
+  const one = await open("layout-one", { change });
+  const other = await open("layout-other", { change, width: 1440, dark: true });
+
+  // The view does not wait for the daemon, and a snapshot from before the
+  // request does not take it back.
+  await openUsage(one);
+  await one.item("usage-focus").waitFor();
+  let release;
+  const gate = new Promise((resolve) => (release = resolve));
+  await one.page.route("**/v1/preferences", async (route) => {
+    await gate;
+    await route.continue();
+  });
+  await one.item("usage-layout").click();
+  await compact(one);
+  assert.equal(await one.item("usage-focus").count(), 0);
+  const { snapshots } = one;
+  one.publish();
+  await eventually(() => one.snapshots > snapshots, "an older snapshot");
+  await one.page.waitForTimeout(200);
+  await compact(one);
+  release();
+  await f.until((s) => s.preferences.usage === "compact");
+  await one.capture("compact");
+
+  // Another browser has it too, after a reload from its first frame on.
+  await openUsage(other);
+  await compact(other);
+  await other.item("source-codex").getByText("52%").waitFor();
+  await other.capture("compact");
+  await other.page.addInitScript(() => {
+    window.overviews_ = 0;
+    const parts = "[data-testid=usage-focus], [data-testid^=usage-scope]";
+    new MutationObserver(() => {
+      if (document.querySelector(parts)) window.overviews_++;
+    }).observe(document, { childList: true, subtree: true });
+  });
+  const overviews = () => other.page.evaluate(() => window.overviews_);
+  await other.page.evaluate(() => history.replaceState(null, "", "#usage"));
+  await other.page.reload();
+  await other.item("source-codex").getByText("52%").waitFor();
+  await compact(other);
+  assert.equal(await overviews(), 0);
+
+  // An open sheet follows the other browser.
+  await one.item("usage-layout").click();
+  await overview(one);
+  await overview(other);
+  await other.item("usage-focus").waitFor();
+  assert((await overviews()) > 0);
+  assert.deepEqual(choices(one), ["compact", "overview"]);
+
+  // Offline a press counts here until the daemon is back.
+  await one.sever();
+  await one.item("usage-age").getByText("Offline").waitFor();
+  await one.item("usage-layout").click();
+  await compact(one);
+  one.unreachable = false;
+  await overview(one);
+  assert.equal(choices(one).length, 2);
+  assert.deepEqual(choices(other), []);
+  await one.close();
+  await other.close();
+
+  // A daemon that keeps no layout.
+  const older = await open("layout-older", {
+    change(state) {
+      join(state, []);
+      delete state.preferences;
+      delete state.features.preferences;
+    },
+  });
+  await openUsage(older);
+  await older.item("usage-layout").click();
+  await compact(older);
+  older.publish();
+  await older.closeSheet();
+  await openUsage(older);
+  await compact(older);
+  assert.deepEqual(choices(older), []);
+  await older.close();
+  step("the layout of the usage is the same in every browser");
+}
+
 /** One row for each source, which unfolds what is known about it. */
 async function usage() {
   const asked = [];
@@ -1524,6 +1615,8 @@ try {
   await bars();
   await polls();
   await usage();
+  await f.api("preferences", { usage: "overview" });
+  await layouts();
   await looks("dark", { dark: true });
   await looks("desktop", { width: 1360 });
   assert.deepEqual(problems, []);

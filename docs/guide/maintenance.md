@@ -576,6 +576,12 @@ ignores the hints and preserves them on unrelated subject updates. The
 current daemon filters unknown names when serving snapshots. Editing the
 appearance requires a daemon that advertises this command.
 
+The table `preferences` holds the layout of the usage that you chose. It leaves
+the database version unchanged and needs no migration. v0.1.7 opens the same
+state, ignores the table and keeps it for the next update. A browser or app
+connected to v0.1.7 starts with the overview and forgets another choice when
+it is loaded again.
+
 The new client requires no SQLite migration. With no new settings, the
 daemon keeps English labels and the Unix-only listener. Older strict
 configuration readers reject the optional `ui` and `web` sections. Remove

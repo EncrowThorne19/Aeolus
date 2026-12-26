@@ -196,7 +196,8 @@ Keep reset times, cached states and separate budgets visible. A pair of
 small tiles can show a second window and an executor budget with their
 own names. At large text sizes place the figures below the ring. Offer
 a compact list for comparing all sources. Changing the layout or scope
-uses the same data and keeps the same refresh schedule.
+uses the same data and keeps the same refresh schedule. The layout is the
+user's choice for every device, the scope only for the open sheet.
 
 ## Floating conversation
 

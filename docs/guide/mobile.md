@@ -390,7 +390,8 @@ The ring in **Overview** names a single source and limit. A second window
 and a daily budget can appear below it. Select **Architects** or **Executors**
 to narrow the list when both are present. Tap **Compact list** to compare
 all sources without the ring. Tap **Show overview** to bring it back.
-Neither action refreshes usage.
+Neither action refreshes usage. Aeolus remembers the choice, and every browser
+and phone shows the same one.
 [Inspect architect quota](cli.md#inspect-architect-quota) explains the
 numbers. The bars and the entry are missing if the daemon reads no usage.
 

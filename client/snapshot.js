@@ -212,6 +212,7 @@
  * @property {string[]} [subjects]
  * @property {string[]} [environment]
  * @property {string[]} [live] What GET /v1/live lists, such as turns.
+ * @property {string[]} [preferences]
  *
  * A console message without its answer, from GET /v1/live. The daemon keeps
  * it in memory only, so a snapshot never holds it.
@@ -228,6 +229,7 @@
  * @property {number} throughSeq
  * @property {string} [language]
  * @property {Features} [features]
+ * @property {{ usage?: string }} [preferences] What the user chose for every client.
  * @property {boolean} [mainstage] The console is set up.
  * @property {boolean} [quotaEnabled]
  * @property {boolean} [delegationAvailable]

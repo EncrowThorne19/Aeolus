@@ -398,6 +398,17 @@ row unfolds every number of its source. List an executor platform only while
 it or one of its models takes no work, and say the reason in words. A reason of
 a later daemon has a general text.
 
+The daemon keeps the choice between the overview and the compact list, so it is
+the same in every browser and app. It is a
+[preference](07-event-delivery.md#preferences) in the snapshot, and a sheet
+opens in the right layout in its first frame. A press switches at once. It
+counts until a snapshot that was read after the daemon's answer, so neither an
+older snapshot nor a lost answer switches back and forth. Each press is a
+request with a new ID, one at a time. A failure shows no message, and the next
+snapshot decides. Offline nothing is sent, and the press counts until the
+daemon is back. With a daemon that does not offer `features.preferences`, it
+counts until the page or the app ends.
+
 One reader for each connection serves the bars and the sheet. It asks for
 `/v1/quota?poll=1` two minutes after the last request while the console is
 visible, and after half a minute while the sheet is open. An answer without any
@@ -429,7 +440,8 @@ drawing, a row reached by scrolling and a message that arrives out of sight
 do not move. A settled row of the inbox and finished work in the activity
 panel fade out. In a browser the focus then goes to the next row.
 
-The device stores the appearance (system, light or dark) and the language.
+The device stores the appearance (system, light or dark) and the language. Only
+the layout of the usage is the same on every device.
 The language follows the daemon until the user chooses one. Text follows the
 system font size and movement the reduced motion setting. Android and the
 browser bundle Instrument Sans for display headings. Body text uses the
