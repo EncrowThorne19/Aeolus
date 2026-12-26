@@ -339,7 +339,6 @@ test("configure validates, stores the switch once and replays a request ID", asy
   assert.deepEqual(s.features.subjects, [
     "configure",
     "delete",
-    "appearance",
     "archive",
     "restore",
   ]);
@@ -1195,10 +1194,10 @@ test("availability follows the loadable policy and a disabled module refuses the
   assert.deepEqual(s.features.subjects, [
     "configure",
     "delete",
-    "appearance",
     "archive",
     "restore",
   ]);
+  // A client of v0.1.7 that knew the setting can still finish its request.
   await g.api("subjects/" + subjectId + "/configure", {
     appearance: { icon: "code", color: "azure" },
   });

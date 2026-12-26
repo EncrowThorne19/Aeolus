@@ -6,7 +6,8 @@ import type { Subject } from "../src/core/db.ts";
 import type { Inference } from "../src/contracts/model.ts";
 
 const { finish } = await import("../src/modules/sessions/index.ts");
-const { validTitle } = await import("../src/modules/mainstage/titles.ts");
+const { readTitle, validTitle } =
+  await import("../src/modules/mainstage/titles.ts");
 const { prompt } = await import("../src/modules/models/native/protocol.ts");
 
 function subject(title = "Provisional"): Subject {
@@ -21,6 +22,34 @@ function subject(title = "Provisional"): Subject {
     session: crypto.randomUUID(),
   };
 }
+
+test("a title is read from plain text or from a JSON object", () => {
+  assert.equal(readTitle(" Plain title\n"), "Plain title");
+  for (const extra of [{}, { icon: "radio" }, { icon: "<svg/>", color: 1 }])
+    assert.equal(
+      readTitle(JSON.stringify({ title: "地图优化", ...extra })),
+      "地图优化",
+    );
+  for (const title of [
+    null,
+    {},
+    123,
+    "",
+    "a".repeat(81),
+    "multi\nline",
+    "token=unused-example-123456789",
+    "\u202ehidden",
+  ])
+    assert.throws(() => readTitle(JSON.stringify({ title })));
+  for (const input of [
+    "{",
+    "{}",
+    '{"title":"cut',
+    "{".repeat(1100),
+    "line\nbreak",
+  ])
+    assert.throws(() => readTitle(input));
+});
 
 test("provisional titles cannot leak credentials or add lines to a confirmation", async (t) => {
   const f = consoleFixture(t, ({ text }, exchangeId) =>

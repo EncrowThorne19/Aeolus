@@ -257,7 +257,7 @@ archived conversation through every tool and searches each recorded request
 for its messages and path. It rolls each answer back once, repeats it after a
 restart and answers it from two clients. Both suites open the state with
 v0.1.6, which needs the release tag. After that version restores a conversation,
-the current reader must still see the suggested icon and both manual choices.
+the current reader must still pass on the icon and color that v0.1.7 stored.
 The daemon's fixed texts about the
 archive and their translation are in `tests/fixtures/archive.json`. The Rust
 suite checks the terminal against it and `client-archive` the app.

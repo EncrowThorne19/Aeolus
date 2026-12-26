@@ -447,10 +447,9 @@ See [returning](../../app/tests/navigation.mjs).
 
 Open a [project preview](../../tests/browser-thread.mjs) while writing in
 the console. Close it, reopen it and expand it. Check each draft, the
-browser address and the read receipts. In [project settings](../../app/tests/projects.mjs)
-preview a mark, cancel once and retry a failed save. Verify that a late
-[title suggestion](../../tests/subject-appearance.test.ts) cannot replace
-a manual choice.
+browser address and the read receipts. Verify that a late
+[title](../../tests/subject-appearance.test.ts) changes neither the icon nor
+the color that v0.1.7 stored.
 
 Use `tests/browser.mjs` for the responsive sidebar, literal HTML in
 Markdown, table layout, a multi-choice response and a restart with an unsent

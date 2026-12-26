@@ -915,7 +915,7 @@ export class Store {
         inbox: ["ignore", "restore"],
         send: ["queue", "interrupt"],
         jobs: ["amend", "redirect", "cancel"],
-        subjects: ["configure", "delete", "appearance", "archive", "restore"],
+        subjects: ["configure", "delete", "archive", "restore"],
         environment: ["checks", "requiresConsole"],
         live: ["turns"],
         preferences: ["usage"],

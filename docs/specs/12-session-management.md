@@ -174,14 +174,11 @@ Handle explicit rename and regeneration requests through the console.
 A manual name wins over a late automatic result. A rename changes the
 Aeolus display label only. Keep native IDs, history and draft addresses.
 
-The same fast request may suggest an icon. Its direct answer is a JSON
-object containing a title and an icon name. A single plain title from an
-older provider still works. Keep a valid title even if the icon is unknown.
-Both the automatic request and explicit regeneration update the suggestion
-only when their title still applies. An explicit [appearance choice](07-event-delivery.md#conversation-settings)
-always wins. Never pass an icon, color or other presentation hint to routing
-or include it in a project instruction. Do not spend a model request to
-decorate an older conversation.
+The direct answer is one plain title. Accept a JSON object with a `title`
+as well and ignore its other fields. A title is all that a conversation has
+to be recognized by, so ask for no icon or color. The
+[stored ones](07-event-delivery.md#conversation-settings) of an earlier
+version never reach routing or a project instruction.
 
 ## Archive and delete
 
