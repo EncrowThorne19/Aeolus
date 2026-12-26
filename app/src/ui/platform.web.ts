@@ -252,6 +252,7 @@ export function useFieldText(
 export function useFirstFocus(
   field: RefObject<TextInputInstance | null>,
   wanted: boolean,
+  _cursor?: { start: number; end: number },
 ): (() => void) | undefined {
   useLayoutEffect(() => {
     if (wanted) focus(field.current as unknown as HTMLElement);

@@ -49,6 +49,8 @@ export function Field(
     action?: ReactNode;
     /** It is out of sight until something focuses it. */
     parked?: boolean;
+    /** Where `autoFocus` puts the cursor, else at the end. */
+    cursor?: { start: number; end: number };
     busy?: boolean;
     minLines?: number;
     maxLines?: number;
@@ -62,6 +64,7 @@ export function Field(
     error,
     bare,
     parked,
+    cursor,
     busy,
     large,
     icon,
@@ -71,7 +74,7 @@ export function Field(
   const { minLines, maxLines, autoFocus, ref, ...input } = rest;
   const own = useRef<TextInputInstance>(null);
   useImperativeHandle(ref, () => own.current!, []);
-  const laidOut = platform.useFirstFocus(own, !!autoFocus);
+  const laidOut = platform.useFirstFocus(own, !!autoFocus, cursor);
   const inside = useInSheet();
   const editor = platform.useFieldText(
     input.value,

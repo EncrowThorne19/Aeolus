@@ -51,7 +51,7 @@ import {
   useFieldLineHeight,
 } from "../ui";
 import { move } from "../ui/motion";
-import { unfocusing } from "../ui/platform";
+import { parked as hidden, unfocusing } from "../ui/platform";
 import {
   carry,
   resume,
@@ -104,7 +104,7 @@ export const Composer = memo(function Composer(props: {
   // A message that the user took back is there to be changed.
   const known = useRef(back);
   useEffect(() => {
-    if (back !== known.current) field.current?.focus();
+    if (back !== known.current) write();
     known.current = back;
   }, [back]);
   useWritingKeys(field);
@@ -177,9 +177,12 @@ export const Composer = memo(function Composer(props: {
       if (phone && !text && !sending) close();
     }
   }, [keyboard, focused, phone, wasUp]);
-  useDesk(docked ? { open: !parked, draft: !!text } : undefined, () =>
-    field.current?.focus(),
-  );
+  useDesk(docked ? { open: !parked, draft: !!text } : undefined, write);
+  /** A browser opens its keyboard only for a field that is there already. */
+  function write() {
+    if (field.current) field.current.focus();
+    else setEditing(true);
+  }
   function close() {
     Keyboard.dismiss();
     field.current?.blur();
@@ -188,12 +191,12 @@ export const Composer = memo(function Composer(props: {
   }
   // It has taken the place of the bar, so the way back gives that back first.
   useBack(docked && !parked, close);
+  // Only a browser keeps the field while it is out of sight.
+  if (parked && !hidden) return null;
   const extra =
     subject !== "main" || !!question || !!now.modes.length || !!now.note;
   return (
     <View
-      // Its field stays mounted, so that a press on the bar can give it the
-      // focus at once. The keyboard of a phone opens for nothing later.
       pointerEvents={parked ? "none" : "auto"}
       aria-hidden={parked}
       style={[
@@ -225,6 +228,8 @@ export const Composer = memo(function Composer(props: {
               multiline
               id="draft"
               parked={parked}
+              autoFocus={docked && editing}
+              cursor={cursor.current.selection}
               label={tr("Message")}
               placeholder={now.placeholder}
               minLines={1}
