@@ -88,7 +88,10 @@ async function open(browser, listen, width, runs, answer) {
     item: (id) => page.getByTestId(id),
     // The line of the folded turn, and its card once it is open.
     card: page.getByTestId("entries").getByTestId("run-parent"),
-    unfold: () => page.getByTestId("fold-ask").click(),
+    async unfold() {
+      await page.getByTestId("open-ask").focus();
+      await page.keyboard.press("z");
+    },
     show(...runs) {
       state.runs = runs;
       publish();

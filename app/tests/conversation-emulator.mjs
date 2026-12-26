@@ -553,22 +553,19 @@ const cases = {
   async folding() {
     await home();
     await wait(1000);
-    // A source on the console leads to an entry almost 2,000 rows back.
-    const first = "fold-ask-notes5";
+    // A turn on the console leads to a reply almost 2,000 rows back.
+    const first = "open-ask-notes5";
     for (let i = 0; i < 20 && !seen((n) => n.id === first); i++) await fling();
     await wait(800);
-    const { bottom } = await byId(first);
-    const source = seen(
-      (n) => /Field notes/.test(n.label) && n.bottom <= bottom,
-    );
+    const source = await byId(first);
     // The mark stays for four seconds, and reading the screen once can take as
     // long. Open the entry again if the mark was gone by then.
     for (let i = 1; ; i++) {
       press(source);
       await wait(500);
-      const opened = await until("the entry of the source", () => {
+      const opened = await until("the reply of the turn", () => {
         const list = floating();
-        return list.some((n) => n.text.startsWith("Request 5: check")) && list;
+        return list.some((n) => n.text.startsWith("Reply notes5")) && list;
       });
       if (opened.some((n) => n.id === "highlight")) break;
       assert(i < 4, "The opened entry has no mark");
@@ -576,7 +573,7 @@ const cases = {
       await gone("a floating project", (n) => n.id === "float");
     }
     await enter();
-    await byText("Request 5: check");
+    await byText("Reply notes5");
     capture("opened");
     await gone("highlight", (n) => n.id === "highlight");
     const line = reading();
@@ -584,11 +581,22 @@ const cases = {
     await still("a message after an opened entry", line, () =>
       add(later, reply(later, 4)),
     );
-    ok("a source opens its entry far back and stays there");
+    ok("a turn opens its reply far back and stays there");
 
     await home();
     // The console is where it was left.
     await byId(first);
+    // Only a turn that the console answered itself unfolds with a press.
+    for (let i = 0; i < 12; i++)
+      data.exchange(
+        fresh("own"),
+        "Which checks are open?",
+        reply("own" + i, 2),
+      );
+    await toEnd();
+    await tap("more");
+    await tap("action-fold");
+    await gone("the actions", (n) => n.id === "action-fold");
     await toEnd();
     const folds = () => nodes().filter((n) => n.id.startsWith("fold-"));
     const pressed = async (label, row, act = () => press(row)) => {
@@ -612,9 +620,10 @@ const cases = {
     await pressed("folding in the middle", row);
     // So close to the end that the list may follow what comes next.
     const brief = fresh("brief");
-    data.entries(...turn("reads", brief, "Check it", "Done."));
-    const ended = Date.now();
-    data.run({ id: brief, subject: "reads", started: ended - 9000, ended });
+    data.exchange(brief, "Check it", "Done.");
+    await toEnd();
+    // It starts unfolded.
+    await tap("fold-ask-" + brief);
     await toEnd();
     const folded = await byId("fold-ask-" + brief);
     await pressed("unfolding a short turn", folded);
@@ -632,7 +641,7 @@ const cases = {
     // Exercise that gap even when running this case on its own.
     await drag(-100);
     const last = await until("a folded turn on the console", () =>
-      nodes().findLast((n) => n.id.startsWith("fold-")),
+      nodes().findLast((n) => /^(fold|open)-ask-/.test(n.id)),
     );
     const row = await nearEnd(last);
     const of = (id) =>

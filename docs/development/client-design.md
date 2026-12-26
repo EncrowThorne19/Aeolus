@@ -141,16 +141,23 @@ update must never attach a draft to a different job or attempt.
 
 A request and its result occupy one rounded surface. Join the edges only
 for the two consecutive rows of the same turn. Keep each row measurable
-on its own. The chevron and request expand the turn, the project
-link opens the original message and the result opens its reply. The link
-is the only name of the project there, so set its title apart from the
-other small text and keep the full name in its label. Use the same leading
-edge for the chevron in the open turn. The state stands below the chevron
-and the result below the request, in two columns.
+on its own. A turn of a project is one target: both rows open the project
+at the same place, up to the edges of the card and without a gap between
+them. Do not draw a chevron on it, because no press unfolds it. Both rows
+start at the inner edge, the second one with the mark of its state. The name
+of the project is part of the request. It is the only one there, so set it
+apart from the other small text and keep the full name in the label. Make
+each row a link with a name of its own, and only one of them a stop of the
+tab key. An answer of the console itself has nothing to open. It keeps a
+chevron in front of both rows, which unfold the turn. An open turn has the
+chevron at the same edge.
 
 The reply excerpt is reading text. Use the body size (15) or larger and
 keep ordinary replies at a contrast ratio of 10 or more on both folded
 surfaces. The author, clock and status can use the smaller label size.
+
+The whole running card is one target behind its texts. Its buttons, its jobs
+and a reply that can be selected stand above it.
 
 Keep the running card and the console block it replaces the same size.
 Reserve the update and step lines while they are empty. Place a mint disc

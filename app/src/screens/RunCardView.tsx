@@ -67,24 +67,27 @@ export function RunCardView(props: {
   const { head, lines, subagents, jobs, preview } = card;
   return (
     <View testID={"run-" + props.id} style={surface}>
-      <View>
-        {/* Behind its texts, which a screen reader finds one by one. */}
-        <Press
-          id={"open-" + props.id}
-          tip={[head.label, ...lines.map((l) => l.text)]
-            .filter(Boolean)
-            .join("\n")}
-          accessibilityRole="button"
-          accessibilityLabel={head.label}
-          onPress={() => onOpen(card.open)}
-          style={styles.target}
-        />
-        <View pointerEvents="none">
-          <HeadLine head={head} />
-          {lines.map((line) => (
-            <LineView key={line.key} line={line} />
-          ))}
-        </View>
+      {/* Behind its texts, which a screen reader finds one by one. They let a
+          press through, except for a reply, which can be selected. */}
+      <Press
+        id={"open-" + props.id}
+        tip={[
+          head.label,
+          ...lines.map((line) => line.text),
+          ...(subagents?.rows ?? []).map((row) => row.label),
+        ]
+          .filter(Boolean)
+          .join("\n")}
+        accessibilityRole="button"
+        accessibilityLabel={head.label}
+        onPress={() => onOpen(card.open)}
+        style={styles.target}
+      />
+      <View pointerEvents="none">
+        <HeadLine head={head} />
+        {lines.map((line) => (
+          <LineView key={line.key} line={line} />
+        ))}
       </View>
       {subagents && (
         <CardRows part={subagents} onMore={() => onDetails(card.open)} />
@@ -97,7 +100,7 @@ export function RunCardView(props: {
         />
       )}
       {preview && !props.previewAbove && (
-        <View style={styles.preview}>
+        <View pointerEvents="box-none" style={styles.preview}>
           <Text kind="small">{preview.label}</Text>
           <Markdown text={preview.text} />
         </View>
@@ -302,11 +305,13 @@ export function CardRows(props: {
   const styles = useStyles();
   const { part, onOpen, onMore } = props;
   return (
-    <View style={styles.rows}>
+    <View pointerEvents="box-none" style={styles.rows}>
       {!!part.label && (
-        <Text kind="small" lines={1} style={styles.caption}>
-          {part.label}
-        </Text>
+        <View pointerEvents="none">
+          <Text kind="small" lines={1} style={styles.caption}>
+            {part.label}
+          </Text>
+        </View>
       )}
       {part.rows.map((row) =>
         row.open && onOpen ? (
@@ -383,6 +388,7 @@ const SubagentRow = memo(function SubagentRow({ row }: { row: CardRow }) {
     <View
       accessible
       accessibilityLabel={row.label}
+      pointerEvents="none"
       style={[styles.row, styles.main]}
     >
       <View style={styles.mark}>
@@ -411,15 +417,8 @@ const useStyles = themed((c) => ({
     backgroundColor: c.soft,
   },
   paper: { backgroundColor: c.paper },
-  // All of the head answers a press, up to the edges of the card.
-  target: {
-    position: "absolute",
-    top: -12,
-    bottom: -3,
-    left: -16,
-    right: -16,
-    borderRadius: radius.card,
-  },
+  // The whole card answers a press.
+  target: { ...StyleSheet.absoluteFill, borderRadius: radius.card },
   head: { minHeight: 22, flexDirection: "row", alignItems: "center", gap: 7 },
   mark: { width: 14, alignItems: "center" },
   badge: {

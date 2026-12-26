@@ -249,15 +249,15 @@ settings.
   A [card](#follow-a-turn) shows the work of a turn until it is over. Then
   one line gives its state and duration. A failed turn is red and says why.
   Project turns start folded. Each card shows the request above its
-  result or current state and job count. Select the arrow to expand it.
-  The project link shows the title. Its tooltip and accessible name
-  include the folder. Tables, lists and headings in a preview appear as
-  plain text. Press the request or use **Expand turn** or **Fold turn**
-  to change one turn in this tab. The pressed row stays in place. Press
-  the result to read the whole reply in its project. **Actions → Fold all** and
-  **Unfold all** change every turn on the page and keep your place. Select
-  the project name beside the request to open the original message. Reading
-  a folded excerpt leaves its reply unread.
+  result or current state and job count, with the project's title beside the
+  request. The tooltip and the accessible name include the folder. Press the
+  card anywhere to read the whole reply in its project. Tables, lists and
+  headings in a preview appear as plain text. To unfold a turn on the console,
+  press `z` with the turn marked or at the upper edge. **Actions → Fold all**
+  and **Unfold all** change every turn on the page and keep your place. An
+  unfolded turn has an arrow that folds it again, and the project's name
+  beside it opens the original message. A turn that the console answered
+  itself unfolds with a press. Reading a folded excerpt leaves its reply unread.
   If you're reading at the bottom, the last message stays visible when
   the window resizes or text arrives. A new reply that is longer than the
   window shows its beginning. Scroll up to stay where you are. The
@@ -395,10 +395,10 @@ task begins.** Until then only this browser has it, and no other device shows it
 
 ### Look at a project from the console
 
-Press a card, the result of a folded turn, a project name or a project in the
-sidebar, the inbox, the activity or the search. The project opens above the
-console, at the right edge of a wide window. You read and write there as in
-the full view, and the console stays where it is.
+Press a card, a folded turn, a project name or a project in the sidebar, the
+inbox, the activity or the search. The project opens above the console, at the
+right edge of a wide window. You read and write there as in the full view, and
+the console stays where it is.
 
 - Press **Close**, the area beside it, Escape or Back to return to the console.
   In the message field Escape leaves the field first, and the next one closes.
@@ -680,7 +680,7 @@ the turn publishes a reply. A decision such as **Review interrupted run**
 has its button on the card.
 
 Press the card on the console to open the project, and press it there to open
-the details. A subagent or a job opens its own details from both. Details begin
+the details. A job opens its own details from both. Details begin
 with the state and the result or the reason of a failure. The current work, the
 subagents and the jobs follow, then the request. **Show all** unfolds a long
 one. Below it are the model and tool time, counts, limits and the next check.

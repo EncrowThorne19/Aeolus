@@ -197,10 +197,9 @@ names the places and keeps the way:
 The console is where the user works. Looking at a project does not leave it: the
 project floats above the console, which stays where it is. `floats` in
 [one module](../../client/trail.js) decides this for every press that leads to a
-project. Those are the card of a turn, the result of a folded one, the name at a
-request, the activity panel, the list on the left, the inbox, the search, a new
-project, **Open conversation**, **Restore and open** and the **Undo** of an
-archived one.
+project. Those are the card of a turn, a folded turn, the name at a request, the
+activity panel, the list on the left, the inbox, the search, a new project,
+**Open conversation**, **Restore and open** and the **Undo** of an archived one.
 
 - A project floats above the console, the inbox and the settings. Inside a
   project in full a press changes the project. A second one never floats above
@@ -319,14 +318,17 @@ any other.
 The console at work has a block of its own, see
 [below](#running-console-turns).
 
-A folded turn uses one surface with separate request and result rows.
-The second row shows the result or state with the number of jobs when
-known. Pressing the chevron or the request unfolds the turn.
-Pressing the result on the console opens the project at that reply.
-For a direct console answer, either row unfolds the turn. All turns fold and unfold
-together from the actions. The first row that begins on the screen and remains
-keeps its place. If one turn fills the screen, its request moves to the top.
-The end stays the end.
+A folded turn uses one surface with separate request and result rows. The
+second row shows the result or state with the number of jobs when known. A
+folded turn of a project is one target. A press anywhere on it opens the
+project at the reply, or where the reader was while there is none. Before
+anything came of the request it opens the project at that request. It has no
+chevron, because no press unfolds it: that is up to the key and the actions.
+An answer of the console itself has no project to open. Its two rows and their
+chevron unfold the turn in place. Every unfolded turn has a chevron that folds
+it. All turns fold and unfold together from the actions. The first row that
+begins on the screen and remains keeps its place. If one turn fills the
+screen, its request moves to the top. The end stays the end.
 
 A place that shows a message on one or two lines leaves out the marks of its
 Markdown: those of headings, quotes and list items, fences, rules, and the pipes
@@ -435,7 +437,7 @@ The inbox marks all replies as read with one command for each and stops at the
 first failure.
 
 A list of news says what changed. A message or a job that arrives while the
-reader follows the end fades in, and so does what a press unfolds. The first
+reader follows the end fades in, and so does what unfolds. The first
 drawing, a row reached by scrolling and a message that arrives out of sight
 do not move. A settled row of the inbox and finished work in the activity
 panel fade out. In a browser the focus then goes to the next row.
@@ -511,6 +513,8 @@ the terminal. The app on a phone has none of them.
 - When the daemon's entry takes the place of a marked
   [message on its way](#messages-on-their-way), it takes the mark over, and the
   focus if the message had it.
+- When the chevron that has the focus folds a turn of a project, it is gone.
+  The turn becomes the marked stop and takes the focus.
 - Fold and unfold the turn that has the focus, else the one at the upper edge.
   Go to its beginning first if that is above the edge. A second press that comes
   before the first was carried out takes it back.

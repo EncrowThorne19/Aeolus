@@ -531,7 +531,7 @@ const cases = {
       const ui = await client("turns-" + width, { width });
       const { page, item, float } = ui;
       const list = item("entries").first();
-      // Only the second line of a folded turn has something to press.
+      // Only a folded turn has a line that opens its project.
       const folded = (id, yes) =>
         until(
           async () => (await item("open-reply-" + id).count()) === +yes,
@@ -626,6 +626,15 @@ const cases = {
       await folded("notes58", false);
       assert.equal(await ui.focused(), "ask-notes58");
       assert(Math.abs((await top()) - place) <= 1);
+      // Its arrow folds it, too, and is gone then. The turn takes the focus.
+      await item("fold-ask-notes58").focus();
+      await page.keyboard.press("Enter");
+      await folded("notes58", true);
+      await ui.on("ask-notes58");
+      assert(await ui.framed());
+      assert(Math.abs((await top()) - place) <= 1);
+      await ui.press("fold");
+      await folded("notes58", false);
       await ui.press("next");
       await ui.at("reply-notes58");
       await ui.shot("unfolded");
@@ -1801,7 +1810,7 @@ const cases = {
         ["search-projects", "Search", "Ctrl+K"],
         ["group-inbox", "Inbox", single && "n"],
         ["usage-strip", "Usage", single && "u"],
-        ["fold-ask-notes59", "Expand turn", single && "z"],
+        ["fold-ask-order", "Fold turn", single && "z"],
       ]) {
         const tip = await item(id).first().getAttribute("title");
         assert.equal(/ \((.+)\)$/.exec(tip)?.[1] || false, key || false, tip);

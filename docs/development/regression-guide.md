@@ -411,11 +411,11 @@ report the wider viewport while the drawer is still sliding over
 the old layout. Check the panel edge, the button and the space that
 the reader reserves for them.
 
-Fold a project request, open the result and expand it above the console.
-Check the title in the link of the request, the floating heading, the
+Fold a project request, open it from both lines and expand it above the
+console. Check the title in the request, the floating heading, the
 archive, a search result and the deletion confirmation. The location marker
 is a slim green rule. The [conversation scenario](../../app/tests/conversation.mjs)
-measures both targets on the folded card and the common edge of its two
+presses the folded card at its edges and measures the common edge of its two
 lines. The
 [activity scenario](../../app/tests/activity.mjs) checks the header from
 the first frame through the first quota response and verifies that both

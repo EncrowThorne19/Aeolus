@@ -158,16 +158,16 @@ new messages there. Tap it once for the first of them and again for the end.
 **Earlier messages** at the top loads more.
 
 On the console, a project card shows your request above its result or
-current state. Tap the arrow or the request to expand the turn.
-Tap the arrow to fold it again. Tap the result to open the full reply in
-its project.
+current state. Tap the card anywhere to open the full reply in its project.
+A turn that the console answered itself unfolds in place instead.
 **Fold all** and **Unfold all** in **Actions** change every turn and keep your
-place. The name beside the request opens the same message in its project.
+place. Tap the arrow of an unfolded turn to fold it again. The name beside the
+arrow opens your message in its project.
 
 A running turn is a card with one line each for its state, its latest update
 and what it does now or waits for. Its subagents or jobs follow, one line each.
-Tap the card to open the project, and tap it there to open the details. A
-subagent or a job opens its details everywhere. A turn that is over leaves one
+Tap the card to open the project, and tap it there to open the details. A job
+opens its own details everywhere. A turn that is over leaves one
 line with its state. [Follow a turn](web.md#follow-a-turn) explains them.
 
 A reply counts as read once you have scrolled from its beginning to its

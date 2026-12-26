@@ -65,6 +65,7 @@ import { date, excerpt, tr } from "./text.js";
  * @property {string} [reason] Why it was not delivered.
  * @property {{ key: string | null | undefined, label: string }} [turn] Starts a turn that a press folds or unfolds.
  * @property {{ label: string, open: Place, title?: string }} [source] The conversation it came from.
+ * @property {Place} [open] What a press on a folded request opens. See Folded.
  * @property {boolean} [unplaced] The console may still name a source. Keep
  *   its room, so that nothing moves when it does.
  * @property {Action[]} actions
@@ -101,8 +102,8 @@ import { date, excerpt, tr } from "./text.js";
  * @property {string} key That of its last reply, else of its work.
  * @property {string} [run] Its work, if there is no reply.
  * @property {{ key: string | null | undefined, label: string }} turn
- * @property {Place} [open] Its conversation, at the reply. Without one the
- *   line unfolds the turn like its request.
+ * @property {Place} [open] Its conversation, at the reply. A press anywhere on
+ *   the turn leads there. Without one it unfolds the turn.
  * @property {import("./progress.js").Mark} [mark]
  * @property {string} name
  * @property {string} [word] Its state, unless the text says it.
@@ -320,7 +321,8 @@ function fold(state, id, turn, rows) {
   const reply = written.findLast((r) => !r.mine);
   const work = rest.findLast((r) => r.kind === "progress");
   const run = work?.run ?? (reply && ending(state, reply.entry));
-  if (!run && !reply) return first ? [first] : [];
+  if (!run && !reply)
+    return first ? [{ ...first, open: first.source?.open }] : [];
   const { head, jobs, reason } = run ? outcome(state, run) : {};
   const over = !run || finished(run);
   const text =
@@ -338,14 +340,15 @@ function fold(state, id, turn, rows) {
   const place = link
     ? { id: link, entry: source }
     : run && { id: run.subject, entry: undefined };
+  const open = place && place.id !== id ? place : undefined;
   return [
-    ...(first ? [first] : []),
+    ...(first ? [{ ...first, open }] : []),
     {
       kind: "folded",
       key: reply?.key ?? work?.key ?? "",
       run: reply ? undefined : run?.id,
       turn: { key: turn, label: tr("Expand turn") },
-      open: place && place.id !== id ? place : undefined,
+      open,
       mark: head?.mark,
       name,
       word,

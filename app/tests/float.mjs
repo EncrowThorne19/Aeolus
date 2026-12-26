@@ -286,7 +286,12 @@ const cases = {
       await ui.floats(named);
       await back("open-" + run.id);
 
-      // The line of a folded turn names its reply.
+      // Both lines of a folded turn lead to its reply.
+      await item("open-ask-notes58").click();
+      await ui.floats("Field notes");
+      await of("highlight").waitFor();
+      await of("entry-reply-notes58").waitFor();
+      await back("open-ask-notes58");
       const line = "open-reply-notes58";
       await item(line).click();
       await ui.floats("Field notes");
@@ -311,7 +316,8 @@ const cases = {
       await back(line);
 
       // The name of the project on a turn that is unfolded.
-      await item("fold-ask-notes58").click();
+      await item("open-ask-notes58").focus();
+      await page.keyboard.press("z");
       const source = item("entry-ask-notes58").getByRole("link");
       await source.first().click();
       await ui.floats("Field notes");
@@ -360,6 +366,21 @@ const cases = {
       assert.equal(await item("attempt").count(), 0);
       await page.keyboard.press("Escape");
       await ui.landed();
+
+      // Unfolded, the work has a card. All of it opens the project, also the
+      // room below its last line.
+      await item("open-" + run.id).focus();
+      await page.keyboard.press("z");
+      await item("run-" + run.id)
+        .getByRole("button")
+        .waitFor();
+      await ui.scroll(item("entries"), 1e5);
+      const card = await item("run-" + run.id).boundingBox();
+      await page.mouse.click(card.x + 40, card.y + card.height - 3);
+      await ui.floats(named);
+      await page.keyboard.press("Escape");
+      await ui.landed();
+      assert.equal(await ui.focused(), "open-" + run.id);
       await ui.end();
       ok(width + ": every press on the console floats the project");
     }
@@ -650,8 +671,8 @@ const cases = {
       await ui.knows(id);
       const reads = () =>
         posts.flatMap(({ path }) => /inbox\/(.+)\/read/.exec(path)?.[1] ?? []);
-      const fold = item("fold-ask-notes59");
-      await fold.click();
+      await item("open-ask-notes59").focus();
+      await page.keyboard.press("z");
       await item("entry-reply-notes59").waitFor();
       // All of this reply is on the screen of the console, also with the
       // button that an unread one has. The project floats in the moment it
