@@ -180,6 +180,8 @@ export function Navigator() {
         testID="project-list"
         style={styles.list}
         contentContainerStyle={{ paddingBottom: end }}
+        // It would show for a moment whenever a phone comes back to the view.
+        showsVerticalScrollIndicator={!phone}
         sections={sections}
         keyExtractor={(row) => row.key}
         stickySectionHeadersEnabled={false}

@@ -35,6 +35,7 @@ import {
   Field,
   Frost,
   IconButton,
+  useBack,
   usePanels,
   useKeyboard,
   Icon,
@@ -159,6 +160,13 @@ export const Composer = memo(function Composer(props: {
   const docked = phone && !floating;
   const [editing, setEditing] = useState(false);
   const parked = docked && !editing && !sending;
+  // A window that becomes narrow gets the bar, unless the user is writing. A
+  // sheet can be open above it, and the way back closes that first.
+  const [was, setWas] = useState(docked);
+  if (was !== docked) {
+    setWas(docked);
+    if (docked) setEditing(focused);
+  }
   const [wasUp, setWasUp] = useState(false);
   // The Android back action hides the keyboard and can leave an empty
   // field focused. Return to the navigation controls in that case too.
@@ -178,6 +186,8 @@ export const Composer = memo(function Composer(props: {
     focus(false);
     setEditing(false);
   }
+  // It has taken the place of the bar, so the way back gives that back first.
+  useBack(docked && !parked, close);
   const extra =
     subject !== "main" || !!question || !!now.modes.length || !!now.note;
   return (

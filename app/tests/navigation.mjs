@@ -773,6 +773,20 @@ const cases = {
       [],
     );
     assert((await above("entries")) > 8);
+    // A system that shows a scroll bar for a moment would do so on each change.
+    for (const [id, shows] of [
+      ["project-list", false],
+      ["work", false],
+      ["entries", true],
+    ])
+      assert.equal(
+        await page.evaluate((id) => {
+          const list = document.querySelector(`[data-testid="${id}"]`);
+          return getComputedStyle(list).scrollbarWidth !== "none";
+        }, id),
+        shows,
+        id,
+      );
     for (const [index, view, action] of [
       [0, "panel-left", "new-project"],
       [2, "panel-right", "activity-history"],
@@ -1007,6 +1021,84 @@ const cases = {
     ok(
       "narrow bars fit, one tap focuses the field and minimizing never moves drafts",
     );
+  },
+
+  /** The way back closes the open composer of a phone before anything else. */
+  async composing() {
+    const ui = await client("composing", { width: 390 });
+    const { page, item } = ui;
+    const note = "Half a thought";
+    /** The step that keeps the browser in the page. */
+    const covered = (yes) =>
+      page.waitForFunction((yes) => !!history.state?.cover === yes, yes);
+    const open = async () => {
+      await item("composer-actions").waitFor();
+      assert.equal(await item("dock").isVisible(), false);
+      await covered(true);
+    };
+    const closed = async () => {
+      await item("composer-actions").waitFor({ state: "detached" });
+      await item("dock").waitFor();
+      await covered(false);
+      await ui.title("Console");
+      assert.equal(await item("draft").inputValue(), note);
+      assert.equal(
+        await item("write").getAttribute("aria-label"),
+        "Continue draft",
+      );
+    };
+    await item("write").tap();
+    await item("draft").fill(note);
+    await open();
+    await ui.back();
+    await closed();
+    await item("write").tap();
+    await open();
+    await item("composer-actions").tap();
+    await closed();
+
+    // What floats above it closes first.
+    await item("write").tap();
+    await open();
+    await item("more").tap();
+    await item("action-search").tap();
+    await item("search").fill("Release checks");
+    await item("result-subject-other").tap();
+    const float = item("float");
+    await float.waitFor();
+    await ui.gone("search");
+    await covered(true);
+    await ui.back();
+    await ui.gone("float");
+    await open();
+    assert.equal(await item("draft").inputValue(), note);
+
+    // A wider window has no bar, and nothing to close.
+    await page.setViewportSize({ width: 700, height: 844 });
+    await ui.gone("dock");
+    await covered(false);
+    assert.equal(await item("draft").inputValue(), note);
+    // It stays open in a narrow one only while the user writes, so nothing
+    // comes before a sheet.
+    await item("draft").focus();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open();
+    await ui.back();
+    await closed();
+    await page.setViewportSize({ width: 700, height: 844 });
+    await ui.gone("dock");
+    await item("draft").fill(note);
+    await item("more").click();
+    await item("action-new").waitFor();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await covered(true);
+    await ui.back();
+    await ui.gone("action-new");
+    await closed();
+    await ui.back();
+    assert.equal(page.url(), "about:blank");
+    await ui.close();
+    ok("the way back closes the composer of a phone and keeps its draft");
   },
 
   /** The drawer closes before the next conversation keeps the phone busy. */

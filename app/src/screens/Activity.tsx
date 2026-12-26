@@ -76,6 +76,8 @@ export function Activity() {
       <ScrollView
         testID="work"
         contentContainerStyle={[styles.list, phone && { paddingBottom: room }]}
+        // It would show for a moment whenever a phone comes back to the view.
+        showsVerticalScrollIndicator={!phone}
       >
         {/* Only news moves, not the work of another conversation. */}
         <LiveRows
