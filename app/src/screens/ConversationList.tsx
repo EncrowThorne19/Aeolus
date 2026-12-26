@@ -639,9 +639,10 @@ export function ConversationList(props: {
           // Without rows the head fills the screen.
           floor: rows.length ? floor : 0,
           hold: 2 + i,
-          viewport: settled ? height : 0,
         };
       },
+      /** The height for what covers the list, or 0 while it still opens. */
+      viewport: () => (settled ? height : 0),
       /** After React has committed what draw() returned. */
       commit(hold: number) {
         const view = list.current!;
@@ -880,7 +881,7 @@ export function ConversationList(props: {
     };
   }
 
-  const { range, above, below, floor, hold, viewport } = live.draw(rows);
+  const { range, above, below, floor, hold } = live.draw(rows);
   useLayoutEffect(() => {
     live.commit(hold);
   });
@@ -894,7 +895,7 @@ export function ConversationList(props: {
 
   return (
     <Viewport
-      height={!floating && subject === "main" ? viewport : 0}
+      height={!floating && subject === "main" ? live.viewport : undefined}
       opacity={visible}
     >
       <ScrollView
@@ -944,22 +945,23 @@ export function ConversationList(props: {
  * A keyboard in the floating project resizes the whole window. Keep the
  * console's measured `height` until it is visible again. Even without a new
  * message, following a shorter viewport would snap a reader who is near the end
- * to the very last line. The list itself is not drawn for that.
+ * to the very last line. The list itself is not drawn for that, so its last
+ * drawing can be older than the height.
  */
 function Viewport(props: {
-  height: number;
+  height?: () => number;
   opacity: Animated.Value;
   children: ReactNode;
 }) {
-  const { height, opacity } = props;
+  const { opacity } = props;
   const styles = useStyles();
-  const behind = useFloating() && height > 0;
+  const height = (useFloating() && props.height?.()) || undefined;
   return (
     <Animated.View
       style={[
         styles.list,
         { opacity },
-        behind && { minHeight: height, maxHeight: height },
+        { minHeight: height, maxHeight: height },
       ]}
     >
       {props.children}
