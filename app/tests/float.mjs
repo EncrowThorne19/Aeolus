@@ -1008,6 +1008,8 @@ const cases = {
           window.below_ = below.map((node) => [node, props(node)]);
           return [below.length, again?.map(([node]) => node.dataset.testid)];
         });
+      // A row below the mouse has a color of its own until the mouse goes.
+      await line.hover();
       // What the cases before have left can still be marked as read.
       const rests = async () => {
         await ui.rest(700);
