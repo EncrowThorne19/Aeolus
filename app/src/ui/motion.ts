@@ -35,9 +35,9 @@ const easings: Partial<Record<Move, (at: number) => number>> = { leave, close };
 export type Move = keyof typeof durations;
 
 /**
- * The last value that was painted. What closes begins to move first, and only
+ * The value of some frames ago. What closes is seen to move first, and only
  * after that the page below takes part again. A browser then computes the style
- * of everything in it anew, which would hold up the first frame. Whoever uses
+ * of everything in it anew, which would hold up these frames. Whoever uses
  * the keys needs the focus there for the next one, so then nothing waits.
  */
 export function usePainted<T extends object | string | undefined>(value: T) {
@@ -45,14 +45,12 @@ export function usePainted<T extends object | string | undefined>(value: T) {
   const [painted, setPainted] = useState<T>(value);
   if (painted !== value && (still || byKey())) setPainted(value);
   useEffect(() => {
-    let timer: ReturnType<typeof setTimeout>;
-    const frame = requestAnimationFrame(() => {
-      timer = setTimeout(() => setPainted(value));
+    let frames = 4;
+    let frame = requestAnimationFrame(function next() {
+      if (!--frames) return setPainted(value);
+      frame = requestAnimationFrame(next);
     });
-    return () => {
-      cancelAnimationFrame(frame);
-      clearTimeout(timer);
-    };
+    return () => cancelAnimationFrame(frame);
   }, [value]);
   return painted;
 }
