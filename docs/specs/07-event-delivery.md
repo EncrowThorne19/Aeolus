@@ -265,6 +265,7 @@ ID. The table lists additional body fields.
 | `/v1/inbox/:id/answer` | `questionId` and one of `text`, `choices` (zero-based indices), or `decision` for a console prompt |
 | `/v1/subjects/:id/send` | `text`, optionally `mode` with `expectedRun` and `expectedAttempt`. Only `endAndSend` can omit `text`. |
 | `/v1/subjects/:id/rotate` | None |
+| `/v1/subjects/:id/rename` | `title`, or `automatic` set to `true`. See [rename a conversation](#rename-a-conversation). |
 | `/v1/subjects/:id/configure` | One delegation or appearance change. See [conversation settings](#conversation-settings). |
 | `/v1/subjects/:id/archive`, `/v1/subjects/:id/restore` | Optional `stamp`. See [archive and restore](#archive-and-restore). |
 | `/v1/subjects/:id/delete` | `stamp` from the preview. See [delete a conversation](#delete-a-conversation). |
@@ -373,6 +374,44 @@ transaction and publishes `delegation.withdrawn` with each job ID. A
 proposal refused at collection publishes `delegation.withheld` with the run
 ID when the run continues itself, or `delegation.progress_review` when a
 batch review is corrected. See the [execution policy](06-execution-policy.md#conversation-switch).
+
+## Rename a conversation
+
+When `features.subjects` includes `rename`, post one of these bodies to
+`/v1/subjects/:id/rename`. The command needs no console module and works while
+a turn is running. It starts no work and changes nothing for the architect.
+
+- `{"requestId":"...","title":"Parser notes"}` gives the conversation a name.
+  The daemon removes blanks around it and accepts 1 to 80 characters on one
+  line, counted in UTF-16 code units, without control or invisible formatting
+  characters and without anything that looks like a credential. This name
+  stays until somebody changes it. An automatic result that arrives later is
+  dropped.
+- `{"requestId":"...","automatic":true}` gives the name back to
+  [automatic naming](12-session-management.md#naming). The current name stays
+  until a new one arrives, after the next answer if there is none yet. If a
+  request for a name is already running, the command changes nothing. Without
+  the console module or a fast model no new name arrives. The daemon keeps the
+  wish and follows it when they are available again.
+
+`naming` on a subject in local and browser snapshots is `manual` for a name
+that the user gave. Only then offer the way back to an automatic name. Any
+other value belongs to automatic naming, and it is missing for a conversation
+from before that. A change to or from `manual` always publishes an event. The
+other values can change without one. An older daemon sends the field only in
+local snapshots.
+
+The receipt has `subjectId` and `throughSeq`. A new name publishes one
+`subject.renamed` event, also when it is automatic. Giving the name back
+publishes `subject.configured` if it changes anything. Any other field, both
+fields or neither, an invalid name, and an unknown, deleted or
+[archived](#archive-and-restore) conversation or one that is being deleted get
+HTTP 409 with a sentence for the user, and nothing changes.
+
+A new name from the user makes an open confirmation or a console message that
+is being assigned to this conversation stale, because both referred to the
+former name. The user is asked to review it or to send it again. An older
+daemon does not list `rename` and answers HTTP 404.
 
 ## Preferences
 

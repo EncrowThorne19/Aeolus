@@ -3,6 +3,7 @@
 import { excerpt } from "../contracts/work.ts";
 import { id } from "./config.ts";
 import type { Store, Subject } from "./db.ts";
+import { known } from "./deleted.ts";
 
 export function validTitle(title: string) {
   return (
@@ -34,4 +35,55 @@ export function setTitle(
   db.put("subjects", s);
   db.event("subject.renamed", s.id);
   return s;
+}
+
+// What the user wrote or what the architect answered, newest first. Adopted
+// entries do not have a run. Never read tools, delegated jobs or console
+// history here.
+export function visibleTexts(
+  db: Store,
+  subject: string,
+  role: "You" | "Architect",
+  limit = 1,
+) {
+  return db.db
+    .prepare(
+      `SELECT json_extract(e.body,'$.text') AS text
+      FROM entries e LEFT JOIN runs r ON r.id=json_extract(e.body,'$.run')
+      WHERE json_extract(e.body,'$.subject')=? AND json_extract(e.body,'$.role')=?
+      AND json_extract(r.body,'$.parent') IS NULL
+      AND (?='You' OR r.id IS NULL OR json_extract(r.body,'$.status')='completed')
+      ORDER BY json_extract(e.body,'$.at') DESC, e.rowid DESC LIMIT ?`,
+    )
+    .all(subject, role, role, limit)
+    .map((row) => String(row.text));
+}
+
+// Give the name back to automatic naming. The current one stays until the
+// console module has a better one, which needs an answer to work with.
+function automatic(db: Store, s: Subject) {
+  // A name is on its way already. Asking twice would only cost more.
+  if (s.naming === "running") return;
+  const [answer] = visibleTexts(db, s.id, "Architect");
+  const naming = answer === undefined ? "awaiting" : "ready";
+  if (s.naming === naming) return;
+  db.put("subjects", { ...s, naming });
+  db.event("subject.configured", s.id);
+}
+
+// The command of a client. It starts no work and leaves a running turn alone.
+export function renameSubject(
+  db: Store,
+  key: string,
+  { requestId: _, ...change }: Record<string, unknown>,
+) {
+  const { title, automatic: back } = change;
+  if (
+    Object.keys(change).length !== 1 ||
+    (typeof title !== "string" && back !== true)
+  )
+    throw Error('Send either a "title" or "automatic": true.');
+  const s = db.managed(known(db, key));
+  if (typeof title === "string") setTitle(db, s, title.trim(), "manual");
+  else automatic(db, s);
 }

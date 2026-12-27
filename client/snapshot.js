@@ -8,6 +8,8 @@
  * @typedef {object} Subject
  * @property {string} id
  * @property {string} title
+ * @property {string} [naming] "manual" if the user gave the title. Any other
+ *   value belongs to automatic naming and can change without a new revision.
  * @property {string} adapter
  * @property {string} [cwd]
  * @property {string} [key] The project directory that conversations share, such

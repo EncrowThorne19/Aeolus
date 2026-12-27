@@ -17,6 +17,14 @@ export function isDeleted(db: Store, subject: string) {
     .get(subject);
 }
 
+// An ID that a client sent, or the reason why it names no conversation.
+export function known(db: Store, id: string) {
+  if (isDeleted(db, id)) throw Error("This conversation is deleted.");
+  if (!db.db.prepare("SELECT 1 FROM subjects WHERE id=?").get(id))
+    throw Error("Unknown conversation.");
+  return id;
+}
+
 // Rows are never removed. Compare two counts to find a deletion in between.
 export function deletions(db: Store) {
   return Number(

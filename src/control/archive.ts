@@ -12,7 +12,7 @@ import {
 import { checkouts, operating } from "../core/cleanup.ts";
 import type { Config } from "../core/config.ts";
 import type { NativeInput, Store, Subject } from "../core/db.ts";
-import { isDeleted } from "../core/deleted.ts";
+import { isDeleted, known } from "../core/deleted.ts";
 import { decisions } from "../core/inbox.ts";
 import { refusals, type Deletions } from "./deletion.ts";
 import type { Worktrees } from "./worktrees.ts";
@@ -114,10 +114,7 @@ export class Archive {
 
   private target(id: string) {
     if (id === "main") throw Error("The console cannot be archived.");
-    if (isDeleted(this.db, id)) throw Error("This conversation is deleted.");
-    if (!this.db.db.prepare("SELECT 1 FROM subjects WHERE id=?").get(id))
-      throw Error("Unknown conversation.");
-    return this.db.subject(id);
+    return this.db.subject(known(this.db, id));
   }
 
   private obstacle(s: Subject) {

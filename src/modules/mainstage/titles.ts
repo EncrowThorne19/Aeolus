@@ -1,31 +1,23 @@
 import type { Store, Subject } from "../../core/db.ts";
 import type { ModelSettings } from "../../core/models.ts";
-import { setTitle, validTitle } from "../../core/title.ts";
+import { setTitle, validTitle, visibleTexts } from "../../core/title.ts";
 import { excerpt } from "../../contracts/work.ts";
 import type { ModelService } from "../models/index.ts";
 import { estimate } from "./context.ts";
 import { nativeFraming } from "./inference.ts";
 
+// What the conversation is about by now. Its first message can be long out of
+// date, also when the user asks for a new name.
 function sample(db: Store, subject: string) {
-  // Read only top-level user requests and visible reports. Adopted entries
-  // do not have a run. Never sample tools, delegated jobs or console history.
-  function message(role: "You" | "Architect") {
-    const row = db.db
-      .prepare(
-        `SELECT json_extract(e.body,'$.text') AS text
-      FROM entries e LEFT JOIN runs r ON r.id=json_extract(e.body,'$.run')
-      WHERE json_extract(e.body,'$.subject')=? AND json_extract(e.body,'$.role')=?
-      AND json_extract(r.body,'$.parent') IS NULL
-      AND (?='You' OR r.id IS NULL OR json_extract(r.body,'$.status')='completed')
-      ORDER BY ${role === "You" ? "e.rowid" : "json_extract(e.body,'$.at') DESC, e.rowid DESC"} LIMIT 1`,
-      )
-      .get(subject, role, role);
-    return row && excerpt(String(row.text), 480);
-  }
-  const goal = message("You");
-  const result = message("Architect");
-  if (!goal && !result) throw Error("No conversation content for a title");
-  return JSON.stringify({ goal, result });
+  const requests = visibleTexts(db, subject, "You", 3).reverse();
+  const [result] = visibleTexts(db, subject, "Architect");
+  if (!requests.length && !result)
+    throw Error("No conversation content for a title");
+  return JSON.stringify({
+    // A single request gets the room that several share.
+    requests: requests.map((text) => excerpt(text, 480 / requests.length)),
+    result: result && excerpt(result, 480),
+  });
 }
 
 const system =

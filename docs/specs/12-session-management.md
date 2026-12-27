@@ -165,14 +165,23 @@ conversation. Subsequent work follows [task continuity](11-task-continuity.md).
 ## Naming
 
 Use a provisional label immediately. Request a short title from the fast
-role once there is useful content, using a bounded sample of the goal and
-result. Keep title inference independent of routing and dispatch. Exclude
-tool traces, private reasoning and unselected candidates. Do not backfill
-every historical subject on upgrade. Keep the existing title on failure.
+role once there is useful content. Send a bounded sample: the last user
+messages, up to three that share 480 characters, and up to 480 characters of
+the latest reply, all masked and marked as untrusted. For a new subject the
+last message is the first one. Every later request, such as a regeneration or
+the return to an automatic name, reads the latest messages in the same way,
+because the first one can be out of date. Leave the current title out.
 
-Handle explicit rename and regeneration requests through the console.
-A manual name wins over a late automatic result. A rename changes the
-Aeolus display label only. Keep native IDs, history and draft addresses.
+Keep title inference independent of routing and dispatch. Exclude tool
+traces, private reasoning and unselected candidates. Do not backfill every
+historical subject on upgrade. Keep the existing title on failure.
+
+Handle explicit rename and regeneration requests through the console, and a
+rename or the return to an automatic name through the
+[local API](07-event-delivery.md#rename-a-conversation). Both use the same
+rules for a valid name and the same revision and event. A manual name wins
+over a late automatic result. A rename changes the Aeolus display label only.
+Keep native IDs, history and draft addresses.
 
 The direct answer is one plain title. Accept a JSON object with a `title`
 as well and ignore its other fields. A title is all that a conversation has

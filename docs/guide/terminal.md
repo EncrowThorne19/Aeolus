@@ -166,8 +166,9 @@ while it is managed. See [client requirements](../specs/04-module-system.md#loca
 A new subject has a provisional label. After its first useful report
 Aeolus asks the fast model once for a short title. An adopted session
 with a visible answer is eligible as soon as you confirm adoption.
-The request uses a short sample of the goal and result. It has no tools
-or console history. If it fails, the existing label stays in place.
+The request uses short excerpts of your last messages, up to three, and of
+the latest answer. It has no tools or console history. If it fails, the
+existing label stays in place.
 
 Ask in the console to set a name or request another suggestion.
 

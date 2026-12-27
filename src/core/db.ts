@@ -942,7 +942,7 @@ export class Store {
         inbox: ["ignore", "restore"],
         send: ["queue", "interrupt"],
         jobs: ["amend", "redirect", "cancel"],
-        subjects: ["configure", "delete", "archive", "restore"],
+        subjects: ["configure", "delete", "archive", "restore", "rename"],
         environment: ["checks", "requiresConsole"],
         live: ["turns"],
         preferences: ["usage"],
