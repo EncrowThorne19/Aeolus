@@ -4,6 +4,7 @@ mod archive;
 mod delete;
 mod hints;
 mod inbox;
+mod projects;
 mod quota;
 mod settings;
 use crate::{
@@ -463,77 +464,6 @@ fn editor(f: &mut Frame, app: &App, draft: &Draft, area: Rect, active: bool) -> 
     f.buffer_mut()[cell].set_style(Style::new().bg(CURSOR).fg(DARK));
     None
 }
-fn tree(f: &mut Frame, app: &App, rect: Rect, active: bool) {
-    let mut tree = vec![];
-    let mut sel = 0;
-    let groups = app.subject_groups();
-    let mut index = 0;
-    for (n, name) in [tr("Needs you"), tr("Running"), tr("Idle")]
-        .iter()
-        .enumerate()
-    {
-        tree.push(Line::from(
-            format!(" ▾ {name} {}", groups[n].len()).fg([DANGER, WARN, MUTED][n]),
-        ));
-        for &id in &groups[n] {
-            let (needs, unread) = app.counts(Some(id));
-            let mark = if needs > 0 {
-                format!("? {needs}")
-            } else if n == 1 {
-                "●".into()
-            } else {
-                " ".into()
-            };
-            let suffix = if unread > 0 {
-                format!(" · {unread} {loc0}", loc0 = tr("unread"))
-            } else {
-                String::new()
-            };
-            let width = usize::from(rect.width.saturating_sub(2));
-            let available = width
-                .saturating_sub(mark.width() + suffix.width() + 2)
-                .max(1);
-            let title = crate::markdown::wrap_plain_limited(
-                &crate::transcript::sanitize(app.title(id)),
-                available,
-                1,
-            )
-            .pop()
-            .unwrap_or_default();
-            let mut title_line = Line::from(vec![
-                settings::delegation_mark(app, id),
-                format!("{mark} {title}{suffix}").fg(FG),
-            ]);
-            if index == app.selected {
-                sel = tree.len();
-                title_line = title_line.bg(SELECT).bold();
-            }
-            tree.push(title_line);
-            index += 1;
-            if let Some(r) = app.active(id).filter(|_| !app.running(id)) {
-                let color = if r["status"] == "uncertain" {
-                    DANGER
-                } else {
-                    MUTED
-                };
-                tree.push(Line::from(
-                    format!("   {}", crate::transcript::state(r)).fg(color),
-                ));
-            }
-        }
-    }
-    let width = usize::from(rect.width.saturating_sub(2));
-    if let Some(line) = archive::rows(app, width, index, &mut tree) {
-        sel = line;
-    }
-    clear_overlay(f, rect);
-    f.render_widget(
-        Paragraph::new(tree)
-            .block(panel(tr("Subjects"), active))
-            .scroll(((sel as u16 + 3).saturating_sub(rect.height), 0)),
-        rect,
-    )
-}
 fn preview(f: &mut Frame, app: &App, d: &Draft, area: Rect) -> ((Rect, usize), Option<Position>) {
     let w = ((area.width as u32 * 85 / 100) as u16)
         .max(80)
@@ -737,7 +667,7 @@ fn subject_keys(app: &App) -> String {
             tr("n new conversation in the same directory"),
         ),
         (app.supports_archive(), tr("a archive or restore")),
-        (app.supports_archive(), tr("z fold Archived")),
+        (!app.tree().is_empty(), tr("z fold a group")),
         (app.supports_delete(), tr("d delete conversation")),
     ]
     .into_iter()
@@ -792,17 +722,7 @@ fn draw_frame(f: &mut Frame, app: &App) -> Drawn {
         Constraint::Length(1),
     ])
     .areas(area);
-    let (needs, unread) = app.counts(None);
-    header(
-        f,
-        app,
-        top,
-        [
-            needs,
-            unread,
-            app.subject_ids().filter(|id| app.running(id)).count(),
-        ],
-    );
+    header(f, app, top, app.totals());
     let base = app.preview.is_none();
     let compact = middle.width < 100;
     let right = if app.feed {
@@ -827,7 +747,7 @@ fn draw_frame(f: &mut Frame, app: &App) -> Drawn {
         } else {
             Rect::new(middle.x, middle.y, middle.width.min(34), middle.height)
         };
-        tree(f, app, rect, base && app.focus == Focus::Tree)
+        projects::draw(f, app, rect, base && app.focus == Focus::Tree)
     }
     let mut caret = editor(f, app, pinned, input, base);
     if let Some(d) = &app.preview {

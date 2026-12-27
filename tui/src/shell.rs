@@ -7,6 +7,7 @@ mod details;
 mod drafts;
 mod inbox;
 mod jobs;
+mod projects;
 mod settings;
 mod usage;
 mod vim;
@@ -14,6 +15,7 @@ use crate::daemon;
 pub(crate) use archive::{GROUP as ARCHIVED, OVERLAY as ARCHIVE};
 pub(crate) use create::creation_dir;
 pub(crate) use delete::{OVERLAY as DELETION, Step};
+pub(crate) use projects::{Heading, is_heading, last_message};
 use ratatui::crossterm::event::{KeyCode, KeyCode::*, KeyEvent, KeyEventKind, KeyModifiers as M};
 use ratatui_textarea::TextArea;
 use serde_json::{Value, json};
@@ -139,6 +141,8 @@ pub struct App {
     pub(crate) settings: Option<settings::Settings>,
     pub(crate) deletion: delete::Deletion,
     pub(crate) archive: archive::Archive,
+    /// The headings of the folded projects. Lives as long as the process.
+    pub(crate) folds: std::collections::HashSet<String>,
     pub info: String,
     pub(crate) quota: Option<Value>,
     pub(crate) quota_error: Option<String>,
@@ -187,9 +191,10 @@ impl App {
         // editors without saving a stale draft or targeting the next tab.
         let present =
             |id: &str| id == "main" || items(&next["subjects"]).iter().any(|s| s["id"] == id);
-        let selected = (self.focus == Focus::Tree || self.draft_return == Some(Focus::Tree))
-            .then(|| self.tree().get(self.selected).cloned())
-            .flatten();
+        // The rows move even while the list is only beside the reader.
+        let listed = self.focus == Focus::Tree || self.draft_return == Some(Focus::Tree);
+        let rows = self.tree();
+        let selected = rows.get(self.selected).cloned();
         let old_items: Vec<_> = selected
             .as_ref()
             .map(|id| self.tree_notices(id).into_iter().cloned().collect())
@@ -286,15 +291,22 @@ impl App {
         });
         self.data = next;
         let tree = self.tree();
-        self.selected = self.selected.min(tree.len().saturating_sub(1));
+        let place = |id: &String| tree.iter().position(|other| other == id);
         if let Some(id) = selected {
-            let place = tree.iter().position(|other| *other == id);
-            if let Some(index) = place.filter(|_| !selected_moved) {
+            if let Some(index) = place(&id).filter(|_| !selected_moved) {
                 self.selected = index;
-                self.list.tree_changed |= !self.tree_notices(&id).into_iter().eq(old_items.iter());
+                self.list.tree_changed |=
+                    listed && !self.tree_notices(&id).into_iter().eq(old_items.iter());
             } else {
-                self.list.tree_changed = true;
+                // The row that moved up, else the one above. A heading can
+                // leave with its last conversation.
+                let (above, below) = rows.split_at(self.selected);
+                let mut near = below.iter().skip(1).chain(above.iter().rev());
+                self.selected = near.find_map(place).unwrap_or(0);
+                self.list.tree_changed |= listed;
             }
+        } else {
+            self.skip_heading();
         }
         self.finish_disposition();
         self.check_pending_stop();
@@ -424,42 +436,14 @@ impl App {
                     }))
         })
     }
-    pub fn group(&self, id: &str) -> usize {
-        if self.counts(Some(id)).0 > 0 {
-            0
-        } else if self.running(id) {
-            1
-        } else {
-            2
-        }
-    }
-    pub(crate) fn subject_ids(&self) -> impl Iterator<Item = &str> {
-        let main = self
-            .inbox()
+    /// Decisions, other notices and conversations with running work.
+    pub(crate) fn totals(&self) -> [usize; 3] {
+        let (needs, unread) = self.counts(None);
+        let running = items(&self.data["subjects"])
             .iter()
-            .any(|i| i["subject"] == "main" && i["muted"] != true)
-            .then_some("main");
-        main.into_iter().chain(
-            items(&self.data["subjects"])
-                .iter()
-                .rev()
-                .filter_map(|s| s["id"].as_str()),
-        )
-    }
-    pub(crate) fn subject_groups(&self) -> [Vec<&str>; 3] {
-        let mut groups: [Vec<&str>; 3] = Default::default();
-        for id in self.subject_ids() {
-            groups[self.group(id)].push(id);
-        }
-        groups
-    }
-    pub fn tree(&self) -> Vec<String> {
-        self.subject_groups()
-            .into_iter()
-            .flatten()
-            .map(String::from)
-            .chain(self.archive_rows())
-            .collect()
+            .filter(|s| s["id"].as_str().is_some_and(|id| self.running(id)))
+            .count();
+        [needs, unread, running]
     }
     fn focus(&mut self, focus: Focus) {
         self.draft_mut().reader.get_mut().cancel();
@@ -1133,6 +1117,7 @@ impl App {
                         !self.tree_open
                     };
                     if self.tree_open {
+                        self.skip_heading();
                         self.focus(Focus::Tree)
                     } else if self.focus == Focus::Tree {
                         self.focus(Focus::Read)
@@ -1278,7 +1263,7 @@ impl App {
             }
             Char('z') if self.focus == Focus::Tree => {
                 if k.modifiers.is_empty() && k.kind == KeyEventKind::Press {
-                    self.archive_fold();
+                    self.fold_key();
                 }
             }
             // The draft has handled its own keys. From another pane the

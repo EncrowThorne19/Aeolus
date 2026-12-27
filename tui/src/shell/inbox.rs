@@ -168,9 +168,15 @@ impl App {
             self.list.tree_changed = false;
             return;
         }
-        let Some(id) = self.tree().get(self.selected).cloned() else {
+        let Some(id) = self.selected_row() else {
             return;
         };
+        if super::is_heading(&id) {
+            if !ignore {
+                self.fold(&id);
+            }
+            return;
+        }
         if !ignore && self.open_archived(&id) {
             return;
         }

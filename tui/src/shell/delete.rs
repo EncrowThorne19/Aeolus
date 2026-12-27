@@ -134,12 +134,12 @@ impl App {
     /// Unlike other keys, `d` never settles for a row that took the place of
     /// the selected one. The user has to select it.
     pub(super) fn open_deletion(&mut self) {
-        let Some(id) = self.tree().get(self.selected).cloned() else {
+        let Some(id) = self.selected_row() else {
             return;
         };
         if self.list.tree_changed {
             self.info = tr("Subject changed. Select the item again.").into();
-        } else if id != super::ARCHIVED {
+        } else if !super::is_heading(&id) {
             self.delete_conversation(id);
         }
     }

@@ -21,29 +21,17 @@ fn unread(s: &Value) -> Option<u64> {
     s["unread"].as_u64().filter(|n| *n > 0)
 }
 
-/// Add the heading and, while it is unfolded, two lines for each
-/// conversation. `index` counts the rows above. Returns the last line of the
-/// selected row.
-pub(super) fn rows(
-    app: &App,
-    width: usize,
-    mut index: usize,
-    lines: &mut Vec<Line<'static>>,
-) -> Option<usize> {
+/// The heading and, while it is unfolded, two lines for each conversation,
+/// with the ID of each row.
+pub(super) fn rows(app: &App, width: usize) -> Vec<(String, Vec<Line<'static>>)> {
     let count = app.archived().count();
     if count == 0 {
-        return None;
+        return vec![];
     }
-    let mut selected = None;
     let fold = if app.archive.open { "▾" } else { "▸" };
-    let mut heading = Line::from(format!(" {fold} {} {count}", tr("Archived")).fg(MUTED));
-    if index == app.selected {
-        selected = Some(lines.len());
-        heading = heading.bg(SELECT).bold();
-    }
-    lines.push(heading);
+    let heading = Line::from(format!(" {fold} {} {count}", tr("Archived")).fg(MUTED));
+    let mut rows = vec![(ARCHIVED.to_owned(), vec![heading])];
     for s in app.archived().filter(|_| app.archive.open) {
-        index += 1;
         let title = wrap_plain_limited(
             &sanitize(s["title"].as_str().unwrap_or_default()),
             width.saturating_sub(4).max(1),
@@ -61,15 +49,11 @@ pub(super) fn rows(
         let facts = format!("   {} · ", facts.join(" · "));
         let cwd = sanitize(s["cwd"].as_str().unwrap_or_default());
         let place = tail_cells(&cwd, width.saturating_sub(Line::from(&*facts).width() + 1));
-        let mut title = Line::from(format!("   {title}").fg(FG));
-        if index == app.selected {
-            selected = Some(lines.len() + 1);
-            title = title.bg(SELECT).bold();
-        }
-        lines.push(title);
-        lines.push(format!("{facts}{place}").fg(MUTED).into());
+        let title = Line::from(format!("   {title}").fg(FG));
+        let id = s["id"].as_str().unwrap_or_default().to_owned();
+        rows.push((id, vec![title, format!("{facts}{place}").fg(MUTED).into()]));
     }
-    selected
+    rows
 }
 
 /// Why and when, or nothing for one that was hidden before the archive.
@@ -177,9 +161,4 @@ pub(super) fn draw(f: &mut Frame, app: &App, middle: Rect) {
     clear_overlay(f, rect);
     f.render_widget(block, rect);
     f.render_widget(Paragraph::new(lines), inner);
-}
-
-/// Whether the row is in this group, its heading or a conversation.
-pub(super) fn owns(app: &App, id: &str) -> bool {
-    id == ARCHIVED || app.archived_subject(id).is_some()
 }

@@ -163,13 +163,13 @@ fn main() -> std::io::Result<()> {
                 pane_mode = state.in_mode;
             }
             let mut background = false;
-            if !app.selecting()
-                && clock.elapsed() >= Duration::from_secs(1)
-                && (matches!(app.overlay.as_str(), "Architect quota" | "Inbox")
-                    || app.feed
-                    || app.draft().details_open()
-                    || app.clock_visible(app.current()))
-            {
+            let seconds = matches!(app.overlay.as_str(), "Architect quota" | "Inbox")
+                || app.feed
+                || app.draft().details_open()
+                || app.clock_visible(app.current());
+            // The times in Subjects have no seconds.
+            let tick = Duration::from_secs(if seconds { 1 } else { 30 });
+            if !app.selecting() && (seconds || app.tree_open) && clock.elapsed() >= tick {
                 background = true;
                 clock = std::time::Instant::now();
             }

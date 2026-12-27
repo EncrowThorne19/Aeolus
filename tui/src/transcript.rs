@@ -836,6 +836,17 @@ pub fn state(r: &Value) -> &'static str {
         _ => tr("Needs review"),
     }
 }
+/// The step of a running turn in a few words, without a clock. A state that
+/// says more than Running comes first.
+pub(crate) fn doing(r: &Value) -> String {
+    let current = &r["activity"]["current"];
+    let label = state(r);
+    if r["status"] == "running" && label == tr("Running") && current["label"].is_string() {
+        tool_label(current)
+    } else {
+        label.into()
+    }
+}
 // A short span such as 45s, 12m or 8h 5m.
 pub(crate) fn span(ms: u64) -> String {
     let s = ms.div_ceil(1000);

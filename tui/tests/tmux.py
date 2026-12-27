@@ -656,13 +656,13 @@ def test_daemon_routes():
         overlay = screen("Delegation   Off", keys=["Space"])
         until(lambda s: s["subjects"][0].get("delegation") == "off", "delegation off")
         show("b: overlay off", overlay)
-        tree = screen("−  ", keys=["Escape"], absent=("Conversation settings", "Delegation off"))
+        tree = screen("No delegation", keys=["Escape"], absent=("Conversation settings", "Delegation off"))
         show("b: Subjects panel after Esc", tree)
         select("c", "Delegation   Off")
         overlay = screen("Delegation   On", keys=["Space"])
         until(lambda s: "delegation" not in s["subjects"][0], "delegation inherit")
         show("b: overlay back on", overlay)
-        screen("Subjects", keys=["Escape"], absent=("Conversation settings", "−  "))
+        screen("Can delegate", keys=["Escape"], absent=("Conversation settings", "No delegation"))
 
         # c. Stop from the Subjects panel, the Inbox and Ctrl+X on an empty draft.
         # The router fixture has named the conversation by now.
@@ -762,13 +762,13 @@ def test_daemon_routes():
         overlay = screen("Delegation   Off", "Running jobs finish first", keys=["Space"])
         until(lambda s: s["subjects"][0].get("delegation") == "off", "delegation off")
         show("e: overlay off with a running job", overlay)
-        # Only the project tree uses a compact marker. The adjacent
-        # console and preview report the remaining work on the live card.
+        # The list has a short label. The adjacent console and preview
+        # report the remaining work on the live card.
         receipt = "Delegation turned off. 1 job was in progress."
         finishing = "Delegation off · Finishing executor jobs 1"
-        tree = screen("◒● ", finishing, keys=["Escape"], absent=("Conversation settings",))
+        tree = screen("Finishing jobs", finishing, keys=["Escape"], absent=("Conversation settings",))
         subjects = "\n".join(line.split("││", 1)[0] for line in tree.splitlines() if "││" in line)
-        assert "◒● " in subjects and "Delegation off" not in subjects, subjects
+        assert "Finishing jobs" in subjects and "Delegation off" not in subjects, subjects
         show("e: Subjects panel while the job finishes", tree)
         transcript = screen(receipt, finishing, keys=["Enter"])
         show("e: conversation transcript", transcript)
@@ -784,7 +784,7 @@ def test_daemon_routes():
         reviewed = screen("Running 0", receipt, absent=("Reviewing", "Delegating", finishing))
         assert reviewed.count(receipt) == 1, reviewed
         show("e: transcript after the review", reviewed)
-        tree = screen("−  ", keys=["Escape"], absent=("◒● ", "Preview", "Delegation off"))
+        tree = screen("No delegation", keys=["Escape"], absent=("Finishing jobs", "Preview", "Delegation off"))
         show("e: Subjects panel after the review", tree)
 
 def test_deletion():
@@ -853,7 +853,7 @@ def test_deletion():
 
         def choose(title):
             """Open the dialog of one row after another, from the top."""
-            press("k" * 8 + "d")
+            press("k" * 8 + "jd")  # The heading of the project is the first row.
             for _ in range(8):
                 shown = screen("Delete conversation", "Will stay")
                 rows = shown.splitlines()

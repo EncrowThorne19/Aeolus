@@ -246,9 +246,8 @@ on send and keep a stale draft for review.
 
 Show separate decision, unread and running counts in the header and inbox.
 Cycle nonempty inbox groups with Ctrl+J/K. Running rows open subjects and
-cannot acknowledge notifications. Group subjects by `Needs you`,
-`Running` and `Idle`. Count distinct subjects in each group. A muted
-decision still leaves a waiting or uncertain state visible. In the
+cannot acknowledge notifications. A muted decision still leaves a waiting
+or uncertain state visible. In the
 [inbox and subject lists](../guide/terminal.md#work-through-the-inbox),
 bind `i` to a single displayed revision. Open the filtered list for a
 subject with several items. In the inbox, `g` toggles ignored reminders.
@@ -411,6 +410,43 @@ which needs `Space r` first. Closing a tab or the client never stops work.
 - Ending a turn with Ctrl+X uses the same armed state. It is also bound to
   its purpose, sending the draft or releasing one specific held message.
 
+### Conversations by project
+
+The Subjects panel groups conversations by project. Subjects with
+`general: true` belong to **General**, the others to the project in `key`.
+With an older daemon the `cwd` is the key. A subject with neither stands
+above the projects without a heading, and so does the console while one of
+its notices is open.
+
+- The heading is the name of the folder. If two headings would read the same,
+  show the parent folder too.
+- Order projects by the newest `last.at` of their conversations. General
+  comes after all projects and **Archived** after General.
+- Within a project put conversations that wait for the user first, then those
+  with other work, then the rest by `last.at`, newest first. The order of the
+  snapshot decides between equal or missing values.
+- A heading is a row. Enter on it, or `z` on it and on the rows below, folds
+  and unfolds the group. It shows the number of its conversations, and while
+  folded also what waits for the user, is unread or runs. Folding is a view
+  state. It lasts until the client ends and is stored nowhere.
+- Above the projects one line repeats the counts of the header without the
+  zeros. Use its short form where the words do not fit.
+
+A conversation takes two lines. The first has the title and at the right end
+its open decisions, unread messages and a mark while it runs, or else the
+time since `last.at`. The second has the open question, the running step or
+the state of the work, or else `last.text`. At its right end it says whether
+the architect can hand work to Aeolus executors: **Can delegate**,
+**No delegation**, or **Finishing jobs** while delegation is off and earlier
+jobs still run. Without assignments there is no such label. Leave out the
+second line if it has nothing to say. The left text gives way to what stands
+at the right end, measured in terminal cells. If a project has the same title
+twice, add a short ID to both.
+
+Bind the selection to the row and keep it when a snapshot moves the row to
+another place or group. If the row disappears, take the next one that is
+left. Opening the panel selects a conversation, not the heading above it.
+
 ### Conversation settings
 
 When snapshot `features.subjects` contains `configure`, `c` without
@@ -441,10 +477,8 @@ retry. Clear the retry prompt as soon as the snapshot shows the requested
 value. The next press then starts a new change. The overlay
 closes without a request when the subject leaves the snapshot. Closing
 after turning delegation off with work in flight repeats the effect line
-in the status row. Replace the first padding cell of a subject title
-with an amber − while Aeolus executor jobs are off, or ◒ while previously
-delegated work is finishing. Keep the same panel width, title space,
-run state and counts. Native subagents do not alter this indicator.
+in the status row. The [row of the subject](#conversations-by-project)
+names the state in words. Native subagents do not alter it.
 
 ### Delete a conversation
 
@@ -492,9 +526,8 @@ When snapshot `features.subjects` contains `archive` and `restore`, the last
 group of the Subjects panel is **Archived** with the number of rows in
 [`archived`](07-event-delivery.md#archive-and-restore). Hide the group when
 the list is empty, and hide everything below with an older daemon. The group
-is folded when the client starts. Enter on its heading, or `z` on any of its
-rows, folds and unfolds it. Keep that state until the client ends and store
-it nowhere.
+is folded when the client starts. It folds and unfolds like a
+[project](#conversations-by-project).
 
 List the conversation archived last first. A row has the title, the time
 since the last activity, the number of unread results and the directory,

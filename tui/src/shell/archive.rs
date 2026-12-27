@@ -2,7 +2,7 @@
 //! first. `a` archives a conversation or restores an archived one at once,
 //! because either can be taken back. The row changes its group only when a
 //! snapshot says so.
-use super::{App, Focus, delete::HELD, items};
+use super::{App, Focus, delete::HELD, is_heading, items};
 use crate::{daemon::Failure, i18n::tr};
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers as M};
 use serde_json::{Value, json};
@@ -99,34 +99,14 @@ impl App {
         heading.into_iter().chain(rows)
     }
 
-    /// Fold or unfold the group. The selection stays on a row that is there.
-    fn fold_archive(&mut self) {
-        self.archive.open = !self.archive.open;
-        if let Some(index) = self.tree().iter().position(|id| id == GROUP) {
-            self.selected = index;
-        }
-        self.info.clear();
-    }
-
-    /// `z` in Subjects.
-    pub(super) fn archive_fold(&mut self) {
-        let row = self.tree().get(self.selected).cloned();
-        if row.is_some_and(|id| id == GROUP || self.archived_subject(&id).is_some()) {
-            self.fold_archive();
-        }
-    }
-
     /// Enter in Subjects. Whether the row belongs to this group.
     pub(super) fn open_archived(&mut self, id: &str) -> bool {
-        if id == GROUP {
-            self.fold_archive();
-        } else if self.archived_subject(id).is_some() {
+        let archived = self.archived_subject(id).is_some();
+        if archived {
             self.info.clear();
             self.show_archive(id.to_owned(), None);
-        } else {
-            return false;
         }
-        true
+        archived
     }
 
     fn show_archive(&mut self, subject: String, note: Option<String>) {
@@ -141,7 +121,7 @@ impl App {
     /// `a` in Subjects. As with `d`, a row that took the place of the
     /// selected one has to be selected first.
     pub(super) fn archive_key(&mut self) {
-        let Some(id) = self.tree().get(self.selected).cloned() else {
+        let Some(id) = self.selected_row() else {
             return;
         };
         let now = Instant::now();
@@ -156,7 +136,7 @@ impl App {
         } else if !self.online {
             "Offline. Nothing was changed."
         } else {
-            if id != GROUP && !held {
+            if !is_heading(&id) && !held {
                 self.info.clear();
                 let hide = self.archived_subject(&id).is_none();
                 self.change_archive(id, hide, false);

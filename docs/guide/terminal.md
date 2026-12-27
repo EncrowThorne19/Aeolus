@@ -345,7 +345,7 @@ See [recovery](maintenance.md#session-removal) for details.
 | `c` in Subjects (daemon offers it) | [Configure the selected conversation](#configure-a-conversation). |
 | `n` in Subjects (daemon offers it) | [Start another conversation in the same directory](#start-another-conversation-in-the-same-directory). |
 | `a` in Subjects (daemon offers it) | [Archive the selected conversation, or restore an archived one](#archive-and-restore). |
-| `z` in Subjects (daemon offers it) | Fold or unfold the **Archived** group from one of its rows. |
+| Enter or `z` in Subjects | Fold or unfold a [group](#read-the-subjects-panel). Enter works on its heading, `z` also on the rows below. |
 | `d` in Subjects (daemon offers it) | [Delete the selected conversation](#delete-a-conversation) after a confirmation with `Y`. |
 
 Return to NORMAL mode before using shortcuts. Pin or dismiss the preview
@@ -357,13 +357,42 @@ Ctrl+K to return to the same panel and selection. This also works after
 typing. If you close that sidebar or switch tabs, Ctrl+K goes to the
 current reader.
 
+### Read the Subjects panel
+
+Conversations stand below their project, which is the directory they work in.
+The project you wrote to last comes first. **General** holds conversations
+without a project and follows after all projects, then **Archived**.
+
+```text
+│ Needs you 1  Running 1       │
+│ ▾ parser 2                   │
+│   Choose a grammar        ? 1│
+│   Which gramma… No delegation│
+│   Parser investigation     2h│
+│   The check is … Can delegate│
+│ ▸ website 3        1 unread ●│
+│ ▸ Archived 4                 │
+```
+
+The first line of a conversation has its title. At the right end `?` counts
+decisions for you, `unread` counts messages and `●` marks running work.
+Without any of these you see the time since your last message. The second line
+says what the conversation waits for or does, or how its last answer ended.
+**Can delegate**, **No delegation** and **Finishing jobs** tell whether its
+architect can [hand work to executors](#configure-a-conversation).
+
+In a project, conversations that wait for you come first, then those at work.
+A folded project still shows its decisions, unread messages and running work.
+All projects are unfolded when you start the client. If two projects have the
+same folder name, their headings include the parent folder. Two conversations
+with the same title in one project also show a short ID.
+
 ## Work through the inbox
 
 The header counts individual decisions under `Needs you`, ordinary messages
 under `Unread` and actively running subjects under `Running`. In very narrow
-windows `?` and `▶` stand for the decision and running counts. `Space e`
-groups subjects by attention, activity and idle state. Each section counts
-subjects. A subject can have both a decision and several unread messages.
+windows `?` and `▶` stand for the decision and running counts. A subject can
+have both a decision and several unread messages.
 Each reply appears in the project as soon as it arrives and stays there
 while the task continues. A task has at most one unread message. The newest
 reply to one of your messages replaces the earlier one, and the final report
@@ -686,11 +715,11 @@ prompt is visible. It clears when the requested value arrives.
 
 Delegation controls Aeolus executor jobs. Turning it off leaves the
 architect in charge and lets it use [native subagents](delegation.md#turn-delegation-off-for-one-conversation).
-The Subjects panel uses the first cell of the title row. An amber **−**
-means executor jobs are off. **◒** means earlier jobs are finishing.
+In the Subjects panel **No delegation** means that executor jobs are off.
+**Finishing jobs** means that they are off and earlier jobs still run.
 Unstarted jobs are withdrawn. Open conversation settings with `c` to see
-the full state. Without assignments in `delegation.yaml` the
-switch reads **Not configured** and cannot be turned on. The key and its
+the full state. Without assignments in `delegation.yaml` the row has no label,
+and the switch reads **Not configured** and cannot be turned on. The key and its
 hint appear only when the daemon supports conversation settings.
 
 ### Start another conversation in the same directory

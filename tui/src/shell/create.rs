@@ -28,7 +28,7 @@ impl App {
         if !self.offers_create() || self.focus != Focus::Tree {
             return None;
         }
-        let id = self.tree().get(self.selected)?.clone();
+        let id = self.selected_row()?;
         items(&self.data["subjects"])
             .iter()
             .find(|s| s["id"] == id)?["cwd"]

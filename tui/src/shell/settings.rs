@@ -152,7 +152,7 @@ impl App {
             self.list.tree_changed = false;
             return;
         }
-        let Some(id) = self.tree().get(self.selected).cloned() else {
+        let Some(id) = self.selected_row() else {
             return;
         };
         if self.subject(&id).is_none() {

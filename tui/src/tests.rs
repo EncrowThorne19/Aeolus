@@ -14,6 +14,8 @@ use ratatui::{
 use serde_json::{Value, json};
 use std::time::Duration;
 
+mod projects;
+
 fn app(data: Value) -> App {
     let mut app = App {
         data,
@@ -1413,8 +1415,8 @@ fn a_draft_round_trip_preserves_the_sidebar_and_selected_identity() {
             ]
         }));
         a.narrow = width < 100;
-        keys(&mut a, " ej");
-        assert_eq!(a.tree()[a.selected], "a");
+        keys(&mut a, " e");
+        assert_eq!((a.tree()[a.selected].as_str(), a.selected), ("a", 0));
         ctrl(&mut a, 'j');
         assert_eq!(a.focus, Focus::Input);
         assert!(!a.inserting());
@@ -1431,7 +1433,7 @@ fn a_draft_round_trip_preserves_the_sidebar_and_selected_identity() {
         press(&mut a, Esc);
         ctrl(&mut a, 'k');
         assert_eq!(a.focus, Focus::Tree);
-        assert_eq!(a.tree()[a.selected], "a");
+        assert_eq!((a.tree()[a.selected].as_str(), a.selected), ("a", 1));
         assert!(bottom(&a, resized).contains("Subjects"));
         assert!(screen(&a, resized).contains("Alpha"));
         assert_eq!(a.editor().lines(), ["unsent"]);
@@ -2386,7 +2388,7 @@ fn inbox_counts_messages_and_seeks_a_specific_reply_after_reordering() {
         t.contains("Needsyou0")
             && t.contains("Unread3")
             && t.contains("Running1")
-            && t.contains("Project·2unread"),
+            && t.contains("Project2unread●"),
         "{t}"
     );
     keys(&mut a, " nj");
@@ -3466,14 +3468,14 @@ fn reading_keeps_subject_order_and_independent_counts_with_the_tree_closed() {
     );
     for open in [false, true, false] {
         a.tree_open = open;
-        assert_eq!(a.tree(), ["r", "s", "main"]);
+        assert_eq!(a.tree(), ["main", "s", "r"]);
         let frame = screen(&a, 145);
         assert!(
             frame.contains("Needsyou2") && frame.contains("Unread3") && frame.contains("Running1")
         );
         assert_eq!(frame.contains("Subjects"), open);
         if open {
-            assert!(frame.find("Worker").unwrap() < frame.find("Library").unwrap());
+            assert!(frame.find("Library").unwrap() < frame.find("Worker").unwrap());
         }
     }
 }
@@ -3486,8 +3488,8 @@ fn attention_groups_decisions_first_and_keeps_muted_waits_out_of_running() {
     for text in ["Needsyou1", "Unread3", "Running1", "Library", "2unread"] {
         assert!(tree.contains(text), "{tree}");
     }
-    assert_eq!(a.group("main"), 2);
-    assert_eq!(a.group("s"), 0);
+    // The one that waits for the user stands before the running one.
+    assert_eq!(a.tree(), ["main", "s", "r"]);
     keys(&mut a, " n");
     let list = screen(&a, 128);
     assert!(list.find("Question").unwrap() < list.find("Firstresult").unwrap());
@@ -3498,7 +3500,7 @@ fn attention_groups_decisions_first_and_keeps_muted_waits_out_of_running() {
     assert!(ignored.contains("Ignored") && ignored.contains("Confirmthis"));
     press(&mut a, Esc);
     a.data["inbox"][3]["muted"] = json!(true);
-    assert_eq!(a.group("s"), 2);
+    assert_eq!(a.tree(), ["main", "s", "r"]);
     let waiting = screen(&a, 145);
     assert!(
         waiting.contains("Needsyou0")
@@ -3638,6 +3640,7 @@ fn tree_ignore_opens_a_filtered_list_and_never_changes_the_draft() {
     keys(&mut a, " e");
     ctrl(&mut a, 'h');
     assert_eq!(a.focus, Focus::Tree);
+    select_subject(&mut a, "s");
     press(&mut a, Char('i'));
     assert_eq!(a.overlay, "Inbox");
     let t = screen(&a, 120);
@@ -3770,11 +3773,12 @@ fn ignoring_in_a_tree_targets_one_notice_or_leaves_focus_and_work_untouched() {
     a.data["inbox"] = json!([{"id":"only","kind":"unread","subject":"s"}]);
     keys(&mut a, " e");
     ctrl(&mut a, 'h');
+    press(&mut a, Down);
     assert_eq!(a.tree()[a.selected], "r");
     press(&mut a, Char('i'));
     assert_eq!(a.focus, Focus::Tree);
     assert!(a.take_disposition().is_none());
-    press(&mut a, Down);
+    press(&mut a, Up);
     let mut next = a.data.clone();
     next["inbox"]
         .as_array_mut()
@@ -6779,6 +6783,13 @@ fn stoppable() -> Value {
     })
 }
 
+/// The rows of the list without the headings of the projects.
+fn listed(a: &App) -> Vec<String> {
+    let mut rows = a.tree();
+    rows.retain(|row| !row.starts_with("project:"));
+    rows
+}
+
 fn select_subject(a: &mut App, id: &str) {
     a.selected = a.tree().iter().position(|s| s == id).unwrap();
 }
@@ -7975,7 +7986,11 @@ fn deletion_removes_the_row_with_its_views_and_guards_the_neighbour() {
         assert_eq!(a.info, "Subject changed. Select the item again.");
         assert!(a.overlay.is_empty() && a.take_deletion().is_none());
     }
+    // A heading has nothing to delete.
     press(&mut a, Char('k'));
+    press(&mut a, Char('d'));
+    assert!(a.overlay.is_empty() && a.take_deletion().is_none());
+    press(&mut a, Char('j'));
     press(&mut a, Char('d'));
     assert_eq!(a.overlay, "Delete conversation");
 }
@@ -8232,8 +8247,10 @@ fn settings_are_hidden_without_the_daemon_offer() {
     a.overlay = "Help".into();
     assert!(!rows(&a, 160).contains("c conversation settings"));
     a.overlay.clear();
-    // The tag follows the subject's stored state even without the action.
-    assert_eq!(subject_row(&a, 160, "Quiet", 0), "−  Quiet");
+    // The label follows a stored switch even without the action. Nothing
+    // says whether the others may delegate.
+    assert_eq!(subject_row(&a, 160, "Quiet", 1).trim(), "No delegation");
+    assert!(!rows(&a, 160).contains("Can delegate"));
     // An unrelated overlay never opens settings, and the console is no subject.
     a.data["features"] = json!({"subjects":["configure"]});
     a.data["inbox"] = json!([{"id":"q","subject":"main","kind":"question"}]);
@@ -8315,7 +8332,7 @@ fn unfold(a: &mut App) {
 fn archived_conversations_are_a_folded_group_below_the_others() {
     let mut a = app(archivable());
     tree_focus(&mut a);
-    assert_eq!(a.tree(), ["parser", "next", "last", "archived"]);
+    assert_eq!(listed(&a), ["last", "next", "parser", "archived"]);
     let folded = rows(&a, 80);
     assert!(folded.contains(" ▸ Archived 3"), "{folded}");
     assert!(!folded.contains("Mine") && !folded.contains("/work/mine"));
@@ -8330,10 +8347,10 @@ fn archived_conversations_are_a_folded_group_below_the_others() {
     }
     for key in [Enter, Char('z')] {
         press(&mut a, key);
-        assert_eq!(a.tree()[3..], ["archived", "mine", "old", "hidden"]);
-        assert_eq!(a.selected, 3, "the heading stays selected");
+        assert_eq!(listed(&a)[3..], ["archived", "mine", "old", "hidden"]);
+        assert_eq!(a.tree()[a.selected], "archived", "the heading is selected");
         press(&mut a, key);
-        assert_eq!(a.tree().len(), 4);
+        assert_eq!(listed(&a).len(), 4);
     }
     press(&mut a, Char('z'));
     let shown = columns(&a, 80, 34);
@@ -8365,16 +8382,18 @@ fn archived_conversations_are_a_folded_group_below_the_others() {
     assert_ne!(a.focus, Focus::Tree);
     tree_focus(&mut a);
     assert!(rows(&a, 80).contains("▾ Archived 3"));
-    // Above the group z has nothing to fold and types nothing.
+    // Above the group z folds the project of the row.
     select_subject(&mut a, "next");
     press(&mut a, Char('z'));
     assert!(a.archive.open && a.focus == Focus::Tree);
+    assert!(!a.tree().contains(&"next".into()));
+    press(&mut a, Char('z'));
     // An empty archive has no group.
     let mut next = a.data.clone();
     next["throughSeq"] = json!(11);
     next["archived"] = json!([]);
     a.update_snapshot(next);
-    assert_eq!(a.tree(), ["parser", "next", "last"]);
+    assert_eq!(listed(&a), ["last", "next", "parser"]);
     assert!(!rows(&a, 80).contains("Archived"));
 }
 
@@ -8385,7 +8404,7 @@ fn an_older_daemon_shows_no_archive() {
     data["features"]["subjects"] = json!(["configure", "delete", "restore"]);
     let mut a = app(data);
     tree_focus(&mut a);
-    assert_eq!(a.tree(), ["parser", "next", "last"]);
+    assert_eq!(listed(&a), ["last", "next", "parser"]);
     select_subject(&mut a, "parser");
     let shown = rows(&a, 160);
     assert!(
@@ -8404,7 +8423,7 @@ fn an_older_daemon_shows_no_archive() {
     let mut a = app(archivable());
     a.overlay = "Help".into();
     let help = rows(&a, 120);
-    for text in ["a archive or restore", "z fold Archived"] {
+    for text in ["a archive or restore", "z fold a group"] {
         assert!(help.contains(text), "{help}");
     }
 }
@@ -8433,7 +8452,7 @@ fn a_archives_at_once_and_a_restore_brings_the_draft_back() {
     assert!(uuid::Uuid::parse_str(body["requestId"].as_str().unwrap()).is_ok());
     assert_eq!(body.as_object().unwrap().len(), 1);
     // The row moves with the snapshot and not with the receipt.
-    assert_eq!(a.tree()[0], "parser");
+    assert_eq!(listed(&a), ["last", "next", "parser", "archived"]);
     let next = moved(&a, "parser", 12);
     a.update_snapshot(next);
     assert_eq!(
@@ -8445,7 +8464,7 @@ fn a_archives_at_once_and_a_restore_brings_the_draft_back() {
         row.contains("Archived. To undo, press a in the Archived group"),
         "{row}"
     );
-    assert_eq!(a.tree(), ["next", "last", "archived"]);
+    assert_eq!(listed(&a), ["last", "next", "archived"]);
     assert!(a.overlay.is_empty());
     assert_eq!(a.focus, Focus::Tree, "the user stays in the list");
     assert_ne!(a.current(), "parser");
@@ -8770,7 +8789,7 @@ fn an_archived_conversation_is_deleted_in_the_same_dialog() {
         .retain(|s| s["id"] != "old");
     a.update_snapshot(next);
     assert_eq!(a.info, "Deleted · Old parser");
-    assert_eq!(a.tree()[3..], ["archived", "mine", "hidden"]);
+    assert_eq!(listed(&a)[3..], ["archived", "mine", "hidden"]);
     // Restored elsewhere while its deletion is on the screen: still the same one.
     move_to(&mut a, "mine");
     press(&mut a, Char('d'));
@@ -8939,23 +8958,29 @@ fn settings_explain_jobs_in_flight_and_tag_the_subject() {
         press(&mut a, Esc);
         assert!(a.info.is_empty(), "nothing changed, nothing to explain");
     }
-    // A single cell replaces padding. Off consumes neither another
-    // line nor title space, even when unfinished jobs are visible.
-    for width in [160, 60] {
-        assert_eq!(subject_row(&a, width, "Plain", 0), "   Plain");
-        assert_eq!(subject_row(&a, width, "Quiet", 0), "−  Quiet");
-        for title in ["Busy", "Child jobs"] {
-            assert_eq!(subject_row(&a, width, title, 0), format!("◒● {title}"));
+    // The label stands at the end of the second line, in every state.
+    for (width, inner) in [(160, 30), (60, 32)] {
+        for (title, text, label) in [
+            ("Plain", "", "Can delegate"),
+            ("Quiet", "", "No delegation"),
+            ("Busy", " Delegating", "Finishing jobs"),
+            ("Child jobs", " Running", "Finishing jobs"),
+        ] {
+            let row = subject_row(&a, width, title, 1);
+            assert!(row.starts_with(text) && row.ends_with(label), "{row}");
+            assert_eq!(row.chars().count(), inner, "{row}");
         }
-        assert!(!rows(&a, width).contains("Delegation off"));
-        let before = columns(&a, width, 34);
-        let mut on = app(configurable());
-        tree_focus(&mut on);
-        for id in ["busy", "child", "quiet"] {
-            set_delegation(&mut on, id, None);
-        }
-        let after = columns(&on, width, 34);
-        assert_eq!(before.join("\n").replace(['−', '◒'], " "), after.join("\n"));
+    }
+    set_delegation(&mut a, "quiet", None);
+    assert_eq!(subject_row(&a, 160, "Quiet", 1).trim(), "Can delegate");
+    set_delegation(&mut a, "quiet", Some("off"));
+    // Without assignments there is nothing to say about any of them.
+    let mut none = app(configurable());
+    none.data["delegationAvailable"] = json!(false);
+    tree_focus(&mut none);
+    let shown = rows(&none, 160);
+    for label in ["Can delegate", "No delegation", "Finishing jobs"] {
+        assert!(!shown.contains(label), "{shown}");
     }
     // A real run state still has the full row.
     let mut next = a.data.clone();
@@ -8965,16 +8990,16 @@ fn settings_explain_jobs_in_flight_and_tag_the_subject() {
         .push(json!({"id":"w","subject":"quiet","status":"waiting_quota","attempt":"w1"}));
     a.update_snapshot(next);
     let row = subject_row(&a, 160, "Quiet", 1);
-    assert_eq!(row, "   Waiting for quota");
+    assert_eq!(row, "   Waiting for … No delegation");
 
     // Translated labels are measured in cells.
     crate::i18n::select(Some("zh-CN"));
-    let zh = subject_row(&a, 160, "Busy", 0).replace(' ', "");
+    let zh = subject_row(&a, 160, "Busy", 1).replace(' ', "");
     select_subject(&mut a, "busy");
     press(&mut a, Char('c'));
     let overlay = rows(&a, 160).replace(' ', "");
     crate::i18n::select(None);
-    assert!(zh.contains("◒●Busy"), "{zh}");
+    assert_eq!(zh, "委派中委派收尾中");
     assert!(overlay.contains("委派关闭"), "{overlay}");
     assert!(overlay.contains("Space切换·Esc关闭"), "{overlay}");
 }
