@@ -373,7 +373,15 @@ it in a browser. A list that knows neither the child nor its height, like
 
 A row fades in if it arrives while the list follows the end, or if its turn
 unfolds. The list decides that once, when the row mounts. A row that was only
-out of reach is simply there.
+out of reach, or that is older than the first one, is simply there.
+
+`extend()` asks for older rows. Only `check()` calls it, after every drawing and
+movement and once the scroll view holds the right row, and `arrive()` before the
+list is first seen. `earlier()` in the conversation adds one page for each
+drawing, whoever asks. Whatever a row draws because of the one above it has to
+be there on the first row of a page, too: `dividedAt()` for the line and
+`previousAt` for the date. Test that with the first row on the screen. Further
+down the list hides the mistake, because it holds another row.
 
 `keep(key, change)` holds a pressed row while its turn folds. The scroll view
 reports the size of its content on its own, sometimes long after the change.

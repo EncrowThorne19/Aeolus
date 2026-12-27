@@ -427,6 +427,7 @@ If you had read to the end and messages have arrived since, the first of them
 is at the top, below the line **New since your last visit**. If you had stopped
 further up, you stay there. The number on the round button counts the new
 messages below. Press it once for the first of them and again for the end.
+Older messages appear by themselves as you scroll up.
 
 A link, the inbox and the search still open the message you selected. The
 browser keeps these places itself and sends none of them to the daemon.
@@ -461,7 +462,8 @@ dialog or a question is open, only its own keys and buttons work.
 - `j` and `k` bring the beginning of a message to the upper edge and put
   a green frame around it. A folded turn and a running task card each
   count as one step.
-  `k` also loads earlier messages. A message that you only pass stays unread.
+  `k` goes back as far as the first message. A message that you only pass stays
+  unread.
   A press with the mouse removes the frame.
 - Without a frame on the screen, `j`, `k` and `z` start at the upper edge.
 - Enter on a marked message of the console opens its project there. Enter on a

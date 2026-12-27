@@ -306,6 +306,26 @@ that way goes to the upper edge instead, once, and the list stays there. The
 growing text of a running turn is followed until it is finished. A reader who
 has left the end is never moved.
 
+A conversation begins with its last page. Older messages appear above it by
+themselves, because the client has all of them already:
+
+- Add a page as soon as less than a screen is left above the reader. Do the same
+  while the rows do not fill the screen and that reserve, because such a list
+  never scrolls. A conversation is full before anybody sees it. Stop then, or at
+  the first message.
+- Add at most one page for each drawing. Add none before the list has reached the
+  place where it opens, while it goes to a message or folds turns, and none to a
+  conversation whose place another one takes. Look again once the list stands
+  still.
+- The text on the screen stays where it is, also below a finger or in a fling.
+  The first row of a page therefore has the line and the date above it that it
+  will have with more messages there. Older messages do not fade in.
+- No control asks for a page. A screen reader or the tab key that goes on above
+  the screen scrolls the list, and that is enough. Only the key for the
+  [previous message](#keys-of-a-browser) asks by itself, because it can be
+  pressed again before the list stands still.
+- Keep the pages until the conversation is left.
+
 A sheet on a phone stands on the lower edge. When its content needs another
 height, its upper edge moves there while the buttons below stay in place. A
 dialog keeps its upper edge instead. A confirmation uses the same lower

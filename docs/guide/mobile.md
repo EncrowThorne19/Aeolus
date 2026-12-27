@@ -154,7 +154,7 @@ At the end the conversation follows new text. A new reply that is longer than
 the screen shows its beginning. Scroll up to read earlier text. It stays in
 place while the work continues below. The number on the round button counts the
 new messages there. Tap it once for the first of them and again for the end.
-**Earlier messages** at the top loads more.
+Older messages appear by themselves on the way up, to the first one.
 
 On the console, a project card shows your request above its result or
 current state. Tap the card anywhere to open the full reply in its project.

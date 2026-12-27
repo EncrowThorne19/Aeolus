@@ -428,9 +428,14 @@ const cases = {
   /** Back through every page, where most rows are not mounted. */
   async pages() {
     const ui = await client("pages");
-    const { page, item } = ui;
+    const { page } = ui;
     await ui.full("other", "Release checks");
     await ui.wheel(1e5);
+    // Faster than the list, which pages back only once it stands still. The
+    // last page has 36 messages.
+    for (let i = 0; i < 50; i++) await page.keyboard.press("k");
+    await ui.at("ask-other65");
+    await ui.wheel(1e6);
     const wanted = Array.from({ length: 90 }, (_, i) => [
       "ask-other" + i,
       "reply-other" + i,
@@ -449,7 +454,6 @@ const cases = {
     }
     assert.deepEqual(await page.evaluate(() => window.seen), wanted);
     await ui.at("ask-other0");
-    assert.equal(await item("earlier").count(), 0);
     // All of it cannot be mounted at once.
     assert((await ui.rows()).length < 100);
     const before = await ui.place();

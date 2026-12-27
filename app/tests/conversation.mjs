@@ -253,6 +253,28 @@ async function client(name, options = {}) {
       const tops = samples.flatMap(([box]) => (box ? Math.round(box.top) : []));
       return tops.filter((top, i) => top !== tops[i - 1]);
     },
+    /**
+     * The first row of the list, before `change` and after each drawing that
+     * adds or takes one above it. Up to 144 rows are all mounted.
+     */
+    async firsts(change, time = 500) {
+      await list.evaluate((list) => {
+        const first = () =>
+          list.querySelector('[data-testid^="entry-"]')?.dataset.testid;
+        const seen = (window.firsts = [first()]);
+        window.watching = new MutationObserver(() => {
+          const id = first();
+          if (id !== seen.at(-1)) seen.push(id);
+        });
+        window.watching.observe(list, { childList: true, subtree: true });
+      });
+      await change();
+      await ui.rest(time);
+      return page.evaluate(() => {
+        window.watching.disconnect();
+        return window.firsts;
+      });
+    },
     /** The end of the list stays visible in every painted frame. */
     async pinned(label, change, time = 700) {
       const samples = await frames([edges, child(":last-child")], change, time);
@@ -478,6 +500,12 @@ async function scripted(name, options) {
   };
   return it;
 }
+/** Fold or unfold every turn. */
+async function foldAll({ item }, action) {
+  await item("more").click();
+  await item("action-" + action).click();
+  await item("action-" + action).waitFor({ state: "detached" });
+}
 /** How far the ring in a block is turned. */
 const angle = (block) =>
   block.evaluate((block) => {
@@ -620,18 +648,303 @@ const cases = {
     assert.equal(Math.max(...blank), 0, "blank while scrolling");
     assert((await place()).left > 5000);
     ok("scrolling shows no blank space");
-
-    for (let page = 0; page < 2; page++) {
-      while ((await place()).top > 0) await fling(20, -400);
-      await item("earlier").waitFor();
-      const top = await ui.list.evaluate(
-        (list) => list.querySelector('[data-testid^="entry-"]').dataset.testid,
-      );
-      await still(top, "earlier messages", () => item("earlier").click());
-      assert((await place()).top > 1000);
-    }
-    ok("earlier messages appear above the text");
     await ui.close();
+  },
+
+  /** Older messages come by themselves, and the reader does not notice. */
+  async paging() {
+    const id = "pages";
+    // Four pages. So many rows are all mounted, and the first one tells how
+    // many pages there are.
+    long(data, id, 72);
+    data.subject(id, "Paged notes");
+    const first = (pages) => "entry-ask-pages" + (72 - 18 * pages);
+    for (const width of [700, 1440]) {
+      const ui = await client("paging-" + width, { width });
+      const { page, item, list, place, wheel, rest, firsts } = ui;
+      await ui.open(id);
+      const { height, top } = await place();
+      assert(top > 2 * height);
+      // More than a screen is left above.
+      assert.deepEqual(await firsts(() => wheel(1.4 * height - top)), [
+        first(1),
+      ]);
+      // The text goes as far as the wheel, and never further or back.
+      const text = await ui.middle();
+      const by = Math.round(0.8 * height);
+      let way;
+      const seen = await firsts(async () => {
+        way = await ui.path(text, () => wheel(-by));
+      });
+      assert.deepEqual(seen, [first(1), first(2)]);
+      assert(
+        way.every((y, i) => !i || y >= way[i - 1] - 1),
+        "the text went back: " + way,
+      );
+      const far = way.at(-1) - way[0];
+      assert(Math.abs(far - by) <= 1, `the wheel moved it by ${far}: ${way}`);
+      ok(width + ": older messages come with the wheel, above the text");
+
+      // One page after the other, and nobody stops at the first row.
+      const box = await list.boundingBox();
+      await page.mouse.move(box.x + width / 4, box.y + height / 2);
+      const pages = await firsts(async () => {
+        const blank = await ui.blank(async () => {
+          while ((await place()).top > 0) await page.mouse.wheel(0, -120);
+        }, 100);
+        // Above the very first row there is some room.
+        assert(Math.max(...blank) < 45, "blank while paging back: " + blank);
+      });
+      assert.deepEqual(pages, [first(2), first(3), first(4)]);
+      assert.equal(
+        await list.getByRole("button", { name: "Earlier" }).count(),
+        0,
+      );
+      ok(width + ": each page comes once, up to the first message");
+
+      /** Begin at the end again, with the last page. */
+      const again = async () => {
+        await item("latest").click();
+        await until(async () => (await place()).left <= 1, "the end");
+        await rest();
+        await ui.open("main");
+        await ui.open(id);
+      };
+      // The tab key and a screen reader go through the rows and bring each one
+      // on the screen. That is a way up, too.
+      await again();
+      const topmost = list.getByRole("button").first();
+      const button = await topmost.elementHandle();
+      const reached = await firsts(() => topmost.focus());
+      assert.deepEqual(reached, [first(1), first(2)]);
+      const focus = await button.evaluate((node) => {
+        const box = node.getBoundingClientRect();
+        const list = node.closest('[data-testid="entries"]');
+        const { top, bottom } = list.getBoundingClientRect();
+        return [
+          node === document.activeElement,
+          box.top >= top && box.bottom <= bottom,
+        ];
+      });
+      assert.deepEqual(focus, [true, true]);
+      ok(width + ": a page comes for a reader without a pointer");
+
+      // Several events can arrive before the page that the first one asked for.
+      // Stay in a long reply, because the list draws first if it has to hold
+      // another row. The window ends where that asks for a page.
+      await again();
+      const [long_, from] = await list.evaluate((list) => {
+        const edge = list.firstElementChild.getBoundingClientRect().top;
+        for (const row of list.querySelectorAll('[data-testid^="entry-"]')) {
+          const { top, height } = row.getBoundingClientRect();
+          if (top - edge > 500 && height > 700)
+            return [row.dataset.testid, Math.round(top - edge)];
+        }
+      });
+      const size = page.viewportSize();
+      const other = from + 80 - (await place()).height;
+      await page.setViewportSize({ width, height: size.height + other });
+      await rest(300);
+      await wheel(from + 120 - (await place()).top);
+      await rest(300);
+      let held;
+      const once = await firsts(async () => {
+        held = await list.evaluate((list, id) => {
+          list.scrollTop -= 80;
+          // Each is further apart than the pause that the list may leave out.
+          for (let i = 0; i < 5; i++) {
+            list.dispatchEvent(new Event("scroll"));
+            const next = performance.now() + 20;
+            while (performance.now() < next);
+          }
+          const row = list.querySelector(`[data-testid="${id}"]`);
+          return (
+            row.getBoundingClientRect().top - list.getBoundingClientRect().top
+          );
+        }, long_);
+      });
+      assert.deepEqual(once, [first(1), first(2)]);
+      const now = await ui.top(long_);
+      assert(Math.abs(now - held) <= 1, `${long_}: ${held}, ${now}`);
+      ok(width + ": several scroll events ask for one page");
+      await ui.close();
+    }
+
+    // The console, with turns of its own. The first of them are from the day
+    // before, and the reply of turn 39 came after midnight.
+    const midnight = new Date().setHours(0, 0, 0, 0);
+    const count = 72;
+    const console_ = async (name, options) => {
+      const ui = await client(name, options);
+      await ui.rewrite((state) => {
+        state.timeline.length = 0;
+        for (let i = 0; i < count; i++) {
+          const at = midnight + (i < 40 ? i - 40 : i / 1000);
+          asked(state, "page" + i, 1, at, i === 39 ? midnight : at);
+        }
+      });
+      data.subject("signal", fresh("Signal"));
+      await ui.knows("reply-page71");
+      await ui.item("entry-ask-page71").waitFor();
+      await ui.rest();
+      return ui;
+    };
+    const ask = (i) => "entry-ask-page" + i;
+    /** Which turn is the first one, and how much is above the screen. */
+    const above = async (ui) => {
+      const [row] = await ui.firsts(() => {}, 0);
+      return [Number(row.slice(ask("").length)), await ui.place()];
+    };
+    /** The rows fill the screen and one more above it, with no page too many. */
+    const filled = async (ui, label) => {
+      const [turn, { top, height, left }] = await above(ui);
+      assert(left <= 1, label + " is at the end");
+      assert(top >= height, `${label}: ${top} above ${height}`);
+      if (turn + 18 === count) return turn;
+      const boxes = [turn, turn + 18].map((i) => ui.item(ask(i)).boundingBox());
+      const [from, to] = await Promise.all(boxes);
+      const last = to.y - from.y;
+      assert(top - last < height, `${label}: ${top - last} was enough`);
+      return turn;
+    };
+    {
+      const ui = await console_("paging-first", { width: 1440 });
+      const { firsts, path } = ui;
+      await foldAll(ui, "fold");
+      await ui.rest();
+      // Each is the first row of its page, and the screen begins with it. Turn
+      // 50 has a line above it and turn 40 the day.
+      for (const turn of [50, 40]) {
+        let way;
+        const seen = await firsts(async () => {
+          // The mark beside the text. The row itself can begin above a line.
+          const mark = "fold-ask-page" + turn;
+          way = await path(mark, () => ui.open("main", "ask-page" + turn));
+        });
+        assert.deepEqual(seen.slice(-2), [ask(turn), ask(turn - 18)]);
+        assert(way.length, "the row was seen");
+        assert(
+          Math.max(...way) - Math.min(...way) <= 1,
+          `the first row ${turn} moved: ${way}`,
+        );
+        await ui.shot("first-" + turn);
+        // Begin with the last page again.
+        await ui.item("latest").click();
+        await until(async () => (await ui.place()).left <= 1, "the end");
+        await ui.rest();
+        await ui.open("notes");
+        await ui.open("main");
+      }
+      ok("the first row of a page stays when others come above it");
+
+      // Folding takes away what was above the reader. One page fills it.
+      await foldAll(ui, "unfold");
+      await ui.rest();
+      const { top, height } = await ui.place();
+      await ui.wheel(1.3 * height - top);
+      const text = await ui.list.evaluate((list) => {
+        const edge = list.getBoundingClientRect().top;
+        return [...list.querySelectorAll('[data-testid^="entry-ask-"]')].find(
+          (row) => row.getBoundingClientRect().top > edge,
+        ).dataset.testid;
+      });
+      const [before] = await above(ui);
+      const fold = await firsts(() =>
+        ui.still(text, "folding close to the first row", () =>
+          foldAll(ui, "fold"),
+        ),
+      );
+      assert.deepEqual(fold, [ask(before), ask(before - 18)]);
+      await ui.close();
+      ok("one page comes after all turns were folded, not on the way");
+    }
+    {
+      const ui = await console_("paging-short", { width: 1440, motion: true });
+      const { page, rest, opacity } = ui;
+      await foldAll(ui, "fold");
+      await rest();
+      const low = await filled(ui, "a folded conversation");
+      // Higher than a page of folded turns.
+      const fades = await opacity('[data-testid^="entry-"]', () =>
+        page.setViewportSize({ width: 1440, height: 2400 }),
+      );
+      assert(
+        fades.every((v) => v === undefined || v === 1),
+        "older rows fade: " + fades,
+      );
+      const high = await filled(ui, "a higher window");
+      assert(high < low);
+      ok("older messages do not fade in as if they were new");
+
+      // Begin with the last page again, whose open turns fill the window.
+      await foldAll(ui, "unfold");
+      await ui.open("notes");
+      await ui.open("main");
+      await rest();
+      const open = await filled(ui, "an open conversation");
+      assert(open > high);
+      await ui.pinned("folding everything at the end", () =>
+        foldAll(ui, "fold"),
+      );
+      const folded = await filled(ui, "all turns folded");
+      assert.equal(folded, high);
+      await rest(1500);
+      assert.equal((await above(ui))[0], folded, "it stops");
+      await ui.shot("folded");
+      ok("a conversation shorter than the screen fills it and stops");
+
+      // It is filled before anybody sees it, also if it does not fade in. The
+      // last page ends far above the lower edge of this window.
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.setViewportSize({ width: 1440, height: 3200 });
+      await ui.open("notes");
+      await page.evaluate(() => {
+        // How far the end is from its place in each painted frame.
+        window.shown = [];
+        const observer = new IntersectionObserver(([tail]) => {
+          const list = tail.target.closest('[data-testid="entries"]');
+          let opacity = tail.target.isConnected ? 1 : 0;
+          for (let n = list; n; n = n.parentElement)
+            opacity *= getComputedStyle(n).opacity;
+          if (!opacity) return;
+          const { bottom } = list.getBoundingClientRect();
+          window.shown.push(
+            Math.round(tail.boundingClientRect.bottom - bottom),
+          );
+        });
+        (function next() {
+          observer.disconnect();
+          const list = document
+            .querySelector('[data-testid^="entry-ask-page"]')
+            ?.closest('[data-testid="entries"]');
+          if (list) observer.observe(list.firstElementChild.lastElementChild);
+          requestAnimationFrame(next);
+        })();
+      });
+      await ui.open("main");
+      await rest();
+      const shown = await page.evaluate(() => window.shown);
+      assert(shown.length > 10);
+      assert(
+        shown.every((y) => Math.abs(y) <= 1),
+        "it was seen before: " + shown,
+      );
+      await filled(ui, "a conversation that opens");
+      ok("it is full in the first frame that shows it");
+      await ui.close();
+    }
+    {
+      // Nothing older is left.
+      const ui = await client("paging-all", { width: 1440 });
+      long(data, "few", 20);
+      data.subject("few", "Few notes");
+      await ui.page.setViewportSize({ width: 1440, height: 9000 });
+      await ui.open("few");
+      const [row] = await ui.firsts(() => {}, 800);
+      assert.equal(row, "entry-ask-few0");
+      await ui.close();
+      ok("a short conversation shows all of it");
+    }
   },
 
   async folding() {
@@ -954,11 +1267,7 @@ const cases = {
     await ui.open("notes");
     await ui.open("main");
     await item("open-ask-" + last).waitFor();
-    const all = async (action) => {
-      await item("more").click();
-      await item("action-" + action).click();
-      await item("action-" + action).waitFor({ state: "detached" });
-    };
+    const all = (action) => foldAll(ui, action);
     const open = async (name) => (await item("fold-ask-" + name).count()) > 0;
     const height = async () => {
       await rest(300);

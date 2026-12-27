@@ -15,7 +15,6 @@ import { usePlace } from "../place";
 import { useActions, useSession, type View as Session } from "../session";
 import {
   Badge,
-  Button,
   radius,
   Empty,
   IconButton,
@@ -119,9 +118,17 @@ export function Conversation() {
       }),
     [pages],
   );
+  // The list can ask again before it has drawn the page that it asked for. The
+  // conversation that takes the place of this one asks for itself.
+  const paged = useRef<number>(undefined);
   function earlier() {
-    pages.earlier();
-    changed();
+    if (own.replaced || leaving) return false;
+    if (paged.current !== changes) {
+      paged.current = changes;
+      pages.earlier();
+      changed();
+    }
+    return true;
   }
   const keys = useReadingKeys({
     list,
@@ -185,6 +192,8 @@ export function Conversation() {
             ref={list}
             rows={rows}
             previousAt={previousAt}
+            more={more}
+            onEarlier={earlier}
             shown={shown}
             start={opened.start}
             instant={!!handed}
@@ -194,16 +203,6 @@ export function Conversation() {
             onMove={move}
             head={
               <View style={[{ paddingTop: above }, empty && styles.alone]}>
-                {more && (
-                  <View style={styles.earlier}>
-                    <Button
-                      id="earlier"
-                      kind="quiet"
-                      label={tr("Earlier messages")}
-                      onPress={earlier}
-                    />
-                  </View>
-                )}
                 {intro && <ConsoleIntro />}
                 {empty && !intro && (
                   <Empty
@@ -277,7 +276,6 @@ const useStyles = themed((c) => ({
   },
   reader: { flex: 1 },
   alone: { flexGrow: 1 },
-  earlier: { alignItems: "center", paddingBottom: 14 },
   jump: {
     position: "absolute",
     left: 0,

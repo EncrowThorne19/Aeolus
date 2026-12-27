@@ -482,6 +482,8 @@ export function transcript() {
       for (const [turn, now] of turns)
         if (turn && !!now !== folded) toggle(turn);
     },
+    // Add a page above. Each one makes every later view longer, so ask only
+    // for what the reader is about to see.
     earlier() {
       limit += PAGE;
     },

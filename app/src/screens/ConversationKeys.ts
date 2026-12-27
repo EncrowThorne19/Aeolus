@@ -12,7 +12,10 @@ export type Reading = {
   rows: RowModel[];
   /** Fold or unfold the turn of its first row. */
   fold: (row: Message | Folded) => void;
-  /** Page back. Undefined at the beginning. */
+  /**
+   * Page back. Undefined at the beginning. The list does so by itself, but only
+   * once it stands still, and the next press can come before that.
+   */
   earlier?: () => void;
 };
 
