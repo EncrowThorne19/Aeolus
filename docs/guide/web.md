@@ -12,9 +12,11 @@ the current state without repeating a command.
 
 The sidebar counts **Needs you** and **Unread** separately. Select either
 count to expand its notices in place or **Inbox** for the full list,
-including ignored decisions. Beside a project, select the question mark to
-answer a question or the blue dot to visit an unread reply. A project keeps
-its place in **Running**, **Waiting** or **Idle** while it has notices.
+including ignored decisions. A count of 0 has nothing to expand. A group
+closes with its last notice and stays closed when a new one arrives.
+Beside a project, select the question mark to answer a question or the
+blue dot to visit an unread reply. A project keeps its place in
+**Running**, **Waiting** or **Idle** while it has notices.
 A new reply and work in progress can belong to the same conversation.
 On short screens, **Usage**, **Settings** and the light or dark mode switch
 share a row. When only their icons fit, hover to see their names.
@@ -472,9 +474,10 @@ dialog or a question is open, only its own keys and buttons work.
   open page. If a project is open above the console, it closes.
 - While a row of that list has a frame, `j` and `k` move through the list, from
   **Console** to **Settings**. On a phone these two are not in the list. You
-  can stop on either Inbox count and on the notice beside a project. The arrow
-  keys work even with the single keys off. Press `i` to write. Escape closes
-  the list on a narrow window or returns to the messages beside an open panel.
+  can stop on an Inbox count above 0 and on the notice beside a project. The
+  arrow keys work even with the single keys off. Press `i` to write. Escape
+  closes the list on a narrow window or returns to the messages beside an open
+  panel.
 - Enter opens the row, and the next key is for what has opened. On the row of
   the open project it goes back to the messages. `e` leads to the list again.
   After a project above the console, you are back on its row. With the single

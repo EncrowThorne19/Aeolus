@@ -43,6 +43,8 @@ const current = (groups: any[]) =>
   groups.flatMap((g) =>
     g.rows.filter((r: any) => r.current).map((r: any) => r.key),
   );
+const counters = ([inbox]: any[]) =>
+  inbox.counts.map((c: any) => [c.key, c.count, c.opens]);
 
 test("the drawer groups conversations and hides an empty waiting group", () => {
   const state = snapshot({
@@ -74,11 +76,15 @@ test("the drawer groups conversations and hides an empty waiting group", () => {
   assert.deepEqual(
     quiet.map((g: any) => [g.key, g.count, g.empty]),
     [
-      ["inbox", "0", "All caught up"],
+      ["inbox", "0", undefined],
       ["running", "0", "No active work"],
       ["idle", "0", "No idle sessions"],
     ],
   );
+  assert.deepEqual(counters(quiet), [
+    ["needs", "0", false],
+    ["unread", "0", false],
+  ]);
   // A client that waits for its quota has not stopped, but it does not work.
   const [, running] = web.sidebar(
     snapshot({
@@ -178,6 +184,10 @@ test("console decisions, further replies and removed projects have a direct inbo
     "notice-second",
   ]);
   assert.deepEqual(ids("needs"), ids());
+  assert.deepEqual(counters(groups), [
+    ["needs", "1", true],
+    ["unread", "3", true],
+  ]);
 });
 test("projects with the same title show their folder", () => {
   const state = snapshot();

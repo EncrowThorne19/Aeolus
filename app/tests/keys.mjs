@@ -350,6 +350,11 @@ async function stop({ id, subject }) {
   await f.until((s) => s.runs.find((r) => r.id === id).status !== "running");
   return subject;
 }
+/** Another device reads every reply that waits. */
+async function readAll() {
+  for (const { id, questionId } of (await f.api()).inbox)
+    if (!questionId) await f.api(`inbox/${id}/read`, {});
+}
 
 const cases = {
   /** One message after the other, in full and above the console. */
@@ -913,6 +918,7 @@ const cases = {
 
   /** The rows of the list of projects, as a drawer and beside the console. */
   async list() {
+    await readAll();
     for (const width of [700, 1440]) {
       const phone = width < 800;
       const ui = await client("list-" + width, { width });
@@ -941,12 +947,22 @@ const cases = {
       await at("main-link");
       const all = await rows();
       const tabbed = await tabs();
-      assert.deepEqual(all.slice(0, 4), [
+      // A count of 0 is no stop, neither for these keys nor for the tab key.
+      const empty = await item("panel-left")
+        .getByLabel(/^(Needs you|Unread) 0$/)
+        .evaluateAll((nodes) => nodes.map((node) => node.dataset.testid));
+      assert(empty.includes("summary-unread"));
+      const first = [
         "main-link",
         "group-inbox",
         "summary-needs",
         "summary-unread",
+      ].filter((id) => !empty.includes(id));
+      assert.deepEqual(all.slice(0, first.length + 1), [
+        ...first,
+        all.find((id) => /^(notice|subject)-/.test(id)),
       ]);
+      assert(!tabbed.some((id) => empty.includes(id)));
       assert.deepEqual(all.slice(-2), ["usage-link", "settings-link"]);
       assert(all.includes("subject-notes") && all.includes("subject-other"));
       for (const [down, up] of [
@@ -1465,6 +1481,36 @@ const cases = {
     await ui.gone("notice-reply-notes59");
     await ui.gone("peek-notice-reply-notes59");
     await at("subject-notes");
+
+    // The last reply is read elsewhere while the focus is on their count. The
+    // group closes, the next row gets the focus and the keys go on from there.
+    await reach("summary-unread");
+    const unread = item("summary-unread");
+    assert.equal(await unread.getAttribute("aria-expanded"), "true");
+    await readAll();
+    await unread.and(page.getByLabel("Unread 0")).waitFor();
+    const next = await unread.evaluate(
+      (row) =>
+        [...row.closest("#panel-left").querySelectorAll("button")].find(
+          (node) =>
+            row.compareDocumentPosition(node) &
+            Node.DOCUMENT_POSITION_FOLLOWING,
+        ).dataset.testid,
+    );
+    await at(next);
+    assert(await framed());
+    await page.keyboard.press("ArrowUp");
+    await until(
+      async () => /^(group-inbox|summary-needs)$/.test(await ui.focused()),
+      "the row before the count",
+    );
+    // It stays closed when another reply arrives.
+    data.notice("reply-notes58", "notes", "notes58");
+    await item("notice-reply-notes58").waitFor();
+    assert.equal(await unread.getAttribute("aria-expanded"), "false");
+    assert.equal(await item("peek-notice-reply-notes58").count(), 0);
+    await f.api("inbox/reply-notes58/read", {});
+    await ui.gone("notice-reply-notes58");
 
     // The project goes: the next row, from which the keys go on.
     await reach("subject-gone");

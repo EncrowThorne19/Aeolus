@@ -308,13 +308,34 @@ async function scenario(options) {
   await back();
   await gone("search");
   await drawer();
-  for (const kind of ["needs", "unread"]) {
-    const group = item("summary-" + kind);
-    assert.match(await group.innerText(), /0$/);
-    await group.click();
-    await shows("All caught up", item("project-list"));
-    await group.click();
+  // A count of 0 is no control. The heading above it still opens the inbox.
+  const caughtUp = page.getByText(tr("All caught up"), { exact: true });
+  const summary = (kind) => item("summary-" + kind);
+  const { height: resting } = await box("summary-needs");
+  for (const [kind, label] of [
+    ["needs", "Needs you"],
+    ["unread", "Unread"],
+  ]) {
+    assert.equal(
+      await summary(kind).getAttribute("aria-label"),
+      tr(label) + " 0",
+    );
+    assert.equal(
+      await summary(kind).evaluate(
+        (row) => row.matches("button, [role], [aria-expanded]") || row.tabIndex,
+      ),
+      -1,
+      kind,
+    );
+    await summary(kind).click();
+    if (phone) await summary(kind).tap();
+    assert.equal(await caughtUp.count(), 0, kind);
   }
+  await item("group-inbox").click();
+  await caughtUp.waitFor();
+  await item(phone ? "back" : "main-link").click();
+  await gone("inbox");
+  await drawer();
   await shows("No idle sessions", item("project-list"));
   await item("search-projects").click();
   await shows("No projects yet");
@@ -446,6 +467,9 @@ async function scenario(options) {
     new RegExp(`^${tr("Needs you")} · Reader · .*${f.dir}/reader$`),
   );
   await capture("drawer");
+  assert.equal((await box("summary-needs")).height, resting);
+  await summary("needs").click();
+  await item("peek-notice-" + several.id).waitFor();
   await item("notice-" + several.id).click();
   await item("answer-send").click();
   await shows("Choose an option or enter an answer");
@@ -480,6 +504,10 @@ async function scenario(options) {
   const cache = await create("Offline cache", "Review with choices");
   const single = await notice(cache, "question");
   await drawer();
+  // The group closed with its last question. The next one does not open it.
+  await item("notice-" + single.id).waitFor();
+  assert.equal(await summary("needs").getAttribute("aria-expanded"), "false");
+  assert.equal(await item("peek-notice-" + single.id).count(), 0);
   await item("group-inbox").click();
   await item("inbox").waitFor();
   await item("item-" + single.id).click();

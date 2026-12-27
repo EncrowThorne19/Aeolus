@@ -175,9 +175,11 @@ export function useListKeys(links: Link[], sections: Section[]) {
   const rows = useMemo<Listed[]>(() => {
     const [main, ...others] = links.map(({ key }) => ({ id: key + "-link" }));
     const projects = sections.flatMap(({ key, counts, data }) => [
-      // The other headings are no buttons.
+      // The other headings are no buttons, and neither is a count of 0.
       ...(["inbox", "archived"].includes(key) ? [{ id: "group-" + key }] : []),
-      ...(counts ?? []).map(({ key }) => ({ id: "summary-" + key })),
+      ...(counts ?? [])
+        .filter(({ opens }) => opens)
+        .map(({ key }) => ({ id: "summary-" + key })),
       ...data.flatMap(({ key, open, shortcut }) => {
         const row = { id: key, project: open.id };
         return shortcut ? [row, { id: shortcut.key, project: open.id }] : [row];
