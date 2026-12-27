@@ -154,6 +154,10 @@ const MEANT = "Do you mean this archived conversation? Nothing was sent.";
 const DELETE =
   "Delete this archived conversation and send your request to a new one? This cannot be undone.";
 const REQUEST = "Your request";
+/** Where new work belongs. It has one line, and its choices are places. */
+const PLACE =
+  "Which project should receive this request? Choose one, or General for work without project files. You can also reply with a project name or a directory.";
+const GENERAL = "General";
 const LAST = " · last activity ";
 
 /** The question in the first line of a text, if it is about the archive. @param {string} text */
@@ -204,6 +208,7 @@ function labelled(line) {
 export function spoken(text) {
   const line = announced(text);
   if (line) return line;
+  if (text === PLACE) return tr(text);
   const asked = question(text);
   if (!asked) return text;
   const lines = text.split("\n");
@@ -226,6 +231,7 @@ const ANSWERS = [
   "Start a new one and keep the old one archived",
   "Select a conversation",
   "Confirm deletion",
+  GENERAL,
 ];
 /**
  * What a message on the console says in the user's language. Whatever else the
@@ -242,7 +248,8 @@ export function told({ role, subject = "main", text = "" }) {
 /** One answer to the question `text`. @param {string} text @param {string} choice */
 export function choice(text, choice) {
   const asked = question(text);
-  if (asked === MEANT) return tr(choice);
+  if (asked === MEANT || (text === PLACE && choice === GENERAL))
+    return tr(choice);
   // The title comes first and can say anything.
   const at = asked === WHICH ? choice.lastIndexOf(LAST) : -1;
   const [, day, id] =

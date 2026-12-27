@@ -132,6 +132,18 @@
     "zh": ["12 个会话在 1 天没有活动后已归档"]
   },
   {
+    "name": "the place is unclear",
+    "deletes": false,
+    "text": [
+      "Which project should receive this request? Choose one, or General for work without project files. You can also reply with a project name or a directory."
+    ],
+    "zh": [
+      "这条请求应该交给哪个项目？选择一个项目；不需要项目文件的工作选“通用”。也可以回复项目名称或目录。"
+    ],
+    "choices": ["~/work/parser", "General"],
+    "zhChoices": ["~/work/parser", "通用"]
+  },
+  {
     "name": "other text",
     "deletes": false,
     "text": [

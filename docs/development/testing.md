@@ -262,10 +262,10 @@ restart and answers it from two clients. Both suites open the state with
 v0.1.6, which needs the release tag. After that version restores a conversation,
 the current reader must still pass on the icon and color that v0.1.7 stored.
 The daemon's fixed texts about the
-archive and their translation are in `tests/fixtures/archive.json`. The Rust
+archive, its question for the place of new work and their translation are in `tests/fixtures/archive.json`. The Rust
 suite checks the terminal against it and `client-archive` the app.
-`archive-console` asks each question once and compares the daemon's lines with
-that list.
+`archive-console` and `console-places` ask each question once and compare the
+daemon's lines with that list.
 
 Run `node --test tests/{general,general-daemon,latest,directories}.test.ts`
 for conversations without a project and for what the lists show. `general`

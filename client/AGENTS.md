@@ -29,7 +29,8 @@ them without a build step. The app's `tsc` checks their JSDoc types.
   or dialog each. Keep the lists of `deletion.js` in step with
   `tui/src/view/delete.rs`.
 - `archive.js` says what a client knows about an archived conversation and
-  translates the daemon's fixed texts about them. Change its cases in
+  translates the daemon's fixed texts about them and its question for the
+  place of new work. Change its cases in
   `tests/fixtures/archive.json` for the terminal too. An archived conversation
   is in `state.archived` and never in `subjects`.
 - `grouping.js` decides which project a conversation belongs to, the order of

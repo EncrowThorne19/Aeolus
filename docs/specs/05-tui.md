@@ -612,7 +612,8 @@ nothing.
 
 Translate the daemon's line about the number of archived conversations and
 its [questions](03-mainstage.md) about an archived one with their fixed
-choices, also in the inbox and in a folded turn. A pressed choice reads the
+choices, also in the inbox and in a folded turn. Do the same with its question
+for the place of new work and the choice **General**. A pressed choice reads the
 same in the transcript. Titles, paths and the user's request stay as they
 are. The deletion question alone has the danger color. All clients share
 these rules through `tests/fixtures/archive.json`.

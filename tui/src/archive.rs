@@ -11,6 +11,10 @@ const MEANT: &str = "Do you mean this archived conversation? Nothing was sent.";
 const DELETE: &str =
     "Delete this archived conversation and send your request to a new one? This cannot be undone.";
 
+/// Where new work belongs. It has one line, and its choices are places.
+const PLACE: &str = "Which project should receive this request? Choose one, or General for work without project files. You can also reply with a project name or a directory.";
+const GENERAL: &str = "General";
+
 /// The question in the first line of a text, if it is about the archive.
 fn question(text: &str) -> Option<&'static str> {
     let first = text.split('\n').next().unwrap_or_default();
@@ -78,6 +82,9 @@ pub(crate) fn spoken(text: &str) -> Cow<'_, str> {
     if let Some(line) = announced(text) {
         return line.into();
     }
+    if text == PLACE {
+        return tr(text).into();
+    }
     let Some(question) = question(text) else {
         return text.into();
     };
@@ -120,6 +127,7 @@ pub(crate) fn answered(text: &str) -> &str {
         "Start a new one and keep the old one archived",
         "Select a conversation",
         "Confirm deletion",
+        GENERAL,
     ];
     if fixed.contains(&text) {
         tr(text)
@@ -132,6 +140,7 @@ pub(crate) fn answered(text: &str) -> &str {
 pub(crate) fn choice<'a>(text: &str, choice: &'a str) -> Cow<'a, str> {
     match question(text) {
         Some(MEANT) => tr(choice).into(),
+        None if text == PLACE && choice == GENERAL => tr(choice).into(),
         Some(WHICH) => {
             const LAST: &str = " · last activity ";
             // The title comes first and can say anything.

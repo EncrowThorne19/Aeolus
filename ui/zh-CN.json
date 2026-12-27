@@ -1003,6 +1003,7 @@
   "{days} day": "{days} 天",
   "{days} days": "{days} 天",
   "The conversation changed. ": "会话已有变化。",
+  "Which project should receive this request? Choose one, or General for work without project files. You can also reply with a project name or a directory.": "这条请求应该交给哪个项目？选择一个项目；不需要项目文件的工作选“通用”。也可以回复项目名称或目录。",
   "Do you mean this archived conversation? Nothing was sent.": "你指的是这个已归档的会话吗？尚未发送任何内容。",
   "Several archived conversations match. Which one do you mean? Nothing was sent.": "有多个已归档的会话匹配。你指的是哪一个？尚未发送任何内容。",
   "Aeolus kept its history. If you continue it, your request is sent there. A new conversation starts in the same directory.": "Aeolus 保留了它的历史。如果继续，你的请求会发送到该会话。新会话会在同一目录中开始。",
