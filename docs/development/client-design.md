@@ -311,7 +311,11 @@ where a sheet came from and move the selected segment. Animate transforms
 and opacity, keep identity across live updates and skip nonessential
 motion when requested. What closes moves in the first frame after the press
 and is gone within a quarter of a second. Only a project that flies back into
-its row takes 0.36 seconds. Spinners turn only where they can be seen. A full-width drawer has no outer shadow. While
+its row takes 0.36 seconds. In the app a sheet and a project come all the way
+from below on a spring. The conversation and the keyboard follow once they
+have arrived, and the search stands from the start where the keyboard leaves
+it. Spinners turn only where they can be seen. A full-width drawer has no outer
+shadow, nor has a sheet from below in the app. While
 it slides, use the rim and a denser tint on the controls. Restore their
 shadows and backdrop only on the surface that comes to rest in view.
 Respect focus, Escape, Android back and browser

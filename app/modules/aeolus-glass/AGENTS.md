@@ -26,6 +26,8 @@ Aeolus, no label and no screen.
   commands again. Only a pane that a finger holds or releases makes a new
   effect in each frame, because Android's effects cannot change.
 - Android 12 keeps a blurred picture until its effect is another object.
+- A source that is `covered` tells no glass about its changes. A spinner below
+  a sheet would otherwise filter the bar again in each frame.
 - Change `GLASS_SHADER` and `GlassTone.kt` together. Text and icons on glass
   need the tone `ink` or `body`. The veil does not carry a lighter one.
 - A tap stays a press of the child. Cancel it in React Native before the bar

@@ -63,17 +63,25 @@ export function usePainted<T extends object | string | undefined>(value: T) {
   return painted;
 }
 
-/** By then what comes with "enter" has all but three hundredths of its way. */
-export const arrival = 180;
+/**
+ * By then a surface that comes from below looks still: with "enter" it has all
+ * but three hundredths of its way, and with the spring of the app all but
+ * half a hundredth. What takes long to draw and the keyboard wait for it.
+ */
+export const arrival = nativeDriver ? 280 : 180;
 
 /**
  * Moves something to another place, from wherever it is and with the speed that
- * it has. It looks still after about 200 ms. `done` as for move().
+ * it has. It looks still after about 200 ms. `done` as for move(). It ends
+ * within `rest` of its place, in the unit of the value.
  */
 export function travel(
   value: Animated.Value,
   toValue: number,
   done?: () => void,
+  // A pane is out of sight and a control in its place long before the last
+  // thousandth.
+  rest = 0.004,
 ) {
   if (reduced.get()) {
     value.setValue(toValue);
@@ -85,10 +93,8 @@ export function travel(
     // Nine tenths of what would keep it from swinging at all.
     damping: 2 * 0.9 * Math.sqrt(380),
     mass: 1,
-    // A pane is out of sight and a control in its place long before the last
-    // thousandth.
-    restDisplacementThreshold: 0.004,
-    restSpeedThreshold: 0.05,
+    restDisplacementThreshold: rest,
+    restSpeedThreshold: rest * 12.5,
     useNativeDriver: nativeDriver,
   }).start(({ finished }) => {
     if (finished) done?.();

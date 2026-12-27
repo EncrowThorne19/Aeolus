@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // @ts-expect-error Shared modules run directly without a compilation step.
-import { date, language } from "../client/text.js";
+import { date, language, number } from "../client/text.js";
 
 const at = Date.UTC(2026, 0, 5, 7, 8);
 
@@ -55,4 +55,27 @@ test("many times share one formatter", (t) => {
   language("en-GB");
   for (let i = 0; i < 500; i++) date(at + i, true);
   assert.equal(created, 1);
+});
+
+test("many numbers share one formatter, and each language has its own", (t) => {
+  const { NumberFormat } = Intl;
+  let created = 0;
+  t.after(() => {
+    Intl.NumberFormat = NumberFormat;
+    language("en");
+  });
+  Intl.NumberFormat = new Proxy(NumberFormat, {
+    construct(target, args) {
+      created++;
+      return Reflect.construct(target, args);
+    },
+  });
+  // No other test counts in German, so nothing is there yet.
+  language("de");
+  for (let i = 0; i < 500; i++) assert.equal(number(1234.5), "1.234,5");
+  assert.equal(created, 1);
+  language("en");
+  assert.equal(number(1234567), "1,234,567");
+  assert.equal(number(0.1234567), "0.123457");
+  assert.equal(number(-3), "-3");
 });
