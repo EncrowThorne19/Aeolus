@@ -571,6 +571,10 @@ fn session_commands_report_transport_and_delivery_errors() {
     );
     std::fs::remove_dir_all(concurrent).unwrap();
     a.drafts = None;
+    // The draft does not offer R. The reader does.
+    press(&mut a, Char('R'));
+    assert!(a.info.contains("Accepted, check draft"));
+    ctrl(&mut a, 'k');
     press(&mut a, Char('R'));
     assert_eq!(a.info, "Accepted");
     press(&mut a, Char('X'));
@@ -7130,6 +7134,63 @@ fn ctrl_x_with_an_empty_draft_stops_and_otherwise_keeps_interrupt() {
     a.data["runs"] = json!([]);
     press(&mut a, Char('X'));
     assert_eq!(a.info, "Nothing to stop");
+    mark("end");
+}
+
+#[test]
+fn capital_x_and_r_never_reach_the_open_conversation_from_a_sidebar() {
+    if let Some(requests) =
+        loopback("capital_x_and_r_never_reach_the_open_conversation_from_a_sidebar")
+    {
+        let routes: Vec<_> = requests.iter().map(|(r, _)| r.as_str()).collect();
+        assert_eq!(
+            routes,
+            [
+                "mark/subjects",
+                "mark/activity",
+                "mark/draft",
+                "runs/ra/cancel",
+                "mark/reader",
+                "subjects/a/rotate",
+                "runs/ra/cancel",
+                "mark/end"
+            ]
+        );
+        return;
+    }
+    // Alpha is open and pinned, Beta is selected in the list.
+    let mut a = app(stoppable());
+    a.open("a".into());
+    press(&mut a, Char('p'));
+    mark("subjects");
+    tree_focus(&mut a);
+    select_subject(&mut a, "b");
+    for key in ['X', 'R'] {
+        press(&mut a, Char(key));
+        assert!(a.info.is_empty(), "{key}: {}", a.info);
+        assert!(a.focus == Focus::Tree && a.pending_stop.is_none());
+    }
+    mark("activity");
+    press(&mut a, Char(' '));
+    press(&mut a, Char('f'));
+    assert_eq!(a.focus, Focus::Feed);
+    for key in ['X', 'R'] {
+        press(&mut a, Char(key));
+        assert!(a.info.is_empty(), "{key}: {}", a.info);
+    }
+    // The notice about a quota wait names X in the draft. Nothing names R.
+    mark("draft");
+    ctrl(&mut a, 'j');
+    press(&mut a, Char('R'));
+    assert!(a.info.is_empty() && a.editor().lines() == [""]);
+    press(&mut a, Char('X'));
+    assert_eq!(a.info, "Stopping · Alpha");
+    mark("reader");
+    a.focus = Focus::Read;
+    press(&mut a, Char('R'));
+    assert_eq!(a.info, "Accepted");
+    press(&mut a, Char('X'));
+    assert_eq!(a.info, "Stopping · Alpha");
     mark("end");
 }
 

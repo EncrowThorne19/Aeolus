@@ -387,7 +387,10 @@ by the usual priority, so a delegated run stops through its parent.
 Send nothing while offline, without a target or for an `uncertain` run,
 which needs `Space r` first. Closing a tab or the client never stops work.
 
-- `X` in a conversation in NORMAL stops with one press.
+- `X` in the reader or draft of an open conversation in NORMAL stops with one
+  press. `R` in the reader rotates its session. In Subjects and Activity
+  neither key does anything, because the selection there can be another
+  conversation than the open one.
 - Ctrl+X in a preview or pinned conversation, in the reader or the draft,
   stops with one press when the draft contains no characters and nothing
   is selected. Line breaks count as text and retain the draft recipient
@@ -606,8 +609,9 @@ Keep the text on rejection or uncertain delivery.
 Send a request with a project path from the console to start work. After
 dispatch, press Enter in the console reader to open the selected linked
 subject. Follow the exchange or mirrored entry ID, including older
-messages. An unlinked reply cannot select a different topic. Use `R` to request session rotation and `X` to request cancellation
-for the selected task.
+messages. An unlinked reply cannot select a different topic. In an open
+conversation use `R` in the reader to request session rotation and `X` to
+request cancellation.
 Esc dismisses a preview. Use Ctrl+C to quit the client. See
 [recovery](01-runtime-and-control.md#recovery) if the daemon disconnects
 during submission.

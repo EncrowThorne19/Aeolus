@@ -1338,8 +1338,14 @@ impl App {
             }
             Enter if self.current() == "main" => self.open_linked_message(),
             Enter => self.toggle_details(),
-            Char('X') if self.current() != "main" => self.stop_current(),
-            Char('R') if self.current() != "main" => {
+            // Both act on the open conversation. A sidebar has a selection
+            // of its own, and the draft never names R.
+            Char('X')
+                if matches!(self.focus, Focus::Read | Focus::Input) && self.current() != "main" =>
+            {
+                self.stop_current()
+            }
+            Char('R') if self.focus == Focus::Read && self.current() != "main" => {
                 self.info = daemon::call(
                     &format!("subjects/{}/rotate", self.current()),
                     Some(json!({"requestId":uuid::Uuid::new_v4().to_string()})),

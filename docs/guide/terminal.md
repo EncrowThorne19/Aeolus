@@ -616,8 +616,9 @@ Before sending during delegation or first using Ctrl+E or Ctrl+X, review the
 
 ## Manage a subject
 
-Open the subject before pressing `R` to rotate its native session or `X`
-to request cancellation. A rotation requested during active work waits for
+Open the subject and move to its reader before pressing `R` to rotate its
+native session or `X` to request cancellation. In Subjects and Activity these
+two keys do nothing. A rotation requested during active work waits for
 the subject to become idle. Unsent console and subject drafts
 are stored as private plaintext files under `$AEOLUS_HOME/drafts`. Reopen
 the same editor to continue. Restarting never submits a draft. If another

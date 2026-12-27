@@ -17,7 +17,9 @@ Own key transitions, focus, tab identity and per-editor draft storage.
 - Keep vim commands of the draft in vim.rs. Let an unfinished command
   consume the next key before any global shortcut. Store the recipient and
   retry identity with every undo step and start a new history after a send
-  or an explicit recipient. Leave `p`, `X`, `R`, `H` and `L` to their global actions.
+  or an explicit recipient. Leave `p`, `X`, `H` and `L` to their global actions.
+- Let `X` act only in the reader and draft of the open conversation and `R`
+  only in its reader. Neither may reach it from Subjects or Activity.
 - Keep draft files private. Serialize compare-and-replace across clients and preserve recipient and retry identity.
 - For draft format changes, test restoring an older file and saving it
   again. Preserve unfamiliar fields or refuse an unsafe overwrite.
