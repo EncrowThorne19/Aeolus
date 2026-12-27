@@ -127,6 +127,13 @@ visiting them. A link's path, query or fragment cannot supply a working
 directory or compete with one that the user named separately. Conflicting
 local directories still require clarification.
 
+A slash alone does not make a path. `input/output`, `client / server` and a
+command such as `/init` are ordinary words. An absolute path counts if its
+first folder exists on this computer. `~/`, `./` and `../` always count. The
+check lists the root directory once and opens nothing else. It accepts a
+path next to a script without spaces. A directory that a model proposes
+still needs its literal text in the message.
+
 Files, diagnostic output and quoted reports may mention paths outside
 the project. For an ordinary dispatch Pi can list up to 32 literal paths
 in `pathReferences`, each up to 1,024 UTF-16 code units. The daemon checks
@@ -188,6 +195,10 @@ same address. The fast model supplies the exact directory and sets
 request or a question mentioning a path cannot authorize earlier work.
 Check the single literal path against the reply, then verify the real
 directory and read and search permissions again at dispatch.
+A reply of `~` or `~/` selects the home directory. If a reply names it in
+words of any language, the model can propose `~` with `directoryAnswer`. The
+daemon accepts that only for new work, without another path or a question in
+the reply. No other directory can come from the model alone.
 
 Allow one correction of a malformed dispatch for the same open question.
 If still ambiguous, ask again. A failed attempt stays in the transcript

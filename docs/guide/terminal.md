@@ -55,6 +55,7 @@ the original request there, or `N` to decline and start a separate request.
 
 When the console asks where to work, reply with one directory, such as
 `~/demo` or `Use ~/demo for this task`. Quote a path containing spaces.
+Reply `~` for your home directory, or name it in your own words.
 If another conversation has taken focus, answer the original question in
 `Space n`. A separate question
 about a directory does not confirm the earlier request. You can also

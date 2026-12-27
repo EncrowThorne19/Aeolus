@@ -1,7 +1,38 @@
+import { readdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
 
-const marker = /(?:^|[^\w.:/~])(?:~|\.{1,2})?\//u;
+const relative = /(?:^|[^\w.:/~])(?:~|\.{1,2})\//u;
+const absolute = /(?<=^|[^\w.:/~])\/(?=[^\s/])/gu;
+
+// Whether a text names a local path. Most slashes in prose do not: "and/or",
+// "client / server", "/init". An absolute path needs a first folder that
+// exists on this computer. Read the root directory at most once for each
+// check and no other file.
+function pathFinder() {
+  let folders: string[] | undefined;
+  function list() {
+    try {
+      return readdirSync("/", { withFileTypes: true })
+        .filter((entry) => !entry.isFile())
+        .map((entry) => entry.name);
+    } catch {
+      // An empty name matches every slash, so that no path is overlooked.
+      return [""];
+    }
+  }
+  return (text: string) =>
+    relative.test(text) ||
+    [...text.matchAll(absolute)].some(({ index }) =>
+      (folders ??= list()).some((name) => {
+        const end = index + 1 + name.length;
+        return (
+          text.startsWith(name, index + 1) &&
+          (!name || !/^[\w~+-]|^\.[\w.]/.test(text.slice(end, end + 2)))
+        );
+      }),
+    );
+}
 
 // Check web links as a whole before looking for local paths. Stop at
 // prose delimiters so a second directory after a link stays visible.
@@ -50,13 +81,14 @@ function* occurrences(text: string, path: string, reference = false) {
 // sibling, a URL fragment or one of several conflicting workspaces.
 export function pathEvidence(text: string, cwd?: string) {
   text = localPaths(text);
-  if (!cwd) return !marker.test(text);
+  const paths = pathFinder();
+  if (!cwd) return !paths(text);
   if (!(cwd.startsWith("/") || cwd.startsWith("~/"))) return false;
   const offset = text.indexOf(cwd);
   if (offset < 0 || !bounded(text, offset, cwd)) return false;
   const before = text.slice(0, offset),
     after = text.slice(offset + cwd.length);
-  return !marker.test(before) && !marker.test(after);
+  return !paths(before) && !paths(after);
 }
 
 // A known directory can narrow retrieval next to a diagnostic path.
@@ -74,6 +106,10 @@ export function workspaceMention(text: string, cwd: string) {
   const path = workspaceHint(text, cwd);
   if (path && pathEvidence(text, path)) return path;
 }
+
+// The home directory as the whole answer to a question for a directory. In
+// other text a lone "~" says nothing.
+export const isHome = (text?: string) => text === "~" || text === "~/";
 
 // A path somewhere in a new question is not permission to run an old task.
 export function directoryReply(text: string, cwd?: string) {
@@ -100,6 +136,7 @@ export function withoutReferences(
 ) {
   if (!refs?.length) return text;
   const links = new Set<string>();
+  const paths = pathFinder();
   text = localPaths(text, links);
   const projects = new Set(subjects.map((s) => s.cwd));
   const spans: [number, number][] = [];
@@ -109,7 +146,7 @@ export function withoutReferences(
       directoryReply(text.trim(), ref) ||
       !/^(?:~|\.{1,2})?\/[^/\s]/u.test(ref) ||
       /\p{Cc}/u.test(ref) ||
-      marker.test(ref.slice(ref.indexOf("/") + 1))
+      paths(ref.slice(ref.indexOf("/") + 1))
     )
       return;
     // A model can label every path in a mixed request. Leave the

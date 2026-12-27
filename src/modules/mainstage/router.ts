@@ -36,6 +36,7 @@ import {
 import { validTitle } from "../../core/title.ts";
 import {
   directoryReply,
+  isHome,
   pathEvidence,
   workspaceMention,
   workspaceHint,
@@ -683,6 +684,7 @@ export class Router {
         const selected = bound !== undefined && this.text === bound;
         if (
           !selected &&
+          !isHome(this.text) &&
           !/^(?:~?\/[^\s]*|["'`“]~?\/.+["'`”])$/u.test(this.text)
         )
           return;
@@ -1221,8 +1223,15 @@ export class Router {
         if (newTopic?.cwd && proposal.cwd && proposal.cwd !== newTopic.cwd)
           return ask();
         const cwd = newTopic?.cwd ?? proposal.cwd;
+        // Only an answer about the place may name the home directory in
+        // words. It has no path that could contradict them.
+        const home =
+          resolvingProject &&
+          !target &&
+          isHome(cwd) &&
+          (pathEvidence(this.text) || pathEvidence(this.text, "~/"));
         if (resolvingProject && !directoryReply(this.text, cwd)) {
-          if (!cwd || !pathEvidence(this.text, cwd)) {
+          if (!cwd || !(home || pathEvidence(this.text, cwd))) {
             if (proposal.directoryAnswer)
               throw new InvalidDispatch(
                 "Check the exact directory in the reply.",
@@ -1238,6 +1247,7 @@ export class Router {
         // or repeat a known directory the user omitted. Never substitute
         // another workspace or infer a new one from model output.
         if (
+          !home &&
           !(explicit && !cwd) &&
           !pathEvidence(evidence, cwd) &&
           !(
