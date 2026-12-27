@@ -29,6 +29,7 @@ import {
   SafeAreaInsetsContext,
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
+import { MARGIN, spot, type Anchor } from "../../../client/menu.js";
 import { tr } from "../../../client/text.js";
 import { useBack } from "./back";
 import { Button, IconButton } from "./Button";
@@ -40,6 +41,7 @@ import { KeyboardRoom } from "./KeyboardRoom";
 import { arrival, move, stands, usePainted } from "./motion";
 import {
   dialog,
+  dismissed,
   fixedTop,
   inert,
   nativeDriver,
@@ -75,6 +77,8 @@ type Look = {
   onEnd?: () => void;
   /** Rows to choose from. On a wide window they open below MenuPlace. */
   menu?: boolean;
+  /** What such a menu belongs to instead, for example a row that was pressed. */
+  at?: Anchor;
   /** One height whatever it shows. The content fills it and scrolls itself. */
   fixed?: boolean;
   /** On a wide window it is as wide as a page, for two columns. */
@@ -106,8 +110,8 @@ type Layer = Look & {
   yielded?: Promise<void>;
 };
 
-/** A menu keeps this distance from the edges of the window. */
-const margin = 8;
+/** The width of a menu that opens beside something. */
+const MENU = 300;
 /** The highest one that floats in the middle, and the room it leaves around. */
 const middle = { height: 860, beside: 24, above: 55 };
 const none = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -402,7 +406,7 @@ function useMenuPlace(wanted: boolean, layer: RefObject<ViewInstance | null>) {
       layer.current?.measureInWindow((left, top, whole) =>
         setFound({
           top: y + down - top + (bar - touch) / 2,
-          right: Math.max(margin, left + whole - x - across),
+          right: Math.max(MARGIN, left + whole - x - across),
         }),
       ),
     );
@@ -433,16 +437,25 @@ const LayerView = memo(function LayerView(props: {
   const bottom = float ? 0 : lower;
   const window = useWindowDimensions();
   const wide = useWide();
-  const menu = !!layer.menu && wide && !!place.current;
+  const menu = !!layer.menu && wide && !!(layer.at || place.current);
   const drawer = !wide;
   const centred = wide && !!float;
   const area = useRef<ViewInstance>(null);
   const body = useRef<ViewInstance>(null);
   const heading = useRef<ViewInstance>(null);
-  const spot = useMenuPlace(menu, area);
+  const below = useMenuPlace(menu && !layer.at, area);
   const [size, setSize] = useState({ area: 0, head: 0, content: 0, foot: 0 });
   // A native keyboard can shrink the layout without resizing the window.
   const available = size.area || window.height;
+  // Its lines around it count too.
+  const own =
+    menu && layer.at && size.content
+      ? spot(
+          layer.at,
+          { width: MENU, height: size.content + 2 },
+          { width: window.width, height: available - lower },
+        )
+      : undefined;
   const above =
     drawer && fixed && !float
       ? fixedTop(available, window.height)
@@ -455,7 +468,13 @@ const LayerView = memo(function LayerView(props: {
     paddingLeft: around.left,
     paddingRight: around.right,
     paddingBottom: around.bottom,
-    ...(menu && { paddingTop: spot?.top, paddingRight: spot?.right }),
+    ...(menu && { paddingTop: below?.top, paddingRight: below?.right }),
+    ...(own && {
+      paddingTop: own.top,
+      paddingLeft: own.left,
+      paddingRight: 0,
+      paddingBottom: lower + MARGIN,
+    }),
     ...(centred && {
       paddingTop: insets.top + middle.above,
       paddingLeft: insets.left + middle.beside,
@@ -511,7 +530,7 @@ const LayerView = memo(function LayerView(props: {
   const ready =
     !!opened.current ||
     (!!size.area &&
-      (menu ? !!spot : !!size.head) &&
+      (menu ? !!(below ?? own) : !!size.head) &&
       (!footer || !!foot) &&
       (!children || fixed || !!size.content));
   const height = fixed ? room : Math.min(needed, room);
@@ -608,6 +627,7 @@ const LayerView = memo(function LayerView(props: {
         >
           <Pressable
             {...veil}
+            {...(menu && dismissed(layer.onClose))}
             style={styles.fill}
             accessibilityRole="button"
             accessibilityLabel={tr("Close")}
@@ -624,7 +644,7 @@ const LayerView = memo(function LayerView(props: {
           styles.area,
           ((question && !drawer) || centred) && styles.middle,
           drawer && styles.lower,
-          menu && styles.corner,
+          menu && (layer.at ? styles.start : styles.corner),
           free,
         ]}
       >
@@ -645,6 +665,7 @@ const LayerView = memo(function LayerView(props: {
             layer.wide && !drawer && styles.wide,
             question && wide && styles.question,
             menu && styles.menu,
+            own && { transformOrigin: own.from },
             fixed && (drawer || centred ? styles.whole : styles.fixed),
             !!frame && { height: frame + bottom },
             motion.surface,
@@ -876,6 +897,7 @@ const styles = StyleSheet.create({
   lower: { justifyContent: "flex-end" },
   middle: { justifyContent: "center" },
   corner: { alignItems: "flex-end" },
+  start: { alignItems: "flex-start" },
   frame: { width: "100%", flexShrink: 1 },
   // One style for every sheet. Yoga keeps the basis of an earlier one, and its
   // `flex: 1` does not shrink.
@@ -884,7 +906,7 @@ const styles = StyleSheet.create({
   wide: { maxWidth: column.page },
   window: { maxWidth: column.float, maxHeight: middle.height },
   menu: {
-    maxWidth: 300,
+    maxWidth: MENU,
     borderRadius: radius.card,
     transformOrigin: "top right",
   },

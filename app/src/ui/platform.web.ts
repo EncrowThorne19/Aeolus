@@ -2,6 +2,7 @@ import {
   useEffect,
   useLayoutEffect,
   useRef,
+  useState,
   useSyncExternalStore,
   type KeyboardEvent as Key,
   type MouseEvent,
@@ -18,6 +19,7 @@ import type {
   ViewStyle,
 } from "react-native";
 import { area } from "../../../client/kept.js";
+import type { Anchor } from "../../../client/menu.js";
 import { touch, type Side } from "./sizes";
 import { store } from "./store";
 
@@ -251,6 +253,68 @@ export const unfocusing = {
 
 // Escape closes too, so the tab key can pass it by.
 export const veil: PressableProps = { tabIndex: -1 };
+// The browser's own menu would open above the one that is there.
+export const dismissed = (close: () => void) =>
+  ({
+    onContextMenu(event: MouseEvent) {
+      event.preventDefault();
+      close();
+    },
+  }) as unknown as PressableProps;
+
+const fine = matchMedia("(pointer: fine)").matches;
+export const holds = !fine;
+// A browser makes a click of the finger that is lifted. It would hit whatever
+// has opened below it, such as a row of the menu.
+export function lifted() {
+  const over = new AbortController();
+  const { signal } = over;
+  const once = { capture: true, passive: false, signal };
+  const end = (event: TouchEvent) => {
+    if (event.type === "touchend") event.preventDefault();
+    over.abort();
+  };
+  window.addEventListener("touchend", end, once);
+  window.addEventListener("touchcancel", end, once);
+}
+export const unselectable = { userSelect: "none" } as ViewStyle;
+const frame = (node: Element): Anchor => {
+  const { left, top, width, height } = node.getBoundingClientRect();
+  return { x: left, y: top, width, height };
+};
+export const bounds = (event: GestureResponderEvent) =>
+  frame(event.currentTarget as unknown as Element);
+export const summons = (open: (at: Anchor) => void) =>
+  ({
+    onContextMenu(event: MouseEvent<HTMLElement>) {
+      const { clientX: x, clientY: y, target } = event;
+      const { pointerType } = event.nativeEvent as PointerEvent;
+      // A row has opened it by itself then. The text beside it can be selected.
+      if (pointerType === "touch" && holds) return;
+      const chosen = getSelection();
+      if (chosen && !chosen.isCollapsed)
+        if (chosen.containsNode(target as Node, true)) return;
+      event.preventDefault();
+      open(keyed ? frame(target as Element) : { x, y });
+    },
+  }) as unknown as ViewProps;
+export function useNear(): [near: boolean, around: ViewProps] {
+  const [hovered, hover] = useState(false);
+  const [held, hold] = useState(false);
+  const [around] = useState(
+    () =>
+      ({
+        onMouseEnter: () => hover(true),
+        onMouseLeave: () => hover(false),
+        onFocus: ({ target }: FocusEvent) =>
+          hold((target as HTMLElement).matches(":focus-visible")),
+        onBlur: ({ currentTarget, relatedTarget }: FocusEvent) =>
+          (currentTarget as HTMLElement).contains(relatedTarget as Node) ||
+          hold(false),
+      }) as unknown as ViewProps,
+  );
+  return fine ? [hovered || held, around] : [false, {}];
+}
 
 /** The DOM keeps the edit while the sheet publishes its next drawing. */
 export function useFieldText(
@@ -375,7 +439,7 @@ export const tabStop = (chosen: boolean): ViewProps => ({
   tabIndex: chosen ? 0 : -1,
 });
 export const settings = 686;
-export const line = matchMedia("(pointer: fine)").matches ? 36 : touch;
+export const line = fine ? 36 : touch;
 
 const stored = area(() => localStorage);
 const kept = (side: Side) => stored.get("aeolus." + side);

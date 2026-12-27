@@ -17,6 +17,7 @@ import type {
   ViewProps,
   ViewStyle,
 } from "react-native";
+import type { Anchor } from "../../../client/menu.js";
 import { column, touch, type Side } from "./sizes";
 import { store } from "./store";
 
@@ -172,6 +173,30 @@ export const parked: object | undefined = undefined;
 export const resultKeys: ViewProps = {};
 /** The area around a sheet or a drawer. A press there closes it. */
 export const veil: PressableProps = {};
+/** Close a menu instead of opening the one of the browser above it. */
+export const dismissed = (_close: () => void): PressableProps => ({});
+
+// The ways to the menu of a row.
+
+/** Whether a long press opens it. A mouse has a button for that. */
+export const holds: boolean = true;
+/** The finger of a long press presses nothing more when it is lifted. */
+export const lifted = () => {};
+/** A press that lasts selects no text in a row that it opens the menu of. */
+export const unselectable: ViewStyle = {};
+/**
+ * The right button and the menu key. Spread it on the View around the row. A
+ * press inside a selected text belongs to the browser.
+ */
+export const summons = (_open: (at: Anchor) => void): ViewProps => ({});
+/** Where the control stands that was pressed. */
+export const bounds = (_event: GestureResponderEvent): Anchor | undefined =>
+  undefined;
+/**
+ * Whether a mouse or the focus of a key is in the View that gets the rest. What
+ * only they can press shows then.
+ */
+export const useNear = (): [near: boolean, around: ViewProps] => [false, {}];
 /**
  * Hide what is `covered` from screen readers, and keep the keyboard out of it.
  * The focus moves into a surface that opens `above` others and returns to

@@ -102,8 +102,9 @@ import { date, divider, number, stamp, tr } from "./text.js";
  * @property {{ label: string, rows: Step[] }} [workers] Executor jobs.
  *
  * A row of the menu. One with a request asks its question first. `danger`
- * marks what destroys something.
- * @typedef {{ key: string, label: string, icon: string, danger?: boolean, request?: import("./compose.js").Request }} MenuRow
+ * marks what destroys something. `value` is what a switch is set to, and
+ * `detail` says why it could not change.
+ * @typedef {{ key: string, label: string, icon: string, danger?: boolean, value?: string, detail?: string, disabled?: boolean, request?: import("./compose.js").Request }} MenuRow
  * @typedef {{ key: string, title?: string, detail?: string, hint?: string, rows: MenuRow[] }} MenuGroup
  */
 

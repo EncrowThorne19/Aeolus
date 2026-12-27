@@ -1520,8 +1520,14 @@ const cases = {
     await reach("subject-gone");
     const after = await item("subject-gone").evaluate((row) => {
       const all = [...row.closest("#panel-left").querySelectorAll("button")];
-      return all[all.indexOf(row) + 1].dataset.testid;
+      const { testid } = all[all.indexOf(row) + 1].dataset;
+      return testid.startsWith("more-")
+        ? all[all.indexOf(row) + 2].dataset.testid
+        : testid;
     });
+    // The button for its menu has the focus and goes with it.
+    await page.keyboard.press("Tab");
+    await at("more-subject-gone");
     data.detach("gone");
     await ui.gone("subject-gone");
     await at(after);

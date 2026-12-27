@@ -38,6 +38,10 @@ them without a build step. The app's `tsc` checks their JSDoc types.
   sends neither `key` nor `last`. Then the directory and the order of the
   snapshot count. Nothing that a model writes may move a row. The same module
   keeps the folded projects of a device.
+- `menu.js` decides what the menu of a conversation offers and where it opens
+  beside a row. The terminal lists the same entries in the same order in
+  `tui/src/shell/menu.rs`. Build it for the ID and the present state, never for
+  what a row showed.
 - `moves.js` names the rows of a list whose order changes, so that a browser
   holds the others in place. Take the keys of such a list from it.
 - `usage.js` reduces every limit to one share for each architect and account

@@ -160,6 +160,8 @@ async function open(name, options = {}) {
   const page = await context.newPage();
   page.setDefaultTimeout(8000);
   page.on("console", (message) => {
+    // react-native-web says so of the right button of a mouse.
+    if (/^Cannot record touch end without/.test(message.text())) return;
     if (["error", "warning"].includes(message.type()))
       problems.push(`${name}: ${message.text()}`);
   });
@@ -203,6 +205,45 @@ async function open(name, options = {}) {
       await until(right, "rows").catch(() => {});
       assert.deepEqual(await ui.rows(), wanted);
     },
+    menu: (title) => page.getByRole("dialog", { name: title, exact: true }),
+    /** What the menu offers, without the value of a switch. */
+    entries: () =>
+      page
+        .locator('[data-testid^="action-"]')
+        .evaluateAll((rows) => rows.map((row) => row.innerText.split("\n")[0])),
+    focus: () => page.evaluate(() => document.activeElement?.dataset.testid),
+    /** A finger that stays on a row, or moves before it does. */
+    async hold(id, dy = 0) {
+      const box = await page.getByTestId(id).boundingBox();
+      const [x, y] = [box.x + 90, box.y + box.height / 2];
+      const client = await context.newCDPSession(page);
+      const touch = (type, ...points) =>
+        client.send("Input.dispatchTouchEvent", { type, touchPoints: points });
+      await touch("touchStart", { x, y });
+      for (let i = 1; dy && i <= 8; i++)
+        await touch("touchMove", { x, y: y + (dy * i) / 8 });
+      await page.waitForTimeout(700);
+      await touch("touchEnd");
+      await client.detach();
+    },
+    /**
+     * The nodes of the list, and those that were drawn again since the last
+     * call. React gives a node other props then, also if nothing changes.
+     */
+    drawn: () =>
+      ui.list.evaluate((list) => {
+        const props = (node) =>
+          node[Object.keys(node).find((k) => k.startsWith("__reactProps"))];
+        const now = [...list.querySelectorAll("[data-testid]")];
+        const again = window.drawn_?.filter(
+          ([node, old]) => props(node) !== old,
+        );
+        window.drawn_ = now.map((node) => [node, props(node)]);
+        return {
+          nodes: now.length,
+          again: again?.map(([node]) => node.dataset.testid),
+        };
+      }),
     async shot(part) {
       assert.deepEqual(await overflowing(page), [], part);
       await page.screenshot({
@@ -530,6 +571,394 @@ const cases = {
     assert.deepEqual(await first(), [row, y]);
     await ui.end();
     console.log("ok moving");
+  },
+
+  /** A mouse and a key open the menu of a row, wherever the row stands. */
+  async menu() {
+    for (const [width, locale, dark] of [
+      [1440, "en", false],
+      [1440, "zh-CN", true],
+      [820, "zh-CN", false],
+    ]) {
+      const name = "menu-" + [width, locale].join("-");
+      const ui = await open(name, { width, locale, dark });
+      const { item, page, t, posts } = ui;
+      const row = item("subject-orders");
+      const more = item("more-subject-orders");
+      await row.waitFor();
+      assert.equal(await more.count(), 0);
+      const { height } = await row.boundingBox();
+      await row.hover();
+      await more.waitFor();
+      // It covers neither the title nor the question beside it.
+      const [title, button, mark] = await Promise.all([
+        row.getByText("Duplicate orders").boundingBox(),
+        more.boundingBox(),
+        item("notice-ask").locator("svg").boundingBox(),
+      ]);
+      assert(title.x + title.width <= button.x + 1, "the title");
+      assert(button.x + button.width <= mark.x, "the mark");
+      assert.equal((await row.boundingBox()).height, height);
+      await ui.shot("hover");
+      await more.click();
+      const menu = ui.menu("Duplicate orders after a double click");
+      await menu.waitFor();
+      const { x, y } = await menu.boundingBox();
+      assert(Math.abs(x - button.x) <= 1, "beside its button");
+      assert(Math.abs(y - button.y - button.height) <= 1, "below its button");
+      assert.deepEqual(await ui.entries(), [
+        t("Open"),
+        t("Delegation on/off"),
+        t("Conversation settings"),
+        t("Archive"),
+        t("Delete"),
+      ]);
+      await ui.shot("more");
+      await page.keyboard.press("Escape");
+      await menu.waitFor({ state: "detached" });
+
+      // The right button, near the lower edge of the window.
+      const last = ui.item("subject-notes");
+      await last.scrollIntoViewIfNeeded();
+      const box = await last.boundingBox();
+      await last.click({ button: "right", position: { x: 40, y: 20 } });
+      const other = ui.menu("Release notes");
+      await other.waitFor();
+      const at = await other.boundingBox();
+      assert(Math.abs(at.x - box.x - 40) <= 1, "at the mouse");
+      assert(at.y >= 8 && at.y + at.height <= 893, "inside the window");
+      assert.equal((await ui.entries())[3], t("Mark as read"));
+      await ui.shot("pointer");
+      // The right button beside it only closes it.
+      await page.mouse.click(width - 30, 890, { button: "right" });
+      await other.waitFor({ state: "detached" });
+
+      // The keys: the row, its button, the menu and back to where it was.
+      await page.keyboard.press("e");
+      for (let i = 0; i < 9 && (await ui.focus()) !== "subject-pay"; i++)
+        await page.keyboard.press("j");
+      assert.equal(await ui.focus(), "subject-pay");
+      await page.keyboard.press("Shift+F10");
+      const third = ui.menu("Payment callbacks");
+      await third.waitFor();
+      assert.equal((await ui.entries())[3], t("Stop"));
+      await until(async () => (await ui.focus()) === "action-open", "focus");
+      await page.keyboard.press("ArrowDown");
+      assert.equal(await ui.focus(), "action-delegation");
+      await page.keyboard.press("Escape");
+      await third.waitFor({ state: "detached" });
+      await until(async () => (await ui.focus()) === "subject-pay", "back");
+      await page.keyboard.press("Tab");
+      assert.equal(await ui.focus(), "more-subject-pay");
+      await page.keyboard.press("j");
+      assert.equal(await ui.focus(), "subject-cart");
+      await item("more-subject-pay").waitFor({ state: "detached" });
+      assert.deepEqual(posts, []);
+      assert.equal(await item("float").count(), 0);
+      await ui.end();
+      console.log("ok " + name);
+    }
+  },
+
+  /** A finger that stays opens the menu, and one that moves only scrolls. */
+  async held() {
+    for (const [width, locale, dark] of [
+      [390, "en", false],
+      [390, "zh-CN", true],
+      [700, "en", false],
+    ]) {
+      const name = "held-" + [width, locale].join("-");
+      const ui = await open(name, { width, locale, dark });
+      const { item, page, t, posts, list } = ui;
+      const row = item("subject-cart");
+      const menu = ui.menu("Cart totals");
+      await row.waitFor();
+      const rests = async () => {
+        await page.waitForTimeout(300);
+        const { nodes, again } = await ui.drawn();
+        return nodes > 20 && again?.length === 0;
+      };
+      await until(rests, "the list at rest");
+      await ui.hold("subject-cart");
+      await menu.waitFor();
+      await page.waitForTimeout(500);
+      assert.equal(await menu.count(), 1, "the finger is lifted");
+      assert.equal(await item("float").count(), 0, "nothing opens below it");
+      assert.equal(await page.evaluate(() => String(getSelection())), "");
+      // The row itself shows that it is pressed.
+      const { again } = await ui.drawn();
+      assert.deepEqual(
+        again.filter((id) => id !== "subject-cart"),
+        [],
+        "the list sleeps",
+      );
+      assert.deepEqual(await ui.entries(), [
+        t("Open"),
+        t("Delegation on/off"),
+        t("Conversation settings"),
+        t("Archive"),
+        t("Delete"),
+      ]);
+      await ui.shot("sheet");
+      const low = await item("action-delete").boundingBox();
+      assert(low.height >= 44);
+      // Whatever it opens leads back to the list, also in a drawer.
+      await item("action-configure").click();
+      await item("delegation").waitFor();
+      await item("close").last().click();
+      await ui.gone("delegation");
+      assert(await list.isVisible(), "the list");
+      assert.equal(await item("float").count(), 0);
+      await ui.hold("subject-cart");
+      await item("action-delete").click();
+      await item("dismiss").click();
+      await ui.gone("dismiss");
+      assert(await list.isVisible(), "the list after the question");
+      await ui.hold("subject-cart");
+      await menu.waitFor();
+      await page.keyboard.press("Escape");
+      await menu.waitFor({ state: "detached" });
+      assert(await list.isVisible(), "the list after the way back");
+      // A finger that scrolls, however long it stays on the row afterwards.
+      const before = await list.evaluate((node) => node.scrollTop);
+      await ui.hold("subject-cart", -90);
+      await page.waitForTimeout(400);
+      assert((await list.evaluate((node) => node.scrollTop)) > before + 20);
+      assert.equal(await menu.count(), 0, "a scroll opens nothing");
+      assert.equal(await item("float").count(), 0);
+      assert.deepEqual(posts, []);
+      // An archived one says what is known of it.
+      await item("group-archived").scrollIntoViewIfNeeded();
+      await item("group-archived").click();
+      await item("archived-old").scrollIntoViewIfNeeded();
+      await page.waitForTimeout(300);
+      await ui.hold("archived-old");
+      await item("restore").waitFor();
+      await item("close").last().click();
+      await ui.gone("restore");
+      await row.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(300);
+      await row.click();
+      await item("float").waitFor();
+      await ui.end();
+      console.log("ok " + name);
+    }
+  },
+
+  /** The row can move, change or go while its menu is open. */
+  async changes() {
+    let gate;
+    let refuse;
+    const answers = {};
+    const ui = await open("changes", {
+      width: 1440,
+      async answer(path) {
+        await gate;
+        const [, id] = /^inbox\/(.+)\/read$/.exec(path) ?? [];
+        if (id && refuse !== id) {
+          ui.state.inbox = ui.state.inbox.filter((n) => n.id !== id);
+          setTimeout(ui.publish);
+        }
+        return answers[path]?.() ?? { throughSeq: ui.state.throughSeq + 1 };
+      },
+    });
+    const { item, page, posts, publish, state } = ui;
+    const find = (id) => state.subjects.find((s) => s.id === id);
+    const menu = async (id) => {
+      await item("subject-" + id).click({ button: "right" });
+      await item("action-open").waitFor();
+    };
+    const toast = (text) => page.getByText(text).last().waitFor();
+    const value = () => item("action-delegation").innerText();
+    const closed = () => ui.gone("action-open");
+
+    // It moves, and the menu still belongs to the same conversation.
+    await menu("cart");
+    find("cart").last.at = Date.now() + minute;
+    state.subjects.splice(state.subjects.indexOf(find("orders")), 1);
+    state.inbox = state.inbox.filter((n) => n.subject !== "orders");
+    await publish();
+    await ui.gone("subject-orders");
+
+    // A switch on its way is one request for the menu and the settings.
+    let release;
+    gate = new Promise((done) => (release = done));
+    assert.equal(await value(), "Delegation on/off\nOff");
+    await item("action-delegation").click();
+    await until(async () => /Saving…$/.test(await value()), "saving");
+    await item("action-delegation").click({ force: true });
+    await item("action-configure").click();
+    await item("delegation").waitFor();
+    assert.match(await ui.menu("Conversation settings").innerText(), /Saving…/);
+    await item("delegation").click({ force: true });
+    await page.keyboard.press("Escape");
+    await ui.gone("delegation");
+    await menu("cart");
+    assert.match(await value(), /Saving…$/);
+    assert.deepEqual(
+      posts.map(({ path, body }) => [path, body.delegation]),
+      [["subjects/cart/configure", "inherit"]],
+    );
+    delete find("cart").delegation;
+    release();
+    gate = undefined;
+    await page.waitForTimeout(100);
+    // The daemon has said yes, and the list does not show it yet.
+    assert.match(await value(), /Saving…$/);
+    await publish();
+    await until(async () => /On$/.test(await value()), "the new value");
+    await item("subject-cart").getByTestId("on-mark").waitFor();
+    await page.keyboard.press("Escape");
+    await closed();
+    posts.length = 0;
+
+    // Both replies are read, one after the other, and a decision is not.
+    state.inbox = ["a", "b", "c"].map((id) => ({
+      id,
+      source: "run-notes",
+      subject: "notes",
+      kind: id === "c" ? "question" : "unread",
+      text: id,
+      ...(id === "c" && { needs: true }),
+    }));
+    await publish();
+    await item("notice-c").waitFor();
+    await menu("notes");
+    await item("action-read").click();
+    await closed();
+    await until(() => posts.length === 2 && state.inbox.length === 1, "read");
+    assert.deepEqual(
+      posts.map(({ path }) => path),
+      ["inbox/a/read", "inbox/b/read"],
+    );
+    await menu("notes");
+    assert.equal(await item("action-read").count(), 0);
+    await page.keyboard.press("Escape");
+    await closed();
+    posts.length = 0;
+
+    // The turn that the question was about, although another one runs by then.
+    await menu("pay");
+    await item("action-stop").click();
+    await item("confirm").waitFor();
+    state.runs[0].attempt = "two";
+    await publish();
+    await item("confirm").click();
+    await until(() => posts.length === 1, "stopped");
+    assert.deepEqual(
+      [posts[0].path, posts[0].body.expectedAttempt],
+      ["runs/run-pay/cancel", "one"],
+    );
+    await ui.gone("confirm");
+    await menu("pay");
+    state.runs = state.runs.filter((run) => run.subject !== "pay");
+    await publish();
+    await ui.gone("action-stop");
+
+    // It ends while its menu is open, and nothing is sent for it.
+    posts.length = 0;
+    state.subjects.splice(state.subjects.indexOf(find("pay")), 1);
+    await publish();
+    await toast("This conversation is deleted.");
+    await closed();
+    await menu("notes");
+    const [notes] = state.subjects.splice(
+      state.subjects.indexOf(find("notes")),
+      1,
+    );
+    state.archived.push({ ...notes, at: Date.now(), lastActivity: 1 });
+    await publish();
+    await toast("Archived · Release notes");
+    await closed();
+    assert.deepEqual(posts, []);
+    await ui.end();
+    console.log("ok changes");
+  },
+
+  /** The same menu for a result of the search and for running work. */
+  async elsewhere() {
+    for (const width of [390, 1440]) {
+      const ui = await open("elsewhere-" + width, {
+        width,
+        answer: () => ({ throughSeq: ui.state.throughSeq + 1 }),
+      });
+      const { item, page, phone, state, publish } = ui;
+      const press = (id) =>
+        phone ? ui.hold(id) : item(id).click({ button: "right" });
+      const steps = async () => (await ui.entries()).join();
+      if (phone) await item("activity").click();
+      const work = item("activity-run-pay");
+      await work.waitFor();
+      if (!phone) {
+        await work.hover();
+        await item("more-activity-run-pay").waitFor();
+        await ui.shot("activity");
+        // A text that is selected keeps the menu of the browser.
+        const text = item("work-run-pay").getByText("Reading the callback");
+        await text.evaluate((node) => {
+          getSelection().selectAllChildren(node);
+          const own = (event) => (window.own_ = event.defaultPrevented);
+          addEventListener("contextmenu", own);
+        });
+        await text.click({ button: "right" });
+        assert.equal(await page.evaluate(() => window.own_), false);
+        assert.equal(await item("action-open").count(), 0);
+        await page.evaluate(() => getSelection().removeAllRanges());
+        await text.click({ button: "right" });
+        assert.equal(await page.evaluate(() => window.own_), true);
+        await item("action-open").waitFor();
+        await page.keyboard.press("Escape");
+        await ui.gone("action-open");
+      }
+      await press("activity-run-pay");
+      await item("action-stop").waitFor();
+      if (!phone) {
+        // Beside the panel at the right edge there is no room for it.
+        const { x, width: across } = await ui
+          .menu("Payment callbacks")
+          .boundingBox();
+        assert(x + across <= width - 7, "inside the window");
+      }
+      assert.match(await steps(), /^Open,.*,Stop,Archive,Delete$/);
+      await ui.shot("activity-menu");
+      await page.keyboard.press("Escape");
+      await ui.gone("action-open");
+      if (phone) await item("projects").click();
+      await item("search-projects").first().click();
+      await item("search").fill("search ranking");
+      const result = item("result-subject-rank");
+      await result.waitFor();
+      if (!phone) {
+        // In line with the arrow at the end of its row.
+        await result.hover();
+        const more = item("more-result-subject-rank");
+        await more.waitFor();
+        const middle = ({ y, height }) => y + height / 2;
+        const arrow = await result.locator("svg").last().boundingBox();
+        const button = await more.boundingBox();
+        assert(Math.abs(middle(arrow) - middle(button)) <= 1, "one line");
+        assert(button.x + button.width <= arrow.x, "beside the arrow");
+        await ui.shot("search-hover");
+      }
+      await press("result-subject-rank");
+      await item("action-open").waitFor();
+      await ui.shot("search-menu");
+      // The way back closes the menu, and the search is as it was.
+      await page.keyboard.press("Escape");
+      await ui.gone("action-open");
+      assert.equal(await item("search").inputValue(), "search ranking");
+      // What the menu of a result changes shows in the results.
+      state.subjects.find((s) => s.id === "rank").title = "Search ranking B";
+      await publish();
+      await result.getByText("ranking B").waitFor();
+      await press("result-subject-rank");
+      await item("action-open").click();
+      await item("float").waitFor();
+      await ui.gone("search");
+      assert.equal(await item("float-title").innerText(), "Search ranking B");
+      await ui.end();
+      console.log("ok elsewhere " + width);
+    }
   },
 
   /** A long list draws what is near, and an older daemon sends less. */

@@ -157,6 +157,8 @@ export function delegationSwitch(id) {
     /** Where to post the request from `begin`. */
     path: "subjects/" + id + "/configure",
     observe,
+    /** Whether a change is on its way. It must not begin again then. */
+    busy: () => !!(sending || saving),
     /** @param {State} state @param {boolean} online */
     describe(state, online) {
       const current = view(state, id);

@@ -25,6 +25,8 @@ import {
   useDock,
   useTip,
 } from "../ui";
+import { unselectable } from "../ui/platform";
+import { MORE, useConversationMenu } from "./ConversationMenu";
 import { useTurn } from "./RunCard";
 import { WorkspaceStatus } from "./SidePage";
 import { useRepaint } from "./RunCardLines";
@@ -113,6 +115,7 @@ const steps = (part: Part | undefined) =>
   };
 const lean = ({ run, children, workers, ...card }: Card) => ({
   ...card,
+  subject: run.subject,
   open: target(run),
   children: steps(children),
   workers: steps(workers),
@@ -130,47 +133,59 @@ const WorkCard = memo(function WorkCard(props: {
   const styles = useStyles();
   const { card, onOpen } = props;
   const { since, elapsed, children, earlier, workers, waiting } = card;
+  const { near, around, ways, more } = useConversationMenu(
+    "activity-" + card.key,
+    card.title,
+    { id: card.subject },
+  );
   return (
     <View
       testID={"work-" + card.key}
       style={[styles.card, !props.first && styles.next]}
+      {...around}
     >
       {waiting && props.heads && (
         <Text kind="small" accessibilityRole="header">
           {tr("Waiting")}
         </Text>
       )}
-      <Press
-        id={"activity-" + card.key}
-        accessibilityRole="button"
-        accessibilityLabel={card.label}
-        onPress={() => onOpen(card.open)}
-        style={styles.line}
-      >
-        <View style={styles.fill}>
-          <Text kind="label" lines={1} style={styles.title}>
-            {card.title}
-          </Text>
-          <View style={styles.meta}>
-            <Text kind="small" lines={1} style={styles.shrink}>
-              {card.caption}
+      <View style={unselectable}>
+        <Press
+          id={"activity-" + card.key}
+          accessibilityRole="button"
+          accessibilityLabel={card.label}
+          onPress={() => onOpen(card.open)}
+          {...ways}
+          style={styles.line}
+        >
+          <View style={styles.fill}>
+            <Text kind="label" lines={1} style={styles.title}>
+              {card.title}
             </Text>
-            {(since ?? elapsed) !== undefined && (
-              <>
-                <Text kind="small">·</Text>
-                <View style={styles.clock}>
-                  <Elapsed since={since} elapsed={elapsed} />
-                </View>
-              </>
-            )}
+            <View style={styles.meta}>
+              <Text kind="small" lines={1} style={styles.shrink}>
+                {card.caption}
+              </Text>
+              {(since ?? elapsed) !== undefined && (
+                <>
+                  <Text kind="small">·</Text>
+                  <View style={styles.clock}>
+                    <Elapsed since={since} elapsed={elapsed} />
+                  </View>
+                </>
+              )}
+            </View>
           </View>
-        </View>
-        {waiting ? (
-          <RunMark mark="waiting" />
-        ) : (
-          <Dot tone={since !== undefined ? "live" : "muted"} />
-        )}
-      </Press>
+          {near ? (
+            <View style={styles.more} />
+          ) : waiting ? (
+            <RunMark mark="waiting" />
+          ) : (
+            <Dot tone={since !== undefined ? "live" : "muted"} />
+          )}
+        </Press>
+        {more(-4, 13)}
+      </View>
       <Text tone={waiting ? "amber" : "mid"} lines={4}>
         {card.nodes ? <Emphasis nodes={card.nodes} /> : card.text}
       </Text>
@@ -266,6 +281,7 @@ const useStyles = themed((c) => ({
     borderRadius: radius.control,
   },
   title: { fontSize: 16, letterSpacing: -0.4, fontWeight: "600" },
+  more: { width: MORE - 4 },
   steps: { gap: 4, paddingTop: 11, borderTopWidth: 1, borderColor: c.line },
   step: {
     minHeight: touch,

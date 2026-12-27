@@ -1,14 +1,12 @@
-import { View } from "react-native";
-import { menu, type MenuGroup } from "../../../client/navigation.js";
+import { menu } from "../../../client/navigation.js";
 import { tr } from "../../../client/text.js";
 import { inFull, useActions, useSession } from "../session";
-import { Icon, Row, Rows, Sheet, Text, themed, usePanels, useTip } from "../ui";
+import { Sheet } from "../ui";
+import { MenuGroups } from "./MenuGroups";
 
 /** The menu behind the header's last button. */
 export function Actions({ close }: { close: () => void }) {
-  const styles = useStyles();
   const { archive, fold, go, perform, show } = useActions();
-  const { docked } = usePanels().left;
   const subject = useSession((s) => s.subject);
   const project = useSession(inFull);
   const groups = useSession((s) => menu(s.state, s.page, s.subject));
@@ -26,53 +24,14 @@ export function Actions({ close }: { close: () => void }) {
   };
   return (
     <Sheet menu title={tr("Actions")} onClose={close}>
-      {groups.map((group, i) => (
-        <View key={group.key} style={i > 0 && styles.next}>
-          {!!group.title && <Heading group={group} />}
-          <Rows>
-            {group.rows.map(({ key, label, icon, danger, request }, index) => (
-              <View key={key} style={!docked && index > 0 && styles.line}>
-                <Row
-                  trailing={
-                    !docked && <Icon name="right" size={15} tone="muted" />
-                  }
-                  id={"action-" + key}
-                  icon={icon}
-                  title={label}
-                  tone={danger ? "red" : undefined}
-                  low={docked}
-                  onPress={() => {
-                    close();
-                    if (request) void perform(request, label);
-                    else open[key]?.();
-                  }}
-                />
-              </View>
-            ))}
-          </Rows>
-        </View>
-      ))}
+      <MenuGroups
+        groups={groups}
+        onChoose={({ key, label, request }) => {
+          close();
+          if (request) void perform(request, label);
+          else open[key]?.();
+        }}
+      />
     </Sheet>
   );
 }
-
-/** The project that the rows below are about. */
-function Heading({ group }: { group: MenuGroup }) {
-  const styles = useStyles();
-  return (
-    <View {...useTip(group.hint)} style={styles.heading}>
-      <Text kind="label" lines={1} accessibilityRole="header">
-        {group.title}
-      </Text>
-      <Text kind="small" lines={1} accessibilityLabel={group.hint}>
-        {group.detail}
-      </Text>
-    </View>
-  );
-}
-
-const useStyles = themed((c) => ({
-  line: { borderTopColor: c.line, borderTopWidth: 1 },
-  heading: { paddingTop: 5, paddingBottom: 6 },
-  next: { paddingTop: 6, borderTopWidth: 1, borderTopColor: c.line },
-}));

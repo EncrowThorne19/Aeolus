@@ -655,6 +655,41 @@ two equal names apart, by the same rules as the terminal.
   and a browser then loses the row that it holds in place.
   [One module](../../client/moves.js) gives whatever has moved a new key.
 
+### Menu of a conversation
+
+The row of a conversation has a menu in the project list, in the search and in
+Activity. [One module](../../client/menu.js) decides its entries, which have the
+same names and order in the terminal: Open, Delegation on/off, Conversation
+settings, Mark as read, Stop, Archive and Delete. It leaves out what an older
+daemon cannot do and what does not apply now, such as Stop without a running
+turn.
+
+- A finger that stays on a row opens it, and one that begins to scroll does not.
+  With a mouse the right button opens it, and so does a button that shows on the
+  row below the mouse or with the focus of a key. The menu key and Shift+F10
+  work on every row. A screen reader of the app offers it as an action. The
+  console has no menu. The row of an archived conversation leads to its
+  [sheet](#archive-and-restore) each way.
+- The press that opens the menu does not also open the conversation. The finger
+  is still down then, so lifting it presses nothing in the menu. The row selects
+  no text. A right button inside a selected text keeps the browser's own menu.
+- It is a sheet below 800 points. On a wider window it opens beside the mouse,
+  the button or the row, on the other side where there is no room, and never
+  beyond an edge. The way back and Escape close it before anything else.
+- What opens from it stands above the list, which stays where it is, also in a
+  drawer. The list is not drawn anew for that. Only Open leads into the
+  conversation.
+- It belongs to the ID of the conversation and not to the row. It follows every
+  snapshot, and each entry acts on the state at the moment of the press. If the
+  conversation is archived or deleted meanwhile, the menu closes and says so.
+- Stop asks as in the conversation and sends the turn and the attempt that the
+  question was about.
+- Mark as read sends one request after the other for each reply that nobody has
+  read and stops at the first refusal. A decision stays.
+- The switch for the delegation answers in the menu, which stays open for that.
+  A conversation has one switch for its menu and its settings. A change on its
+  way shows in both and is not sent a second time.
+
 ## Messages on their way
 
 A press on the button to send empties the field at once. The field keeps the

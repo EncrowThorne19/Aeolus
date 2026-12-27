@@ -29,6 +29,14 @@ jobs](delegation.md#turn-delegation-off-for-one-conversation). Beside a
 conversation, select the question mark to answer a question or the
 blue dot to visit an unread reply.
 A new reply and work in progress can belong to the same conversation.
+
+Right-click a conversation for its menu, or select the three dots that show on
+its row. From there you can turn its [delegation](#configure-a-conversation) on
+or off, open its settings, mark its replies as read, stop its task, archive or
+delete it, all without opening it. With the keyboard press the menu key or
+Shift+F10, and on a touchscreen keep your finger on the row. The results of the
+search and the cards under Activity have the same menu.
+
 On short screens, **Usage**, **Settings** and the light or dark mode switch
 share a row. When only their icons fit, hover to see their names.
 
@@ -496,6 +504,8 @@ dialog or a question is open, only its own keys and buttons work.
   the open project it goes back to the messages. `e` leads to the list again.
   After a project above the console, you are back on its row. With the single
   keys off, the frame stays on the row.
+- The tab key leads from the row of a conversation to the three dots for its
+  menu. The menu key and Shift+F10 open the menu too.
 - A conversation keeps the focus as it moves to another place. A new
   notice appears beside it. When a focused notice disappears, the frame
   goes to another row of the same conversation or to a neighboring row.

@@ -143,6 +143,11 @@ only the reason of a wait in amber. A heading is quieter than the titles below
 it, and folding it leaves its height as it was. Compare the list in Chinese at
 390, 700 and 1440, because the labels there have other widths.
 
+The button for the menu of a row takes the place of the time while a mouse is on
+the row. A mark beside it stays, and the row keeps its height. The menu begins
+with the title on a wide window, because it can cover the row. A switch in a menu
+names its value at the end of its line and leaves the menu open.
+
 ## Run details
 
 Put the title and agent beside a way back to the source.

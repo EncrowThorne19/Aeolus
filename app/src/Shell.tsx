@@ -21,6 +21,7 @@ import { Activity } from "./screens/Activity";
 import { ArchivedConversation } from "./screens/ArchivedConversation";
 import { AttemptDetail } from "./screens/AttemptDetail";
 import { Conversation } from "./screens/Conversation";
+import { ConversationMenu } from "./screens/ConversationMenu";
 import { ConversationName } from "./screens/ConversationName";
 import { ConversationSettings } from "./screens/ConversationSettings";
 import { Decision } from "./screens/Decision";
@@ -79,6 +80,7 @@ const sheets: {
   Actions,
   ArchivedConversation,
   Decision,
+  ConversationMenu,
   DeleteConversation,
   ConversationSettings,
   NewProject,

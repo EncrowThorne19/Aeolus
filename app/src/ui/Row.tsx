@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { View } from "react-native";
+import { View, type PressableProps } from "react-native";
 import { Icon, type IconId } from "./Icon";
 import { currentRow, line, link } from "./platform";
 import { Press } from "./Press";
@@ -36,6 +36,11 @@ export function Row(props: {
   /** Announced instead of the title and the detail. */
   label?: string;
   onPress?: () => void;
+  /** Its other ways, such as a long press. */
+  ways?: Pick<
+    PressableProps,
+    "onLongPress" | "accessibilityActions" | "onAccessibilityAction"
+  >;
   href?: string;
 }) {
   const styles = useStyles();
@@ -101,6 +106,7 @@ export function Row(props: {
       aria-disabled={props.disabled}
       disabled={props.disabled}
       onPress={props.onPress}
+      {...props.ways}
       {...(props.href && link(props.href))}
       fill={selected ? "selected" : "none"}
       style={[

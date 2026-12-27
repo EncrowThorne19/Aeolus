@@ -256,7 +256,12 @@ async function scenario(options) {
           !phone &&
           (node.closest("[data-testid=panel-left]") ||
             node.dataset.testid?.startsWith("action-"));
-        if (!row && width && (width < 44 || height < (line ? 36 : 44)))
+        // So is the button for the menu of a row.
+        const more = !phone && node.dataset.testid?.startsWith("more-");
+        const small = more
+          ? width < 28 || height < 28
+          : width < 44 || height < (line ? 36 : 44);
+        if (!row && width && small)
           faults.push(`${node.dataset.testid} is ${width} by ${height}`);
         if (!node.ariaLabel && !node.textContent)
           faults.push(`${node.dataset.testid} has no name`);

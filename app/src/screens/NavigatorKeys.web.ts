@@ -34,6 +34,9 @@ const panel = () => document.getElementById("panel-left");
 const find = (id: string) =>
   panel()?.querySelector<HTMLElement>(`[data-testid="${CSS.escape(id)}"]`);
 
+/** The button for the menu of a row belongs to the row. See ConversationMenu.tsx. */
+const rowOf = (id?: string) => id?.replace(/^more-/, "");
+
 /** The row that has the focus where it can be seen. */
 function held() {
   const { activeElement } = document;
@@ -81,7 +84,7 @@ function mover(
   let moving = false;
 
   function here() {
-    const id = held()?.dataset.testid;
+    const id = rowOf(held()?.dataset.testid);
     return rows.current.find((row) => row.id === id)?.id;
   }
   /**
@@ -199,7 +202,7 @@ export function useListKeys(links: Link[], sections: Section[]) {
         (within && "group-" + within.key));
   const at = useRef(open);
   const drawn = useRef(rows);
-  useHeirs((id) => heirs(drawn.current, rows, id));
+  useHeirs((id) => heirs(drawn.current, rows, rowOf(id)!));
   useLayoutEffect(() => {
     drawn.current = rows;
     at.current = open;

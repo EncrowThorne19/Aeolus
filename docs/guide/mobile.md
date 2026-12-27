@@ -257,6 +257,11 @@ architect may [delegate work](delegation.md#turn-delegation-off-for-one-conversa
 **Finishing jobs** means that it no longer may and that executor jobs still
 have to finish.
 
+Keep your finger on a conversation for its menu. There you can open its
+[settings](#settings-of-a-conversation), turn its delegation on or off, mark its
+replies as read, stop its task, archive or delete it without opening it. The
+results of the search and the cards under Activity have the same menu.
+
 Use **New** in the bottom bar to start a project. **Search** begins with
 your recent projects. Type to search titles, directories and messages.
 Choose **Projects** or **Messages** to narrow the results. The highlight
@@ -318,7 +323,8 @@ that fills a tablet, what concerns it stands first there.
 
 ### Archive a conversation
 
-Open the project, tap its name and select **Archive conversation**. The
+Keep your finger on the conversation in Projects and select **Archive**, or tap
+its name in the open conversation and select **Archive conversation**. The
 conversation leaves the list at once. Select **Undo** in the message to take it
 back. Aeolus does the same by itself [after 30 days without
 activity](configuration.md#archive-old-conversations). **Settings → General**
@@ -330,7 +336,8 @@ Open **Archived** at the end of Projects and press a conversation.
 
 ### Delete a conversation
 
-Open the project, tap its name and select **Delete conversation** at the end.
+Keep your finger on the conversation in Projects and select **Delete**, or tap
+its name in the open conversation and select **Delete conversation** at the end.
 The app lists what will be deleted and what stays before anything happens. The
 project directory and its Git history always stay. Only an empty folder of a
 conversation in General goes with it. The [browser

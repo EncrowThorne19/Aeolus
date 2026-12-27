@@ -37,7 +37,8 @@ import {
   useSince,
 } from "../ui";
 import { stands } from "../ui/motion";
-import { line } from "../ui/platform";
+import { line, unselectable } from "../ui/platform";
+import { MORE, useConversationMenu } from "./ConversationMenu";
 import { ListCell, useListKeys, useOpening } from "./NavigatorKeys";
 
 /** Below the last row. */
@@ -484,6 +485,12 @@ const SessionRow = memo(function SessionRow(props: {
   const { key, apart, status, shortcut, delegation, notice } = session;
   const age = useSince(session.at);
   const asks = !!shortcut && shortcut.notice?.mark !== "unread";
+  const { near, around, ways, more } = useConversationMenu(
+    key,
+    session.title,
+    session.open,
+    session.archived !== undefined,
+  );
   function press({ question, archived, open: place }: Session) {
     if (archived !== undefined)
       return show("ArchivedConversation", { subject: place.id });
@@ -497,10 +504,11 @@ const SessionRow = memo(function SessionRow(props: {
     else drawer();
   }
   return (
-    <View style={styles.line}>
+    <View style={[styles.line, unselectable]} {...around}>
       <View style={styles.grow}>
         <Row
           id={key}
+          ways={ways}
           title={session.title}
           detail={session.archived ?? session.text}
           detailTone={asks || notice ? "mid" : undefined}
@@ -516,6 +524,7 @@ const SessionRow = memo(function SessionRow(props: {
                   {apart}
                 </Text>
               )}
+              {near && <View style={styles.more} />}
               {status &&
                 (status.waiting ? (
                   <View style={styles.sign}>
@@ -528,6 +537,7 @@ const SessionRow = memo(function SessionRow(props: {
                 <View style={styles.sign} />
               ) : (
                 !status &&
+                !near &&
                 !!age && (
                   <Text kind="small" style={styles.age}>
                     {age}
@@ -563,6 +573,7 @@ const SessionRow = memo(function SessionRow(props: {
           <Sign mark={shortcut.notice.mark} />
         </Press>
       )}
+      {more(11 + 22 * (Number(!!status) + Number(!!shortcut)), low ? 2 : 3)}
     </View>
   );
 });
@@ -706,5 +717,7 @@ const useStyles = themed((c) => ({
     borderRadius: radius.pill,
   },
   line: { flexDirection: "row", alignItems: "center" },
+  // As high as the text beside it, so that the row keeps its height.
+  more: { width: MORE },
   grow: { flex: 1 },
 }));
