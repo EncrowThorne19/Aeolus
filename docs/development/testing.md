@@ -269,7 +269,8 @@ for conversations without a project. `general`
 checks the place, a failed creation, two conversations at once and adoption,
 and opens the state with v0.1.8, which
 needs the release tag. `general-daemon` does the same in a real daemon with a
-scripted client, once inside a Git repository.
+scripted client, once inside a Git repository, and reads the guidance that
+the client received.
 
 Exercise a replacement during dispatch and a failed enqueue. Verify that
 the original reminder and its dependent previews retire only with the

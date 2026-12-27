@@ -35,6 +35,13 @@ or count each other.
 - An adopted session or a new conversation with a directory below General
   belongs to General too. Its key is the first folder below the directory.
 
+`NOTES.md` directly in the General directory belongs to all conversations
+there. An architect in General gets its path with the
+[work guidance](../guide/profiles.md#project-work) and is asked to read it
+before work and to add stable facts, but no credentials. Aeolus neither
+creates nor reads the file. A managed worktree and an executor get no such
+guidance.
+
 ## Coordinate writers
 
 Equal keys and ancestor or descendant keys overlap. Separate subjects

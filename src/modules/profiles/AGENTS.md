@@ -9,8 +9,10 @@ work profile separate from model selection, login and session storage.
 - Do not persist MCP values in a run, a command line or an error.
 - Preserve project-local customization and native session identities.
   Fail closed if a requested source cannot be isolated.
+- Give an architect in General the path of the shared notes and never their
+  content, which would change the guidance with every fact.
 - Share directory traversal for nested instruction revisions. Each client chooses its file names and owns evidence of successful reads.
 
-Run `node --test tests/profiles.test.ts` with temporary homes. See
+Run `node --test tests/profiles.test.ts tests/general-daemon.test.ts` with temporary homes. See
 [configuration](../../../docs/specs/02-capability-hub.md) and the
 [repository rules](../../../AGENTS.md).

@@ -18,7 +18,7 @@ import { fileURLToPath } from "node:url";
 import { deletionFixture, git, safe, secret } from "./deletion-fixture.ts";
 import type { Subject } from "../src/core/db.ts";
 const { home, parseConfig, workspace } = await import("../src/core/config.ts");
-const { generalDirectory, place, unchanged } =
+const { generalDirectory, generalNotes, place, unchanged } =
   await import("../src/core/general.ts");
 const { attach } = await import("../src/modules/sessions/external.ts");
 const { inspect } = await import("../src/modules/worktrees/index.ts");
@@ -56,6 +56,7 @@ test("the directory is absolute, outside of private data and below the home dire
   const read = (general: unknown) => parseConfig({ general }, settings);
   assert.equal(parseConfig({}, settings).general, undefined);
   assert.equal(generalDirectory({}), root);
+  assert.equal(generalNotes({}), join(root, "NOTES.md"));
   const chosen = join(outside, "talks");
   assert.deepEqual(read({ directory: chosen }).general, { directory: chosen });
   assert.equal(generalDirectory({ general: { directory: chosen } }), chosen);

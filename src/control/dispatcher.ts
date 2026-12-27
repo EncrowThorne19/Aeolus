@@ -54,7 +54,7 @@ import {
   identity,
   type Config,
 } from "../core/config.ts";
-import { newPlace, unchanged } from "../core/general.ts";
+import { generalNotes, newPlace, unchanged } from "../core/general.ts";
 import { queueAfterReview, Store, type Subject, type Run } from "../core/db.ts";
 import { activeWorkspaces, claim, conflict, otherSessions } from "../core/workspace.ts";
 import {
@@ -1021,6 +1021,7 @@ export class Dispatcher {
       !r.parent || adapter?.workProfile
         ? workProfile(this.cfg.dir, s.cwd, s.key)
         : undefined;
+    if (work && !r.parent && s.general) work.notes = generalNotes(this.cfg);
     const others = otherSessions(
       r.checkout ? this.db.subject(r.subject) : s,
       activeWorkspaces(this.db.db),

@@ -15,7 +15,7 @@ Existing subjects accept direct replies even when routing is unavailable.
 | `credentials/NAME.token` beside the JSON file | Private token for a built-in [executor account reader](../guide/executor-routing.md#private-credentials) |
 | `delegation.yaml` beside the JSON file | Task assignments and optional [executor routing](14-executor-routing.md) |
 | `~/.local/state/aeolus/` | Private database, socket, worker files, and generated instructions |
-| `~/.local/share/aeolus/general/` | Folders of the conversations without a project. See [General](09-workspaces.md#general). |
+| `~/.local/share/aeolus/general/` | Folders of the conversations without a project and their shared `NOTES.md`. See [General](09-workspaces.md#general). |
 
 Set `AEOLUS_CONFIG` to the JSON file path and `AEOLUS_HOME` to the state
 directory. Keep the configuration in a dedicated directory outside your

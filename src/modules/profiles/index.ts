@@ -196,6 +196,17 @@ export function workProfile(
 export const projectGuidance =
   "Before changing a file, check the applicable AGENTS.md and CLAUDE.md instructions from the project root through the target directory. Include new files and changes made with shell commands. Recheck on directory changes. More specific guidance applies within its scope.";
 
+// Name the notes only. Their content would change the revision of the
+// guidance with every fact.
+const generalGuidance = (notes: string) =>
+  `This conversation belongs to no project. Its working directory is a folder of its own. All such conversations share the notes in ${JSON.stringify(notes)}. If the file exists, read it before you start. Add stable facts that the user states, such as machines and preferences. Create the file for the first one and keep existing entries. Never write credentials there.`;
+
 export function workInstructions(profile: WorkProfile) {
-  return [profile.instructions, projectGuidance].filter(Boolean).join("\n\n");
+  return [
+    profile.instructions,
+    projectGuidance,
+    profile.notes && generalGuidance(profile.notes),
+  ]
+    .filter(Boolean)
+    .join("\n\n");
 }

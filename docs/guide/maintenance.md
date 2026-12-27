@@ -570,9 +570,9 @@ archives anything. To see when it last looked, read `at` and `hold` in
 
 ## Conversations in General
 
-The folders are in `~/.local/share/aeolus/general` or in the [directory you
-chose](configuration.md#conversations-without-a-project), not in the state
-directory. Include that directory in a backup. If a folder is
+The folders and `NOTES.md` are in `~/.local/share/aeolus/general` or in the
+[directory you chose](configuration.md#conversations-without-a-project), not in
+the state directory. Include that directory in a backup. If a folder is
 missing, its conversation cannot continue. Restore it at the same path.
 
 Nothing is converted and the database version stays the same. The mark for
@@ -581,7 +581,7 @@ General is an optional field in the existing record.
 v0.1.8 can open the same state. Before you start it, remove the `general`
 section from `config.json`, because it rejects unknown settings. It shows
 conversations in General as ordinary projects, one for each folder, and goes
-on with them. If the General
+on with them. It does not mention `NOTES.md` to them. If the General
 directory is inside a Git repository, v0.1.8 refuses to continue these
 conversations with "Configuration or workspace changed". It keeps the new
 fields, so everything is back after the next update.

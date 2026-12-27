@@ -57,6 +57,10 @@ For example, put a reusable review checklist in
 console example. Each client advertises the skill using its own
 discovery mechanism. Keep client-specific behavior out of shared skills.
 
+An architect of a conversation
+[without a project](configuration.md#conversations-without-a-project) also gets
+the path of the notes that these conversations share.
+
 ```text
 ~/.config/aeolus/
   config.json

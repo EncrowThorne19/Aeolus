@@ -500,6 +500,11 @@ that contains it, or part of the state or configuration directory. Without
 the setting, a daemon with its own `AEOLUS_HOME` uses that path with
 `-general` at the end.
 
+All conversations in General share the file `NOTES.md` in that directory. An
+architect reads it before work and adds facts that you state, such as the
+names of your machines or a preference. You can edit or delete it at any
+time. Do not write passwords into it.
+
 Versions without General reject the `general` setting. Remove it before a
 [downgrade](maintenance.md#conversations-in-general).
 

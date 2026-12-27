@@ -1,5 +1,5 @@
 // Conversations without a project, from a client's request to the folder on
-// the disk. Every client is a fixture.
+// the disk and the instructions of the architect. Every client is a fixture.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
@@ -92,6 +92,47 @@ test("a General conversation gets a private folder of its own at the first use",
   const project = (await f.until(completed(subjectId))).subjects.at(-1);
   assert(!("general" in project));
   assert.equal(project.key, f.cwd);
+});
+
+test("only a General conversation learns the path of the shared notes", async (t) => {
+  const f = await setup();
+  t.after(f.close);
+  const notes = f.dir + "/state-general/NOTES.md";
+  const text = "hello";
+  const { subjectId } = await f.api("projects/create", { text, general: true });
+  const s = (await f.until(completed(subjectId))).subjects[0];
+  const project = await f.api("projects/create", { text, cwd: f.cwd });
+  await f.until(completed(project.subjectId));
+  const [general] = calls(s.cwd);
+  assert(general.system.includes(JSON.stringify(notes)), general.system);
+  assert.match(general.system, /read it before you start/);
+  assert.match(general.system, /Never write credentials there/);
+  assert(!calls(f.cwd)[0].system.includes("NOTES.md"));
+  assert(!existsSync(notes), "nobody creates it in advance");
+
+  // Another fact changes neither the guidance nor its revision.
+  const revision = () => {
+    const db = new DatabaseSync(f.dir + "/state/state.sqlite");
+    try {
+      return db
+        .prepare(
+          "SELECT json_extract(body,'$.workRevision') AS r FROM subjects WHERE id=?",
+        )
+        .get(subjectId)!.r;
+    } finally {
+      db.close();
+    }
+  };
+  const before = revision();
+  assert(before);
+  writeFileSync(notes, "The lamp is in the attic.");
+  await f.api(`subjects/${subjectId}/send`, { text: "and now" });
+  await f.until(
+    (v) => v.runs.filter((r: any) => r.status === "completed").length === 3,
+  );
+  assert.equal(revision(), before);
+  assert.equal(calls(s.cwd)[1].system, general.system);
+  assert(!general.system.includes("attic"));
 });
 
 test("General inside a Git repository keeps its conversations apart", async (t) => {

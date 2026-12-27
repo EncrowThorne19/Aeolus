@@ -1,6 +1,6 @@
 // The General directory holds conversations that need no project files. Each
 // one gets a folder of its own there, so that a stuck conversation never
-// blocks another.
+// blocks another. The notes beside the folders belong to all of them.
 import { mkdirSync, realpathSync, rmdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { isAbsolute, join, resolve } from "node:path";
@@ -28,6 +28,8 @@ export const generalDirectory = (cfg: Settings) =>
         ? home + "-general"
         : join(homedir(), ".local/share/aeolus/general"),
   );
+export const generalNotes = (cfg: Settings) =>
+  join(generalDirectory(cfg), "NOTES.md");
 
 // An existing directory. Below General the first folder is the project, also
 // inside a Git repository.
