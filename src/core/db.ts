@@ -39,6 +39,9 @@ export type Subject = {
   title: string;
   naming?: "awaiting" | "ready" | "running" | "generated" | "manual" | "failed";
   titleRevision?: string;
+  // Completed turns since the last automatic name or attempt at one. Owned by
+  // core/title.ts. Unlike `turns` it goes on when the session is replaced.
+  titleTurns?: number;
   titleIcon?: SubjectIcon;
   appearance?: Appearance;
   effortPreference?: { adapter: string; level: string };
@@ -981,7 +984,7 @@ export class Store {
           return x;
         }),
       // Report the delegation switch only when it is effectively off.
-      subjects: subjects.map((s) => ({
+      subjects: subjects.map(({ titleTurns, ...s }) => ({
         ...s,
         titleIcon: isSubjectIcon(s.titleIcon) ? s.titleIcon : undefined,
         appearance: visibleAppearance(s.appearance),

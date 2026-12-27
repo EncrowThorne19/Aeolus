@@ -550,6 +550,25 @@ model no longer receives the ones that started, answered or
 cancelled work, or the requests they used. Aeolus cannot recognize older
 direct answers about a deleted project, so the model can still see them.
 
+## Names of conversations
+
+Aeolus [checks an automatic name](terminal.md#name-a-conversation) after ten
+more answered messages. The count is an optional `titleTurns` field on the
+subject, next to an index. Both leave the database version unchanged and need
+no conversion. Existing conversations start to count after the update, so it
+causes no requests by itself. A restart and a new native session keep the
+count.
+
+While the console module is off or no fast model is configured, the count goes
+on without requests. When they return, each conversation that is due gets one
+request, one after another.
+
+v0.1.7 and v0.1.8 open the same state. They ignore the field, ask for no
+refresh and keep the count, but do not add to it. A name that you gave with a
+client stays there. The current version goes on with the count after the next
+update. Earlier versions have no rename command for clients. Rename in their
+console instead.
+
 ## Archived conversations
 
 The archive needs no conversion and leaves the database version unchanged.

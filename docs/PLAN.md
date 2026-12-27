@@ -81,7 +81,7 @@ the following checks to review ownership changes.
 | 1 | Inbox | Read one of two results in the same subject and reconnect. Preserve the other item. |
 | 2 | Interaction | Answer a specific question once across concurrent clients. Keep unrelated work moving. |
 | 3 | Adoption | Choose one external session, confirm it and resume its original history on the next turn. |
-| 4 | Naming | Generate a title from bounded content and preserve a manual rename against late results. |
+| 4 | Naming | Generate a title from bounded content, check it again as the work moves on and preserve a manual rename against late results. |
 | 5 | Removal | Confirm the exact scope, reject active work and distinguish unpinning, detaching and deleting. |
 
 ## Possible extensions

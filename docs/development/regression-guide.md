@@ -323,6 +323,7 @@ and the [terminal script](../../tui/tests/terminal.py).
 | Failure mechanism | Required observation | Check |
 | --- | --- | --- |
 | Automatic naming races a manual rename | The manual title survives delayed inference, another turn and a restart. | [Titles](../../tests/titles.test.ts) |
+| A refresh of a title repeats a billed request, turns a good title into `failed` or refuses a console message | Count the requests after nine and ten turns, a failure, turns during a request, a rotation and a restart in the middle. Rename, archive and delete while a request runs. Require the old title, no event for an equal one and the dispatch of a message that was being routed. | [Titles](../../tests/titles.test.ts) |
 | An old confirmation affects new work or deletion replays after a crash | Check the binding again, reject active work and interrupt pending native writes on restart. | [Visibility](../../tests/visibility.test.ts) and [removal](../../tests/removal.test.ts) |
 | A directory match starts a new conversation with no native history | Confirm a particular native ID, reject staleness and verify the first resume does not fall back to creation. | [Adoption](../../tests/adoption.test.ts) and [native probe](../PROBES.md#local-session-capabilities) |
 | A managed session disappears from a fresh console search | Link the original subject without starting work. Check mixed choices, a stale binding and the exact next request after restart. | [Adoption](../../tests/adoption.test.ts) and [tmux](../../tui/tests/tmux.py) |

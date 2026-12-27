@@ -43,7 +43,8 @@ checks and version discovery. Keep scheduling in control.
 - `title.ts` owns the name of a conversation: what a valid one is, who gave it
   and which revision and event a change writes. Set a name only through
   `setTitle`. A name that nobody asked for keeps `titleRevision`, or it would
-  refuse a console message that is being routed.
+  refuse a console message that is being routed. `countTurn` counts the turns
+  until the next look at an automatic name, across rotations and restarts.
 - Keep dirty checkout detection separate from the published package version.
 - Keep a choice of the user for every client in `preferences.ts`, one row for each, never in `config.json`, which clients do not write. Read an unknown value as the default and leave rows of other versions alone. Check both in `tests/preferences.test.ts`.
 - `appearance.ts` keeps the icon and color of a conversation for v0.1.7 clients only. Never advertise or extend it. Filter names on read and change only explicitly patched fields. Check restart and older whole-record writes in `tests/subject-appearance.test.ts`.

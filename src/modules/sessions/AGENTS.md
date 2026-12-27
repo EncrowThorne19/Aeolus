@@ -30,12 +30,14 @@ Console compaction has a separate lifecycle.
   settlement find the same entry by its ID, so a reply never appears twice.
 - Store the one-line `conclusion` of a completed turn with its settlement. It
   is for the lists of a client. Keep it out of work packets and routing.
+- Report each answered top-level turn to `countTurn` once, on settlement.
+  Automatic naming depends on it. Keep the count out of the binding.
 - Give each daemon-written entry its typed `kind`. Never derive provenance
   from the role label.
 
 ## Verification
 
-Run `node --test tests/core.test.ts tests/daemon.test.ts tests/handoff.test.ts tests/work.test.ts tests/bindings.test.ts tests/continuity.test.ts tests/delegation-recovery.test.ts tests/adoption.test.ts tests/deletion-native.test.ts`.
+Run `node --test tests/core.test.ts tests/daemon.test.ts tests/handoff.test.ts tests/work.test.ts tests/bindings.test.ts tests/continuity.test.ts tests/delegation-recovery.test.ts tests/adoption.test.ts tests/deletion-native.test.ts tests/titles.test.ts`.
 Exercise rotation during live input, restart, large evidence and repeated
 rotation. Verify the original constraints survive.
 

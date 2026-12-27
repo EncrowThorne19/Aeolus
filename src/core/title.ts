@@ -5,6 +5,10 @@ import { id } from "./config.ts";
 import type { Store, Subject } from "./db.ts";
 import { known } from "./deleted.ts";
 
+// The work of a conversation moves on. After this many completed turns an
+// automatic name is compared with it again, and a missing one is retried.
+export const refreshAfter = 10;
+
 export function validTitle(title: string) {
   return (
     title.length > 0 &&
@@ -27,14 +31,26 @@ export function setTitle(
     throw Error(
       "Use a name of 1 to 80 characters on one line, without control characters or credentials.",
     );
+  const renamed = origin !== "automatic" || title !== s.title;
   s.title = title;
   s.naming = origin === "manual" ? "manual" : "generated";
   // Decisions that refer to the previous name have to be made again. A name
   // that nobody asked for must not refuse a message on its way.
   if (origin !== "automatic") s.titleRevision = id();
+  delete s.titleTurns;
   db.put("subjects", s);
-  db.event("subject.renamed", s.id);
+  if (renamed) db.event("subject.renamed", s.id);
   return s;
+}
+
+// The architect has answered a turn of the user.
+export function countTurn(db: Store, subject: string) {
+  const s = db.subject(subject);
+  if (s.naming === "awaiting") s.naming = "ready";
+  else if (s.naming === "generated" || s.naming === "failed")
+    s.titleTurns = (s.titleTurns ?? 0) + 1;
+  else return;
+  db.put("subjects", s);
 }
 
 // What the user wrote or what the architect answered, newest first. Adopted
@@ -67,7 +83,7 @@ function automatic(db: Store, s: Subject) {
   const [answer] = visibleTexts(db, s.id, "Architect");
   const naming = answer === undefined ? "awaiting" : "ready";
   if (s.naming === naming) return;
-  db.put("subjects", { ...s, naming });
+  db.put("subjects", { ...s, naming, titleTurns: undefined });
   db.event("subject.configured", s.id);
 }
 
