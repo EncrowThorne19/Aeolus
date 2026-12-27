@@ -10,7 +10,6 @@ import { Strips } from "./GalleryUsage";
 import {
   AgentMark,
   Brand,
-  SubjectMark,
   Glass,
   Appear,
   Badge,
@@ -328,7 +327,6 @@ function Components() {
       >
         <Flow>
           <Brand />
-          <SubjectMark mark={{ icon: "radio", color: "grape" }} />
           <Glass style={styles.island}>
             <Icon name="pulse" tone="green" />
           </Glass>

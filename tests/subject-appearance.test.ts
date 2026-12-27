@@ -4,9 +4,7 @@ import { setImmediate as settle } from "node:timers/promises";
 import { call, consoleFixture, project } from "./console-fixture.ts";
 import type { Subject } from "../src/core/db.ts";
 import type { Inference } from "../src/contracts/model.ts";
-import { subjectIcons } from "../src/core/appearance.ts";
 
-const { readSuggestion } = await import("../src/modules/mainstage/titles.ts");
 const { browserState } = await import("../src/server/browser-state.ts");
 
 function subject(): Subject {
@@ -22,63 +20,19 @@ function subject(): Subject {
   };
 }
 
-test("a title may suggest only an installed mark, never drawing instructions", () => {
-  for (const icon of subjectIcons)
-    assert.deepEqual(
-      readSuggestion(JSON.stringify({ title: "地图优化", icon })),
-      { title: "地图优化", icon },
-    );
-  assert.deepEqual(readSuggestion(" Plain title\n"), { title: "Plain title" });
-  for (const icon of [
-    null,
-    {},
-    ["radio"],
-    "__proto__",
-    "x.svg",
-    "https://invalid.example",
-    " Radio ",
-    "<svg/>",
-  ])
-    assert.deepEqual(
-      readSuggestion(JSON.stringify({ title: "Sync", icon, color: "red" })),
-      { title: "Sync" },
-    );
-  for (const title of [
-    null,
-    {},
-    123,
-    "",
-    "a".repeat(81),
-    "multi\nline",
-    "token=unused-example-123456789",
-    "\u202ehidden",
-  ])
-    assert.throws(() =>
-      readSuggestion(JSON.stringify({ title, icon: "book" })),
-    );
-  for (const input of [
-    "{",
-    "{}",
-    '{"title":"cut',
-    "{".repeat(1100),
-    "line\nbreak",
-  ])
-    assert.throws(() => readSuggestion(input));
-});
-
-test("a late title saves its suggestion without overriding choices or an active binding", async (t) => {
+test("a late title changes neither the stored icon, the choices nor an active binding", async (t) => {
   const gate = Promise.withResolvers<Inference>();
   const f = consoleFixture(t, () => gate.promise);
   const a = subject(),
     b = subject();
-  f.db.create({ ...a, naming: "ready" });
+  f.db.create({ ...a, titleIcon: "plane", naming: "ready" });
   f.db.create(b);
   f.db.entry(a.id, "You", "Map startup");
   f.stage.tick();
   await settle();
   assert.equal(f.requests.length, 1);
   assert.equal(f.requests[0].kind, "title");
-  assert.match(f.requests[0].system, /mountain/);
+  assert.doesNotMatch(f.requests[0].system, /icon|JSON/i);
   const configure = (appearance: object) =>
     f.dispatcher.action(`/v1/subjects/${a.id}/configure`, { appearance });
   const read = browserState(f.dispatcher);
@@ -99,7 +53,6 @@ test("a late title saves its suggestion without overriding choices or an active 
     ...working,
     naming: "generated",
     title: "Map launch",
-    titleIcon: "mountain",
   });
   assert.deepEqual(f.db.subject(b.id), b);
   f.restart();
@@ -110,10 +63,10 @@ test("a late title saves its suggestion without overriding choices or an active 
   assert.deepEqual(f.db.subject(a.id).appearance, { color: "mint" });
   configure({ color: null });
   assert(!Object.hasOwn(f.db.subject(a.id), "appearance"));
-  assert.equal(f.db.subject(a.id).titleIcon, "mountain");
+  assert.equal(f.db.subject(a.id).titleIcon, "plane");
 });
 
-test("regeneration changes the recommendation only and manual naming keeps both choices", async (t) => {
+test("a new name keeps the stored icon and both choices", async (t) => {
   const a = subject();
   const f = consoleFixture(t, (request, exchangeId) => {
     if (request.kind === "title")
@@ -143,7 +96,7 @@ test("regeneration changes the recommendation only and manual naming keeps both 
     icon: "flask",
     color: "teal",
   });
-  assert.equal(f.db.subject(a.id).titleIcon, "database");
+  assert.equal(f.db.subject(a.id).titleIcon, "book");
   assert.equal(f.requests.filter((r) => r.kind === "title").length, 1);
 });
 
@@ -248,16 +201,14 @@ test("old records need no migration and older whole-record edits preserve displa
   });
   assert.deepEqual(version(), original);
   // A newer daemon might know a different icon. Never copy its untrusted value to a client.
-  f.db.db
-    .prepare("UPDATE subjects SET body=? WHERE id=?")
-    .run(
-      JSON.stringify({
-        ...old,
-        titleIcon: "../bad",
-        appearance: { ...old.appearance, icon: "<svg>", extra: 1 },
-      }),
-      a.id,
-    );
+  f.db.db.prepare("UPDATE subjects SET body=? WHERE id=?").run(
+    JSON.stringify({
+      ...old,
+      titleIcon: "../bad",
+      appearance: { ...old.appearance, icon: "<svg>", extra: 1 },
+    }),
+    a.id,
+  );
   const shown = f.db.snapshot().subjects.find((s) => s.id === a.id)!;
   assert.deepEqual(shown.appearance, { color: "mint" });
   assert.equal(shown.titleIcon, undefined);

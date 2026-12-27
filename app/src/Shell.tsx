@@ -9,7 +9,6 @@ import {
 } from "react";
 import { Animated, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { identity } from "../../client/appearance.js";
 import { header, panelButton, windowTitle } from "../../client/navigation.js";
 import { tr } from "../../client/text.js";
 import { exists, same } from "../../client/trail.js";
@@ -49,7 +48,6 @@ import {
 import {
   headerHeight,
   touch,
-  SubjectMark,
   fold,
   IconButton,
   MenuPlace,
@@ -343,11 +341,6 @@ function Header({ writing }: { writing: boolean }) {
         }
       : undefined;
   useWindowTitle(useSession((s) => windowTitle(s.state, s.page, s.subject)));
-  const mark = useSession((s) => {
-    const match =
-      s.page === "chat" && s.state.subjects.find((row) => row.id === s.subject);
-    return match ? identity(match) : undefined;
-  });
   const phone = panels.phone;
   const secondary = page !== "chat";
   const dock = phone && page === "chat" && !writing;
@@ -408,7 +401,6 @@ function Header({ writing }: { writing: boolean }) {
           />
         )
       )}
-      {mark && large && <SubjectMark mark={mark} size={40} />}
       <View style={[styles.names, panels.left.shown && styles.aside]}>
         <ConversationName
           page={page}

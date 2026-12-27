@@ -2,8 +2,6 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { inChinese } from "./client-language.ts";
 // @ts-expect-error Shared modules run directly without a compilation step.
-import { identity } from "../client/appearance.js";
-// @ts-expect-error Shared modules run directly without a compilation step.
 import { recent, search } from "../client/search.js";
 
 const project = (id: string, change = {}) => ({
@@ -48,7 +46,6 @@ test("search lists projects before messages and visits neither", () => {
   assert.deepEqual(projects[0], {
     key: "subject-three",
     kind: "project",
-    mark: identity({ id: "three" }),
     title: plain("Project three"),
     text: { before: "/", match: "work", after: "/three" },
     open: { id: "three" },
@@ -73,8 +70,6 @@ test("search lists projects before messages and visits neither", () => {
   assert.equal(search(state, "item 3!", "projects").groups.length, 0);
   assert(search(state, "item 3!", "projects").empty);
   assert.equal(search(state, " ", "messages").groups[0].key, "recent");
-  assert.equal(messages[0].mark, undefined);
-  assert.deepEqual(messages[2].mark, identity({ id: "one" }));
   // A group without a match has no heading either.
   assert.deepEqual(
     search(state, "item 3!").groups.map((g: any) => g.key),

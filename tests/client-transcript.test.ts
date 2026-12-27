@@ -342,27 +342,47 @@ test("a folded turn shows a short excerpt and hides what must be read first", ()
     open[1].actions.map((a: any) => a.key),
     ["read"],
   );
-  // A press on the line opens the project at this reply. Its request unfolds.
+  // A press on either line opens the project at this reply.
   assert.deepEqual(reply.open, { id: "p", entry: "reply" });
-  assert.equal(ask.open, undefined);
+  assert.deepEqual(ask.open, reply.open);
+  assert.equal(open[0].open, undefined);
   // A project shows its own text without folds or links.
   assert.equal(talk.view(state, "p").rows[1].folded, false);
   assert.equal(talk.view(state, "p").rows[1].source, undefined);
 });
 
+test("both lines of a folded turn open the same place", () => {
+  const places = (state: any, turn?: string) => {
+    const talk = web.transcript();
+    if (turn) talk.toggle(turn);
+    const { rows } = talk.view(state, "main");
+    assert(rows.every((r: any) => r.folded || r.kind === "folded"));
+    return rows.map((r: any) => r.open);
+  };
+  // At work the project has no reply to go to yet.
+  const project = { id: "p", entry: undefined };
+  assert.deepEqual(places(passed("running"), "exchange:x"), [project, project]);
+  // Before anything came of it there is one line, which opens the request.
+  const alone = folded({ timeline: [{ target: 0, entries: [0] }] });
+  assert.deepEqual(places(alone), [{ id: "p", entry: "ask" }]);
+  // An answer of the console itself leads nowhere, so its turn unfolds.
+  const own = snapshot({
+    exchanges: [{ id: "x", text: "Both", status: "done", answer: "Yes." }],
+    timeline: [{ exchange: 0, entries: [] }],
+  });
+  assert.deepEqual(places(own, "exchange:x"), [undefined, undefined]);
+});
+
 test("a turn names its project once, at the request", () => {
   const state = folded();
-  const chosen = { icon: "plane", color: "mint" };
-  state.subjects[0].appearance = chosen;
   const talk = web.transcript();
-  const [short] = talk.view(state, "main").rows;
-  assert.deepEqual(short.source.mark, chosen);
+  // Folded it is the only name of the conversation in the row.
+  assert.equal(talk.view(state, "main").rows[0].source.title, "Parser");
   talk.toggle("entry:ask");
   const [ask, reply] = talk.view(state, "main").rows;
   assert.deepEqual(ask.source, {
     label: "atlas · Parser",
     title: "Parser",
-    mark: chosen,
     open: { id: "p", entry: "ask" },
   });
   assert.equal(reply.source, undefined);
@@ -370,7 +390,6 @@ test("a turn names its project once, at the request", () => {
   const lost = talk.view(state, "main").rows[0].source;
   assert.equal(lost.label, "Subject");
   assert.equal(lost.title, "Subject");
-  assert.equal(lost.mark, undefined);
   // A request that names none leaves the link to the first row with one.
   state.exchanges = [{ id: "x", text: "Both", status: "done" }];
   state.entries.push({ ...state.entries[1], id: "second" });

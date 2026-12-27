@@ -14,7 +14,6 @@ import type {
 import type { Notice } from "../../core/inbox.ts";
 import { deletedTarget, isDeleted } from "../../core/deleted.ts";
 import type { Conversations } from "./archive.ts";
-import type { TitleSuggestion } from "./titles.ts";
 import type { Plan } from "./router.ts";
 import { answerText } from "../../contracts/question.ts";
 import { requestText } from "./compiler.ts";
@@ -199,11 +198,7 @@ export function currentTarget(db: Store, t: Target) {
   return s;
 }
 
-export function rename(
-  db: Store,
-  job: Management,
-  suggestion?: TitleSuggestion,
-) {
+export function rename(db: Store, job: Management, suggestion?: string) {
   const s = currentTarget(db, job.target);
   const change = job.change;
   if (
@@ -211,9 +206,7 @@ export function rename(
     (change.operation !== "rename" && change.operation !== "regenerate")
   )
     throw Error("Cannot rename this conversation.");
-  s.title = change.operation === "rename" ? change.title : suggestion!.title;
-  if (change.operation === "regenerate" && suggestion?.icon)
-    s.titleIcon = suggestion.icon;
+  s.title = change.operation === "rename" ? change.title : suggestion!;
   s.naming = change.operation === "rename" ? "manual" : "generated";
   s.titleRevision = id();
   db.put("subjects", s);

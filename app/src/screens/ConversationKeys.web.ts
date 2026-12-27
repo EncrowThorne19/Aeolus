@@ -44,6 +44,8 @@ function reader(now: RefObject<Now>) {
   let marked: HTMLElement | undefined;
   /** Whether it had the focus before the rows were drawn again. */
   let had = false;
+  /** The row whose arrow had it, from the keyboard. */
+  let arrow: string | undefined;
   /** Where a key leads, until the list stands still there with the focus. */
   let goal:
     | { key: string; then?: () => void; rests: number; tries: number }
@@ -245,10 +247,18 @@ function reader(now: RefObject<Now>) {
       fold: key(turn),
       open,
     },
-    look: () => void (had = !!marked && document.activeElement === marked),
+    look() {
+      const at = document.activeElement;
+      had = !!marked && at === marked;
+      arrow = at?.matches("[aria-expanded]:focus-visible")
+        ? focused()
+        : undefined;
+    },
     /** After every drawing. */
     drawn() {
       const { rows } = now.current;
+      // A folded turn of a project has no arrow. The turn takes the focus.
+      if (arrow && document.activeElement === document.body) go(arrow, false);
       if (waiting && waiting.rows !== rows) {
         const { forward } = waiting;
         waiting = undefined;

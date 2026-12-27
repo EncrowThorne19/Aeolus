@@ -317,7 +317,6 @@ test("the snapshot lists the newest 200 deletions without titles", async (t) => 
   assert.deepEqual(features.subjects, [
     "configure",
     "delete",
-    "appearance",
     "archive",
     "restore",
   ]);

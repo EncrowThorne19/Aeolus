@@ -1,5 +1,5 @@
 import { createContext, memo, useContext } from "react";
-import { View } from "react-native";
+import { View, type PressableProps } from "react-native";
 import { stamp } from "../../../client/text.js";
 import { release } from "../../../client/compose.js";
 import type {
@@ -23,7 +23,6 @@ import {
   Icon,
   Markdown,
   Press,
-  SubjectMark,
   radius,
   Text,
   themed,
@@ -170,13 +169,13 @@ function Written({
           ]}
         />
       )}
-      {/* The button that was pressed stays, and with it the focus. */}
+      {/* The button that was pressed stays if it can unfold the turn again. */}
       <Tools row={row} divided={divided} near={near} />
       {/* What a press unfolds or folds. A row that only comes into reach of
           the reader is there at once. */}
       <Appear still again={String(row.folded)}>
         {row.folded ? (
-          <Folded row={row} />
+          <Folded row={row} paired={paired} />
         ) : (
           <Open row={row} near={near} paper={paper} />
         )}
@@ -185,7 +184,13 @@ function Written({
         <Text
           kind="small"
           selectable
-          style={row.folded ? styles.inset : row.mine && styles.right}
+          style={
+            row.folded
+              ? row.open
+                ? styles.edge
+                : styles.inset
+              : row.mine && styles.right
+          }
         >
           {row.reason}
         </Text>
@@ -261,19 +266,21 @@ function Tools({
   const hint = useHint("fold");
   const { turn, folded, source } = row;
   const author = row.mine && !folded;
-  if (!turn && !author) return null;
+  // A press on a folded turn of a project unfolds nothing.
+  const folds = turn && !row.open;
+  if (!folds && !author) return null;
   return (
     <View
       style={[
         styles.tools,
-        !!turn && styles.turnTools,
+        !!folds && styles.turnTools,
         beside(row) && !author && styles.beside,
         author && styles.byline,
         author && beside(row) && styles.levelByline,
         beside(row) && !author && place(row, divided),
       ]}
     >
-      {turn && (
+      {folds && (
         <Press
           id={"fold-" + row.key}
           tip={turn.label + (hint ? ` (${hint})` : "")}
@@ -283,11 +290,7 @@ function Tools({
           onPress={() => fold(row)}
           style={styles.fold}
         >
-          {folded && source?.mark ? (
-            <SubjectMark mark={source.mark} size={30} />
-          ) : (
-            <Chevron open={!folded} tone="mid" />
-          )}
+          <Chevron open={!folded} tone="mid" />
         </Press>
       )}
       {source && !folded && <Source source={source} />}
@@ -319,12 +322,7 @@ const place = (row: Message, divided: boolean) => ({
   top: divided ? (row.source ? 6 : 18) : 0,
 });
 
-function Source(props: {
-  source: NonNullable<Message["source"]>;
-  /** Beside the excerpt of a folded request. */
-  short?: boolean;
-}) {
-  const { source } = props;
+function Source({ source }: { source: NonNullable<Message["source"]> }) {
   const styles = useStyles();
   const { peek } = useActions();
   return (
@@ -333,11 +331,11 @@ function Source(props: {
       accessibilityRole="link"
       accessibilityLabel={source.label}
       onPress={() => peek(source.open.id, source.open.entry)}
-      style={[styles.source, props.short && styles.short]}
+      style={styles.source}
     >
       <View style={styles.chip}>
         <Text kind="small" tone="mid" lines={1} style={styles.shrink}>
-          {props.short ? (source.title ?? source.label) : source.label}
+          {source.label}
         </Text>
         <Icon name="link" size={11} tone="mid" />
       </View>
@@ -345,47 +343,75 @@ function Source(props: {
   );
 }
 
-/** The request of a folded turn, beside the mark that unfolds it. */
-function Folded({ row }: { row: Message }) {
-  const styles = useStyles();
+/**
+ * What a press on either line of a folded turn does. It opens the project, or
+ * unfolds a turn that has none.
+ */
+function useLine(row: Message | FoldedTurn, label: string): PressableProps {
   const fold = useContext(Fold);
+  const { peek } = useActions();
+  const { open } = row;
+  if (!open) return { ...folded(label), onPress: () => fold(row) };
+  return {
+    // The text of a button cannot be selected.
+    accessibilityRole: "link",
+    accessibilityLabel: label,
+    onPress: () => peek(open.id, open.entry),
+  };
+}
+
+/** The request of a folded turn. */
+function Folded({ row, paired }: { row: Message; paired: boolean }) {
+  const styles = useStyles();
+  const { open, source } = row;
+  const text = [row.excerpt, source?.label].filter(Boolean);
+  const press = useLine(row, [row.label, ...text].join(". "));
   return (
-    <View style={styles.request}>
-      <Press
-        tip={row.time + "\n" + row.excerpt}
-        {...folded(row.label + ". " + row.excerpt)}
-        onPress={() => fold(row)}
-        style={[styles.folded, styles.level]}
-      >
-        {!row.mine && (
-          <Text kind="label" lines={1} style={styles.author}>
-            {row.name}
-          </Text>
-        )}
-        <Text kind="label" lines={1} style={[styles.excerpt, styles.title]}>
-          {row.excerpt}
+    <Press
+      id={open && "open-" + row.key}
+      tip={[row.time, ...text].join("\n")}
+      {...press}
+      // The result below leads to the same place and has a name of its own.
+      {...(open && paired && { tabIndex: -1 })}
+      style={[styles.folded, open && styles.edge, paired && styles.first]}
+    >
+      {!row.mine && (
+        <Text kind="label" lines={1} style={styles.author}>
+          {row.name}
         </Text>
-        {!!row.unread && (
-          <Text kind="small" tone="accent">
-            {row.unread}
+      )}
+      <Text kind="label" lines={1} style={[styles.excerpt, styles.title]}>
+        {row.excerpt}
+      </Text>
+      {!!row.unread && (
+        <Text kind="small" tone="accent">
+          {row.unread}
+        </Text>
+      )}
+      {/* The name of a message that was not delivered says that already. */}
+      {!!row.receipt && row.receipt !== row.name && (
+        <Text kind="small" lines={1} style={styles.shrink}>
+          {row.receipt}
+        </Text>
+      )}
+      {source && (
+        <View style={[styles.chip, styles.short]}>
+          <Text
+            kind="small"
+            tone="body"
+            lines={1}
+            style={[styles.shrink, styles.title]}
+          >
+            {source.title ?? source.label}
           </Text>
-        )}
-        {/* The name of a message that was not delivered says that already. */}
-        {!!row.receipt && row.receipt !== row.name && (
-          <Text kind="small" lines={1} style={styles.shrink}>
-            {row.receipt}
-          </Text>
-        )}
-      </Press>
-      {row.source && <Source short source={row.source} />}
-    </View>
+          <Icon name="link" size={11} tone="mid" />
+        </View>
+      )}
+    </Press>
   );
 }
 
-/**
- * What came of a folded turn, or where it is. A press opens its project at
- * that reply. Without a project it unfolds the turn, as its request does.
- */
+/** What came of a folded turn, or where it is. */
 function Result({
   row,
   paper,
@@ -396,33 +422,25 @@ function Result({
   paired: boolean;
 }) {
   const styles = useStyles();
-  const fold = useContext(Fold);
-  const { peek } = useActions();
   const { mark, name, word, text, tone, jobs, clock, unread, open } = row;
-  const press = open
-    ? {
-        id: "open-" + (row.run ?? row.key),
-        // The text of a button cannot be selected.
-        accessibilityRole: "link" as const,
-        accessibilityLabel: row.label,
-        onPress: () => peek(open.id, open.entry),
-      }
-    : { ...folded(row.label), onPress: () => fold(row) };
+  const press = useLine(row, row.label);
   return (
     <View
       testID={row.run ? "run-" + row.run : "entry-" + row.key}
       style={[styles.tile, paper && styles.paper, paired && styles.last]}
     >
       <Press
+        id={open && "open-" + (row.run ?? row.key)}
         tip={[row.time, row.label].filter(Boolean).join("\n")}
         {...press}
-        style={[styles.folded, styles.result]}
+        style={[
+          styles.folded,
+          styles.result,
+          open && styles.edge,
+          paired && styles.last,
+        ]}
       >
-        {mark && (
-          <View style={styles.mark}>
-            <RunMark mark={mark} />
-          </View>
-        )}
+        {mark && <RunMark mark={mark} />}
         <Text kind="small" tone="mid" lines={1} style={styles.author}>
           {name}
         </Text>
@@ -443,7 +461,13 @@ function Result({
         {clock && <Elapsed since={clock.since} elapsed={clock.ms} />}
       </Press>
       {row.actions.length > 0 && (
-        <View style={[styles.actions, styles.inset]}>
+        <View
+          style={[
+            styles.actions,
+            styles.below,
+            open ? styles.edge : styles.inset,
+          ]}
+        >
           {row.actions.map((action) => (
             <Act
               key={pinned(action.key, action.request ?? action.question)}
@@ -618,6 +642,8 @@ const useStyles = themed((c) => ({
   right: { textAlign: "right" },
   // Below the source of the turn, beside the mark.
   inset: { paddingLeft: touch + 4 },
+  // A folded turn of a project has no mark beside it.
+  edge: { paddingLeft: 16 },
   // The icons, not their touch targets, line up with the text.
   tools: {
     flexDirection: "row",
@@ -629,15 +655,8 @@ const useStyles = themed((c) => ({
   // The middle of the button is that of the first line, folded or not.
   beside: { position: "absolute", zIndex: 1, top: 0, left: 0, marginTop: 0 },
   turnTools: { marginLeft: 2 },
-  request: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    paddingRight: 8,
-  },
-  result: { paddingLeft: 17, paddingRight: 15, gap: 7 },
+  result: { gap: 7 },
   title: { fontWeight: "600" },
-  level: { flex: 1 },
   narrow: { marginLeft: 30 },
   fold: {
     width: touch,
@@ -656,16 +675,16 @@ const useStyles = themed((c) => ({
     paddingHorizontal: 4,
     borderRadius: radius.control,
   },
-  short: { minWidth: touch, maxWidth: "38%", justifyContent: "center" },
+  short: { maxWidth: "38%" },
   folded: {
     minHeight: touch,
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
     paddingLeft: touch + 4,
-    borderRadius: radius.control,
+    paddingRight: 16,
+    borderRadius: radius.card,
   },
-  mark: { width: 14, alignItems: "center" },
   author: { flexShrink: 0, maxWidth: "34%", fontWeight: "600" },
   excerpt: { flex: 1, minWidth: 0 },
   told: { paddingLeft: gutter, paddingTop: 2 },
@@ -691,5 +710,7 @@ const useStyles = themed((c) => ({
   },
   receipt: { marginTop: 3 },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  // Off the round corner of the card.
+  below: { paddingBottom: 14 },
   answer: { marginTop: 9 },
 }));

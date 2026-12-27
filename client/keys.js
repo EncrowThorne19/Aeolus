@@ -243,10 +243,8 @@ export function opens(here, rows, at) {
   const row = rows[at];
   if (row?.kind === "progress")
     return { turn: { run: row.run.id, attempt: row.run.attempt } };
-  if (row?.kind === "folded" || (row?.kind === "message" && row.folded)) {
-    const line = row.kind === "folded" ? row : result(rows, at);
-    return line?.open ? { place: line.open } : { unfold: row };
-  }
+  if (row?.kind === "folded" || (row?.kind === "message" && row.folded))
+    return row.open ? { place: row.open } : { unfold: row };
   if (row?.kind !== "message") return;
   const { link, source } = row.entry;
   if (link && link !== here) return { place: { id: link, entry: source } };

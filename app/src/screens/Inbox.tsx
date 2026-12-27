@@ -6,12 +6,10 @@ import {
   type InboxRow,
   type InboxSection,
 } from "../../../client/decision.js";
-import { identity } from "../../../client/appearance.js";
 import { tr, number } from "../../../client/text.js";
 import { useActions, useSession } from "../session";
 import {
   AgentMark,
-  SubjectMark,
   CompactButton,
   Dot,
   Empty,
@@ -112,18 +110,6 @@ const Notices = memo(function Notices({ section }: { section: InboxSection }) {
   );
 });
 
-function ProjectGlyph({ subject }: { subject: string }) {
-  const mark = useSession(({ state }) => {
-    const match = state.subjects.find((s) => s.id === subject);
-    return match && identity(match);
-  });
-  return mark ? (
-    <SubjectMark mark={mark} size={36} />
-  ) : (
-    <Icon name="wind" tone="mid" />
-  );
-}
-
 const Notice = memo(function Notice(props: {
   row: InboxRow;
   first: boolean;
@@ -180,15 +166,15 @@ const Notice = memo(function Notice(props: {
         onPress={press}
         style={styles.target}
       />
-      <View
-        pointerEvents="none"
-        aria-hidden
-        style={[styles.mark, props.row.mark !== "unread" && styles.symbol]}
-      >
+      <View pointerEvents="none" aria-hidden style={styles.mark}>
         {mark === "unread" ? (
           <Dot tone="accent" />
         ) : (
-          <ProjectGlyph subject={row.open.subject} />
+          <Icon
+            name={mark === "quiet" ? "clock" : mark}
+            tone="amber"
+            size={16}
+          />
         )}
       </View>
       <View pointerEvents="box-none" style={styles.body}>
@@ -201,13 +187,6 @@ const Notice = memo(function Notice(props: {
             >
               {title}
             </Text>
-            {mark !== "unread" && (
-              <Icon
-                name={mark === "quiet" ? "clock" : mark}
-                tone="amber"
-                size={15}
-              />
-            )}
             {wide && from}
             {wide && <View style={styles.fill} />}
             <Text kind="small" style={styles.time}>
@@ -274,10 +253,10 @@ const useStyles = themed((c) => ({
     marginHorizontal: -8,
     borderRadius: radius.control,
   },
-  // Beside the first line.
-  symbol: { width: 36, height: 36, marginTop: 3 },
+  // Beside the first line. A dot keeps the room of a symbol, so that the
+  // titles of all sections line up.
   mark: {
-    width: 10,
+    width: 16,
     height: 21,
     alignItems: "center",
     justifyContent: "center",

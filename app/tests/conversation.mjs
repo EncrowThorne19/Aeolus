@@ -194,6 +194,11 @@ async function client(name, options = {}) {
       ]);
       return box.y - edge.y;
     },
+    /** With the key. A press on the folded turn of a project opens that. */
+    async unfold(name) {
+      await item("open-ask-" + name).focus();
+      await page.keyboard.press("z");
+    },
     /** The test ID of the text in the middle of the screen. */
     middle: () =>
       list.evaluate((list) => {
@@ -633,28 +638,51 @@ const cases = {
     const ui = await client("folding");
     const { page, item, place, wheel, still, pinned, rest } = ui;
     // The console folds every turn but the last ones of its own.
-    const key = (i) => "fold-ask-notes" + i;
-    await item(key(999)).waitFor();
+    const ask = (i) => "entry-ask-notes" + i;
+    await item("open-ask-notes999").waitFor();
     assert((await place()).left <= 1);
-    const button = item(key(999));
-    assert.equal(await button.getAttribute("aria-expanded"), "false");
-    assert.equal(await button.getAttribute("aria-label"), "Expand turn");
     await ui.shot("folded");
-    const request = item("entry-ask-notes999");
+    const request = item(ask(999));
     const result = item("entry-reply-notes999");
-    const projectLink = request.getByRole("link", { name: /Field notes/ });
-    await projectLink.waitFor();
-    assert.equal(await projectLink.innerText(), "Field notes");
-    const [tile, link] = await Promise.all([
-      button.boundingBox(),
-      request.getByRole("link").boundingBox(),
-    ]);
-    assert(
-      tile.width >= 44 && tile.height >= 44 && tile.x + tile.width <= link.x,
+    // No button promises to unfold the turn of a project. Each line is a link,
+    // and the tab key stops at one of them.
+    assert.equal(await request.getByRole("button").count(), 0);
+    const [asks, says] = [request, result].map((row) => row.getByRole("link"));
+    assert.match(
+      await asks.getAttribute("aria-label"),
+      /^You .*Request 999: .* · Field notes$/s,
     );
-    const above = await request.boundingBox();
-    const below = await result.boundingBox();
+    assert.match(await says.getAttribute("aria-label"), /^Claude/);
+    assert.deepEqual([await asks.count(), await says.count()], [1, 1]);
+    assert.deepEqual(
+      [
+        await asks.getAttribute("tabindex"),
+        await says.getAttribute("tabindex"),
+      ],
+      ["-1", "0"],
+    );
+    const boxes = await Promise.all(
+      [request, asks, says, result].map((part) => part.boundingBox()),
+    );
+    const [above, line, reply, below] = boxes;
     assert(Math.abs(above.y + above.height - below.y) <= 1, "one surface");
+    assert(line.height >= 44 && reply.height >= 44, "both lines are targets");
+    // All of the card answers a press, from edge to edge.
+    for (const part of [line, reply]) {
+      assert(Math.abs(part.x - below.x) <= 1);
+      assert(Math.abs(part.width - below.width) <= 1);
+    }
+    assert(Math.abs(line.y + line.height - reply.y) <= 1, "no gap");
+    // The text of the request begins where the state of the result does.
+    const start = (part) => part.evaluate((n) => n.getBoundingClientRect().x);
+    const [asked, came] = await Promise.all([
+      start(request.getByText(/^Request 999: /).first()),
+      start(says.locator(":scope > *").first()),
+    ]);
+    assert(Math.abs(asked - came) < 1, `one edge: ${asked} and ${came}`);
+    assert(asked - below.x <= 16, "at the inner edge of the card");
+    ok("a folded turn of a project is one target without an arrow");
+
     // At the end, where the list would otherwise follow the new text. React
     // draws on a message to itself, which takes some frames on a busy page.
     for (const late of [0, 120]) {
@@ -667,70 +695,72 @@ const cases = {
             }
           : post;
       }, late);
-      for (const expanded of ["true", "false"]) {
-        const label = `a fold at the end, drawn after ${late} ms`;
-        await still(key(999), label, () => button.click());
-        assert.equal(await button.getAttribute("aria-expanded"), expanded);
-        await ui.shot("end-" + expanded);
-      }
+      const label = `a fold at the end, drawn after ${late} ms`;
+      const button = item("fold-ask-notes999");
+      await still(ask(999), label, () => ui.unfold("notes999"));
+      assert.equal(await button.getAttribute("aria-expanded"), "true");
+      assert.equal(await button.getAttribute("aria-label"), "Fold turn");
+      await ui.shot("end-true");
+      await still(ask(999), label, () => button.click());
+      assert.equal(await button.count(), 0);
+      await ui.shot("end-false");
     }
     await page.evaluate(() => {
       MessagePort.prototype.postMessage = window.post;
     });
     await item("latest").waitFor({ state: "detached" });
     await wheel(-1500);
-    const middle = await ui.list.evaluate((list) => {
+    const name = await ui.list.evaluate((list) => {
       const { top, height } = list.getBoundingClientRect();
-      return [...list.querySelectorAll('[data-testid^="fold-"]')].find(
-        (n) => n.getBoundingClientRect().top > top + height / 3,
-      ).dataset.testid;
+      return [...list.querySelectorAll('[data-testid^="open-ask-"]')]
+        .find((n) => n.getBoundingClientRect().top > top + height / 3)
+        .dataset.testid.slice("open-ask-".length);
     });
-    for (let i = 0; i < 2; i++)
-      await still(middle, "a fold in the middle", () => item(middle).click());
-    ok("the pressed row stays while its turn unfolds and folds");
+    const middle = "entry-ask-" + name;
+    const fold = item("fold-ask-" + name);
+    await still(middle, "unfolding in the middle", () => ui.unfold(name));
+    await still(middle, "folding in the middle", () => fold.click());
+    ok("the row stays while its turn unfolds and folds");
 
-    // The excerpt of the reply opens the project there. The turn stays folded.
+    // Whatever is pressed on the card, the project opens at the reply. The
+    // turn stays folded.
     const before = await ui.top(middle);
-    const name = middle.replace("fold-ask-", "");
-    await item("open-reply-" + name).click();
     const float = item("float");
-    await float.getByText(`Reply ${name} begins here.`).waitFor();
-    await page.keyboard.press("Escape");
-    await float.waitFor({ state: "detached" });
-    assert.equal(await item(middle).getAttribute("aria-expanded"), "false");
-    assert.equal(await ui.top(middle), before);
-    ok("the result of a turn opens its project and moves nothing");
+    const card = item("open-ask-" + name);
+    const { width } = await card.boundingBox();
+    for (const [part, position] of [
+      [card, { x: 4, y: 22 }],
+      [card, { x: width - 4, y: 40 }],
+      [card.getByText("Field notes")],
+      [item("open-reply-" + name)],
+    ]) {
+      await part.click({ position });
+      await float.getByText(`Reply ${name} begins here.`).waitFor();
+      await float.getByTestId("highlight").waitFor();
+      await page.keyboard.press("Escape");
+      await float.waitFor({ state: "detached" });
+      assert.equal(await fold.count(), 0);
+      assert.equal(await ui.top(middle), before);
+    }
+    ok("a press on a folded turn opens its project and moves nothing");
 
     // The turn survives a visit to another conversation, with its place.
-    await item(middle).click();
-    await until(
-      async () => (await item(middle).getAttribute("aria-expanded")) === "true",
-      "the turn unfolds",
-    );
+    await ui.unfold(name);
+    await fold.waitFor();
     await ui.open("notes");
     await ui.open("main");
     assert(Math.abs((await ui.top(middle)) - before) <= 1);
-    assert.equal(await item(middle).getAttribute("aria-expanded"), "true");
-    await item(middle).click();
+    assert.equal(await fold.getAttribute("aria-expanded"), "true");
+    const left = (await fold.boundingBox()).x - (await ui.list.boundingBox()).x;
+    assert(left < 24, "the arrow is at the left edge: " + left);
+    await fold.click();
     ok("an unfolded turn stays unfolded");
 
-    // The mark is at the left edge, also beside a message of the user.
     await item("latest").click();
-    await item(key(999)).waitFor();
-    const edge = async () => (await button.boundingBox()).x;
-    const x = await edge();
-    await button.click();
-    await item("entry-ask-notes999")
-      .getByText(/^Request 999: /)
-      .waitFor();
-    assert.equal(await edge(), x);
-    await button.click();
-    assert.equal(await edge(), x);
+    await item("open-ask-notes999").waitFor();
     // The list holds the pressed row until it has landed. Only then does it
     // follow what comes next.
     await item("latest").waitFor({ state: "detached" });
-    assert(x - (await ui.list.boundingBox()).x < 24, "left " + x);
-    ok("the mark of a turn does not move");
 
     // The first line is the byline on an open message, the preview when folded.
     data.exchange("own", "Which checks are open?", "None of them.");
@@ -758,7 +788,7 @@ const cases = {
       const off = middle - (line.y + line.height / 2);
       assert(Math.abs(off) <= 2, `${label} is ${off} beside its line`);
       assert(mark.x + mark.width <= line.x, label + " covers nothing");
-      return Math.round(middle - row.y);
+      return [Math.round(middle - row.y), mark.x];
     };
     assert.equal(await own.getAttribute("aria-expanded"), "true");
     const open = await beside("the open mark");
@@ -772,7 +802,7 @@ const cases = {
       async () => (await own.getAttribute("aria-expanded")) === "false",
       "the turn folds",
     );
-    assert.equal(await beside("the folded mark"), open);
+    assert.deepEqual(await beside("the folded mark"), open);
     ok("the turn control stays beside the byline or preview");
     // The fixture sends this last reply while the previous press may
     // still hold the list. Bring it into view before measuring the press.
@@ -919,17 +949,17 @@ const cases = {
     const ui = await client("folding-all");
     const { item, place, wheel, still, pinned, rest } = ui;
     // The first and the last turn of the page.
-    const [first, last] = [988, 999].map((i) => "fold-ask-notes" + i);
+    const [first, last] = ["notes988", "notes999"];
     // The font of code arrives with the first code block and changes its height.
     await ui.open("notes");
     await ui.open("main");
-    await item(last).waitFor();
+    await item("open-ask-" + last).waitFor();
     const all = async (action) => {
       await item("more").click();
       await item("action-" + action).click();
       await item("action-" + action).waitFor({ state: "detached" });
     };
-    const open = (id) => item(id).getAttribute("aria-expanded");
+    const open = async (name) => (await item("fold-ask-" + name).count()) > 0;
     const height = async () => {
       await rest(300);
       return ui.list.evaluate((n) => n.scrollHeight);
@@ -938,11 +968,11 @@ const cases = {
     await all("fold");
     const folded = await height();
     await pinned("unfolding all at the end", () => all("unfold"));
-    assert.equal(await open(last), "true");
+    assert.equal(await open(last), true);
     const unfolded = await height();
     assert(unfolded > folded + 3000, `${folded} -> ${unfolded}`);
     await pinned("folding all at the end", () => all("fold"));
-    assert.equal(await open(last), "false");
+    assert.equal(await open(last), false);
     assert.equal(await height(), folded);
     ok("the end stays at the end while all turns unfold and fold");
 
@@ -954,23 +984,26 @@ const cases = {
       await until(async () => Math.abs((await ui.top(id)) - 12) <= 1, id);
     };
     const ask = "entry-ask-notes992";
-    const request = "fold-ask-notes992";
+    const request = "notes992";
     await align(ask);
-    assert((await ui.top(first)) < 0, "the list is away from the beginning");
-    await still(request, "unfolding all", () => all("unfold"));
-    assert.equal(await open(request), "true");
+    assert(
+      (await ui.top("entry-ask-" + first)) < 0,
+      "the list is away from the beginning",
+    );
+    await still(ask, "unfolding all", () => all("unfold"));
+    assert.equal(await open(request), true);
     await ui.shot("unfolded");
-    await still(request, "folding all", () => all("fold"));
-    assert.equal(await open(request), "false");
+    await still(ask, "folding all", () => all("fold"));
+    assert.equal(await open(request), false);
     await ui.shot("folded");
     ok("the request on the screen stays while all turns unfold and fold");
 
     const answer = "entry-reply-notes992";
     await align(answer);
     await still(answer, "unfolding at the result", () => all("unfold"));
-    assert.equal(await open(request), "true");
+    assert.equal(await open(request), true);
     await still(answer, "folding at the result", () => all("fold"));
-    assert.equal(await open(request), "false");
+    assert.equal(await open(request), false);
     ok("a folded result at the edge keeps its place too");
 
     // Deep in a reply only its request remains, which is then at the top.
@@ -991,7 +1024,7 @@ const cases = {
     const top = await ui.top("entry-ask-notes989");
     assert(Math.abs(top) <= 1, "the request is at " + top);
     // Turns that were not in sight are folded as well.
-    assert.equal(await open(first), "false");
+    assert.equal(await open(first), false);
     ok("a reader deep in a reply ends at its request");
     await ui.close();
   },
@@ -1610,23 +1643,22 @@ const cases = {
     ok("a message fades in only where the reader follows the end");
 
     await ui.action("open", "main");
-    const fold = item("fold-ask-notes999");
     await ui.settled();
-    await fold.waitFor();
+    await item("open-ask-notes999").waitFor();
     await ui.rest();
     const [asked, answered] = ["ask", "reply"].map(
       (role) => `[data-testid="entry-${role}-notes999"] > *`,
     );
-    for (const selector of [answered, asked])
-      fades(
-        await opacity(selector, () => fold.click()),
-        "what a press unfolds or folds",
-      );
+    for (const [selector, change] of [
+      [answered, () => ui.unfold("notes999")],
+      [asked, () => item("fold-ask-notes999").click()],
+    ])
+      fades(await opacity(selector, change), "what unfolds or folds");
     steady(
       await opacity(messages, () => wheel(-2500)),
       "a folded turn reached by scrolling",
     );
-    ok("a press unfolds with a movement, scrolling does not");
+    ok("a turn unfolds with a movement, scrolling shows none");
 
     // The button grows with the first letter.
     await item("draft").fill("");
@@ -1645,7 +1677,7 @@ const cases = {
     const { page, item, entry, place, still } = ui;
     const id = "notes";
     // Far back in the history, from a link on the console.
-    await item("fold-ask-notes5")
+    await item("open-ask-notes5")
       .waitFor({ state: "attached" })
       .catch(() => {});
     for (const [target, below] of [
@@ -2300,8 +2332,8 @@ const cases = {
     // The console folds a turn again. Its reader still finds the line.
     const ui = await client("remembering-console");
     const fold = ui.item("fold-ask-notes993");
-    await fold.waitFor();
-    await fold.click();
+    await ui.item("open-ask-notes993").waitFor();
+    await ui.unfold("notes993");
     await ui.rest();
     const open = "entry-reply-notes993";
     await ui.item(open).evaluate((row) => {

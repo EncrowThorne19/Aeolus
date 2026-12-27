@@ -271,7 +271,7 @@ async function appearance({ page, item, name, width }) {
     );
   assert.deepEqual(cut, [], name("cut names"));
   // One turn is folded, so its two messages show no way to copy them.
-  assert.equal(await item("fold-keys-request").count(), 1, name("fold"));
+  assert.equal(await item("open-keys-request").count(), 1, name("fold"));
   for (const [id, copies] of [
     ["review-order", 1],
     ["keys-request", 0],
@@ -707,8 +707,6 @@ async function reading(test) {
 
   // A press opens the project of the reply. The end of a selection is none.
   const excerpt = item("entries").getByText("Focus now returns");
-  const fold = item("fold-keys-request");
-  const expanded = () => fold.getAttribute("aria-expanded");
   assert.match(
     await excerpt.locator("xpath=ancestor::*[@title][1]").getAttribute("title"),
     /\d:\d\d.*\nClaude · Focus now returns to the selected project/s,
@@ -726,30 +724,26 @@ async function reading(test) {
   await float.getByText("Focus now returns").waitFor();
   await page.keyboard.press("Escape");
   await float.waitFor({ state: "detached" });
-  assert.equal(await expanded(), "false");
-  // The button stays, and with it the focus and the keyboard.
-  for (const [key, state] of [
-    ["Enter", "true"],
-    ["Space", "false"],
-    ["Space", "true"],
-    ["Space", "false"],
-  ]) {
+  assert.equal(await item("open-keys-request").count(), 1);
+  // Only an unfolded turn has a button that folds it. The turn takes the focus
+  // then, and with it the keyboard.
+  const fold = item("fold-keys-request");
+  await item("open-keys-answer").focus();
+  for (const key of ["Enter", "Space"]) {
+    await page.keyboard.press("z");
+    assert.equal(await fold.getAttribute("aria-expanded"), "true");
     await fold.focus();
     await page.keyboard.press(key);
+    await fold.waitFor({ state: "detached" });
     await page.waitForFunction(
-      ([id, state]) => {
-        const node = document.activeElement;
-        return (
-          node.dataset.testid === id &&
-          node.getAttribute("aria-expanded") === state
-        );
-      },
-      ["fold-keys-request", state],
+      () => document.activeElement.dataset.row === "keys-request",
     );
     await frames();
   }
-  // The name beside the arrow leads to the message in its project.
-  await item("entry-keys-request").getByRole("link").click();
+  // The name of the project is part of its request.
+  await item("entry-keys-request")
+    .getByText("Keyboard navigation", { exact: true })
+    .click();
   await enter(page);
   await page
     .getByRole("heading", { name: "Keyboard navigation", exact: true })

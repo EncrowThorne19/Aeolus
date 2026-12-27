@@ -25,7 +25,6 @@ import {
   Press,
   radius,
   Row,
-  SubjectMark,
   Text,
   themed,
   touch,
@@ -435,15 +434,7 @@ const SessionRow = memo(function SessionRow(props: {
           selected={current}
           low={props.low}
           oneLine={props.low && !notice && !row.archived && !status?.reason}
-          leading={
-            notice ? (
-              <NoticeMark mark={notice.mark} />
-            ) : (
-              row.mark && (
-                <SubjectMark mark={row.mark} size={props.low ? 31 : 37} />
-              )
-            )
-          }
+          leading={notice && <NoticeMark mark={notice.mark} />}
           trailing={
             <>
               {!!row.folder && (props.low || notice) && (
@@ -550,7 +541,7 @@ const useStyles = themed((c) => ({
   paper: {
     backgroundColor: c.paper,
     borderRadius: radius.card,
-    paddingHorizontal: 6,
+    paddingHorizontal: 5,
     paddingBottom: 6,
     borderTopWidth: 0,
   },
@@ -586,9 +577,10 @@ const useStyles = themed((c) => ({
   empty: { paddingHorizontal: 11, paddingBottom: 6 },
   summary: {
     minHeight: 46,
-    paddingHorizontal: 14,
+    // As in a Row, so that the names of the projects line up with it.
+    paddingHorizontal: 11,
     alignItems: "center",
-    gap: 12,
+    gap: 11,
     flexDirection: "row",
     borderRadius: radius.control,
   },

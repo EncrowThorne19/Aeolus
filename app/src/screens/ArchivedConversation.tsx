@@ -66,11 +66,7 @@ export function ArchivedConversation(props: {
         </>
       }
     >
-      <ConversationTarget
-        mark={view.mark}
-        title={view.title}
-        directory={view.directory}
-      />
+      <ConversationTarget title={view.title} directory={view.directory} />
       <View testID="archive-facts" style={styles.facts}>
         {view.facts.map(({ key, text }) => (
           <View key={key} style={styles.fact}>

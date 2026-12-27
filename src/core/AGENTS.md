@@ -32,7 +32,7 @@ checks and version discovery. Keep scheduling in control.
   Apply the same icon and color allowlists to archived and visible subjects.
 - Keep dirty checkout detection separate from the published package version.
 - Keep a choice of the user for every client in `preferences.ts`, one row for each, never in `config.json`, which clients do not write. Read an unknown value as the default and leave rows of other versions alone. Check both in `tests/preferences.test.ts`.
-- Treat conversation appearance as optional display metadata. Filter names on read, change only explicitly patched fields and keep the suggestion separate from manual choices. Check restart and older whole-record writes in `tests/subject-appearance.test.ts`.
+- `appearance.ts` keeps the icon and color of a conversation for v0.1.7 clients only. Never advertise or extend it. Filter names on read and change only explicitly patched fields. Check restart and older whole-record writes in `tests/subject-appearance.test.ts`.
 
 ## Verification
 

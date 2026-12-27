@@ -383,6 +383,10 @@ test("Enter opens what a press opens", () => {
   assert.deepEqual(opens("ask-1"), { place: { id: "p", entry: "reply-1" } });
   assert.deepEqual(opens("reply-1"), opens("ask-1"));
   assert.deepEqual(opens("ask-2"), { place: { id: "p", entry: undefined } });
+  // Without a result yet, the request is all there is.
+  const place = { id: "p", entry: "ask" };
+  const alone = [{ kind: "message", folded: true, open: place }];
+  assert.deepEqual(web.opens("main", alone, 0), { place });
   // The console's own question leads nowhere, and folded it unfolds.
   assert.equal(opens("ask-3"), undefined);
   assert.equal(opens("answer:r-3"), undefined);

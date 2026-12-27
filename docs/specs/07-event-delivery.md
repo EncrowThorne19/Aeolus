@@ -321,7 +321,9 @@ Clients should keep using the actual status for actions.
 
 ## Conversation settings
 
-When `features.subjects` includes `appearance`, the same endpoint accepts
+Conversations no longer have an icon. The daemon does not list `appearance`
+in `features.subjects`, so a v0.1.7 client hides its setting and goes on
+drawing what is stored. For those clients alone the endpoint still accepts
 `{"requestId":"...","appearance":{"icon":"mountain","color":"azure"}}`.
 Send one or both keys. Omit a key to preserve it, or set it to `null` to
 restore the automatic choice. The daemon accepts only the [fixed names](../../src/core/appearance.ts)
@@ -329,9 +331,10 @@ and rejects empty patches, unknown fields and mixed settings. This command
 works with delegation disabled. It has the same receipt, replay and change
 event semantics as the switch below. It never changes a running attempt.
 
-The subject carries an optional `titleIcon` suggestion and optional
-`appearance.icon` and `appearance.color` overrides. Only known names appear
-in snapshots. Old clients may ignore them. Hide editing on an older daemon.
+A subject that got them from v0.1.7 carries an optional `titleIcon` and
+optional `appearance.icon` and `appearance.color` overrides. Only known names
+appear in snapshots. The current clients ignore all of them. The daemon adds
+no `titleIcon` of its own.
 
 When `features.subjects` includes `configure`, post
 `{"requestId":"...","delegation":"off"}` to `/v1/subjects/:id/configure`
@@ -418,7 +421,7 @@ snapshots list all hidden conversations in `archived`, oldest first:
 | Field | Meaning |
 | --- | --- |
 | `id`, `title`, `cwd` | The conversation. It is missing in `subjects`, and its runs, entries and inbox items are missing too. |
-| `titleIcon`, `appearance` | Optional display names, filtered as for a visible subject. Older snapshots may omit both. |
+| `titleIcon`, `appearance` | Optional names for v0.1.7 clients, filtered as for a visible subject |
 | `at` | When it was hidden, in Unix milliseconds |
 | `reason` | `age` for the daily limit, `user` for a request. Missing for a conversation that was hidden before the archive existed. |
 | `lastActivity` | Its last message or run, its creation or its last restore. `0` when nothing recorded a time. |

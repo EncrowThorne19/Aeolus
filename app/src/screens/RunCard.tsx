@@ -73,7 +73,7 @@ function Running(props: { run: Run; previewAbove?: boolean }) {
       previewAbove={previewAbove}
     >
       {view.actions.length > 0 && (
-        <View style={[styles.buttons, styles.decide]}>
+        <View pointerEvents="box-none" style={[styles.buttons, styles.decide]}>
           {view.actions.map((action) => (
             <ActionButton
               key={action.key + action.run}

@@ -11,9 +11,7 @@ import { tr } from "../../../client/text.js";
 import { useActions, useSession, type Sheets } from "../session";
 import {
   CompactButton,
-  Brand,
   Icon,
-  SubjectMark,
   Emphasis,
   Markdown,
   Sheet,
@@ -95,12 +93,13 @@ function Details({ shown }: { shown: Run }) {
   return (
     <>
       <Origin open={here === view.place.id ? undefined : view.place}>
-        {view.mark ? <SubjectMark mark={view.mark} size={39} /> : <Brand size={39} />}
         <View style={styles.origin}>
-        <Text kind="heading" lines={2}>{view.title}</Text>
-        <Text testID="attempt" kind="label">
-          {head.agent} · <Span style={styles[head.mark]}>{view.status}</Span>
-        </Text>
+          <Text kind="heading" lines={2}>
+            {view.title}
+          </Text>
+          <Text testID="attempt" kind="label">
+            {head.agent} · <Span style={styles[head.mark]}>{view.status}</Span>
+          </Text>
         </View>
         <RunMark mark={head.mark} size={16} />
       </Origin>

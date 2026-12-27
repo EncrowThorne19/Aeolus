@@ -56,19 +56,17 @@ const start = Date.now();
 // Finished work, which the daemon stores.
 
 const projects = {
-  shop: ["Duplicate orders", "storefront", "claude", "layers", "azure"],
-  pay: ["Payment callbacks", "payments", "claude", "orbit", "grape"],
-  gallery: ["Gallery load time", "photo-gallery", "codex", "mountain", "teal"],
-  nightly: ["Flaky nightly tests", "pipeline", "claude", "flask", "orange"],
-  search: ["Search ranking", "search-lab", "codex", "compass", "mint"],
-  notes: ["Release notes 2.4", "handbook", "claude", "notebook", "rose"],
+  shop: ["Duplicate orders", "storefront", "claude"],
+  pay: ["Payment callbacks", "payments", "claude"],
+  gallery: ["Gallery load time", "photo-gallery", "codex"],
+  nightly: ["Flaky nightly tests", "pipeline", "claude"],
+  search: ["Search ranking", "search-lab", "codex"],
+  notes: ["Release notes 2.4", "handbook", "claude"],
 };
 /** The terminal shows the first eight characters of a running one. */
 const runs = { gallery: "a91f6b38-run", pay: "7d20c4e1-run" };
 const models = { claude: "opus", codex: "gpt-5.5" };
-for (const [id, [title, folder, adapter, icon, color]] of Object.entries(
-  projects,
-)) {
+for (const [id, [title, folder, adapter]] of Object.entries(projects)) {
   const cwd = join(f.dir, "work", folder);
   mkdirSync(cwd, { recursive: true });
   data.put("subjects", {
@@ -82,7 +80,6 @@ for (const [id, [title, folder, adapter, icon, color]] of Object.entries(
     turns: 0,
     resume: false,
     naming: "manual",
-    appearance: { icon, color },
   });
 }
 const spent = (took, completed) => ({
@@ -269,10 +266,6 @@ projects[subjectId] = [cache, "reader", "claude"];
     db.prepare(
       "UPDATE runs SET body=json_set(body,'$.started',?) WHERE id=?",
     ).run(at, run);
-    db.prepare(
-      `UPDATE subjects SET body=json_set(body,'$.appearance',
-      json('{"icon":"book","color":"amber"}')) WHERE id=?`,
-    ).run(subjectId);
   });
   const id = "reader-exchange";
   const answer = `Dispatched · ${cache} · Press Enter to view`;

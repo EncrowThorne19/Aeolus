@@ -1,19 +1,9 @@
 import { useEffect, useReducer, useState } from "react";
 import { View } from "react-native";
-import { identity } from "../../../client/appearance.js";
 import { decisionForm } from "../../../client/decision.js";
 import { submitKey } from "../keys";
-import { useActions, useSession } from "../session";
-import {
-  AgentMark,
-  SubjectMark,
-  Button,
-  Field,
-  Options,
-  Sheet,
-  Text,
-  themed,
-} from "../ui";
+import { useActions } from "../session";
+import { AgentMark, Button, Field, Options, Sheet, Text, themed } from "../ui";
 import { Origin } from "./Origin";
 
 /** Where the text of an answer is kept. */
@@ -37,10 +27,6 @@ export function Decision(props: {
     const form = decisionForm(now, item);
     form.write(drafts.get(answerKey(form)) ?? "");
     return form;
-  });
-  const mark = useSession(({ state }) => {
-    const project = state.subjects.find((s) => s.id === form?.open?.subject);
-    return project && identity(project);
   });
   const [, repaint] = useReducer((n: number) => n + 1, 0);
   const [pressed, setPressed] = useState<string>();
@@ -122,7 +108,15 @@ export function Decision(props: {
                   id={"answer-" + key}
                   large={form.actions.length === 1}
                   icon={key === "send" ? "up" : undefined}
-                  kind={danger ? "danger" : primary ? "primary" : apart ? "quiet" : "default"}
+                  kind={
+                    danger
+                      ? "danger"
+                      : primary
+                        ? "primary"
+                        : apart
+                          ? "quiet"
+                          : "default"
+                  }
                   label={label}
                   busy={sending && pressed === key}
                   disabled={sending}
@@ -136,11 +130,7 @@ export function Decision(props: {
     >
       {source && open && (
         <Origin open={{ id: open.subject, entry: open.entry, visit: true }}>
-          {mark ? (
-            <SubjectMark mark={mark} size={34} />
-          ) : (
-            <AgentMark agent={source.agent} size={18} />
-          )}
+          <AgentMark agent={source.agent} size={18} />
           <Text kind="small" style={styles.from}>
             {source.text}
           </Text>

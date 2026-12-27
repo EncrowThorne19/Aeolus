@@ -213,7 +213,12 @@ async function workers(browser, f, listen, width) {
     if (phone) await page.keyboard.press("Escape");
   };
   const run = (id) => entries.getByTestId("run-" + id);
-  const head = (card) => card.getByRole("button").first();
+  // The jobs in the middle of a card have buttons of their own.
+  const press = (card) =>
+    card
+      .getByRole("button")
+      .first()
+      .click({ position: { x: 40, y: 12 } });
   /** The state at the top of the details. */
   const became = (word) =>
     item("attempt")
@@ -294,14 +299,16 @@ async function workers(browser, f, listen, width) {
   await go("main-link");
   await text("Unread", entry(reply)).waitFor();
   assert.equal(await entry(reply).getByText("Mark read").count(), 0);
-  const toggle = fold(peer[0]);
+  // Only an unfolded turn has a button that folds it.
   const folded = (yes) =>
-    entry(peer[0])
-      .locator(`[data-testid^=fold-][aria-expanded=${!yes}]`)
-      .waitFor();
+    fold(peer[0]).waitFor({ state: yes ? "detached" : "visible" });
+  const unfold = async (e) => {
+    await source(e).focus();
+    await page.keyboard.press("z");
+  };
   await folded(true);
   await check("timeline");
-  await toggle.click();
+  await unfold(peer[0]);
   await folded(false);
   await entry(reply).scrollIntoViewIfNeeded();
   await f.until((s) => !s.inbox.some((i) => i.id === reply.id));
@@ -310,7 +317,7 @@ async function workers(browser, f, listen, width) {
   await enter(page);
   await go("main-link");
   await folded(false);
-  await toggle.click();
+  await fold(peer[0]).click();
   await folded(true);
   const first = snapshot.entries.find((e) => e.subject === project.id);
   await source(first).click();
@@ -370,13 +377,13 @@ async function workers(browser, f, listen, width) {
   await page.getByText(/Other active sessions 1/).waitFor();
   await go("main-link");
   // The rows are drawn before the list has found its place.
-  await fold(request).waitFor();
+  await source(request).waitFor();
   await settled(page);
-  const before = await fold(request).boundingBox();
-  await fold(request).click();
+  const before = await entry(request).boundingBox();
+  await unfold(request);
   await text(team, card).waitFor();
-  const after = await fold(request).boundingBox();
-  assert(Math.abs(after.y - before.y) < 2, "the pressed row moved");
+  const after = await entry(request).boundingBox();
+  assert(Math.abs(after.y - before.y) < 2, "the unfolded row moved");
   await check("timeline-expanded");
   await source(request).click();
   await enter(page);
@@ -385,7 +392,7 @@ async function workers(browser, f, listen, width) {
     await card.innerText(),
     /untrusted|private|hidden|Delegating|Workers/,
   );
-  await head(card).click();
+  await press(card);
   const rows = d.getByLabel(/^#\d+ · /);
   await rows.nth(3).waitFor();
   assert.equal(await rows.count(), 4);
@@ -445,7 +452,7 @@ async function workers(browser, f, listen, width) {
     const words = await card.innerText();
     assert(words.includes(t("Waiting")));
     assert(!words.includes(t("Waiting for model")));
-    await head(card).click();
+    await press(card);
     await became(t("Client quota wait"));
     await retry(d).waitFor();
     const first = rows.first();
@@ -510,7 +517,7 @@ async function workers(browser, f, listen, width) {
   await page.emulateMedia({ colorScheme: "dark" });
   await check("workers-dark");
   await page.emulateMedia({ colorScheme: "light" });
-  await head(batch).click();
+  await press(batch);
   await text("3/3/1", d).waitFor();
   await d.getByText(/Workers 1\/3 · Peak 1 · Queued 2/).waitFor();
   await escape();
@@ -567,7 +574,7 @@ async function workers(browser, f, listen, width) {
     ),
   );
   await check("waiting");
-  await head(run(solo.runId)).click();
+  await press(run(solo.runId));
   await d
     .getByText(/Serial ×1.*One outcome/)
     .first()
@@ -672,7 +679,10 @@ async function workers(browser, f, listen, width) {
   await go("main-link");
   await page.reload();
   await page.waitForSelector("html[lang=zh-CN][data-theme=dark]");
-  await entries.getByRole("button", { name: "展开此轮" }).last().waitFor();
+  await entries
+    .getByTestId(/^open-/)
+    .last()
+    .waitFor();
   await check("timeline-dark");
   await go("settings-link");
   await item("sign-out").click();

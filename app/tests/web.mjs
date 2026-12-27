@@ -408,7 +408,8 @@ async function mouse(page, item) {
     await control.scrollIntoViewIfNeeded();
     const rest = await look(control);
     const { x, y, width, height } = await control.boundingBox();
-    await page.mouse.move(x + width / 2, y + height / 2);
+    // A card has buttons of its own below its first line.
+    await page.mouse.move(x + width / 2, y + Math.min(height / 2, 22));
     assert.equal((await look(control)) !== rest, answers, `hover on ${name}`);
     await page.mouse.move(0, 0);
     assert.equal(await look(control), rest, `after ${name}`);

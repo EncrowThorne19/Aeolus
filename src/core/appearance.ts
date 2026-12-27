@@ -1,7 +1,9 @@
 import type { Store, Subject } from "./db.ts";
 
-// Stable wire names, independent of the drawing library and its ordering.
-// The client maps them to local assets. Never accept paths, SVG or CSS.
+// Only v0.1.7 clients still draw a conversation's icon and color. The daemon
+// neither suggests nor offers them any more. It keeps, serves and accepts what
+// is stored, so that such a client or an older daemon loses nothing.
+// These are wire names. Never accept paths, SVG or CSS.
 export const subjectIcons = [
   "mountain",
   "radio",

@@ -569,12 +569,12 @@ archives anything. To see when it last looked, read `at` and `hold` in
 
 ## Browser and language options
 
-Conversation icons and colors are optional display hints in the subject
-record. They do not raise the database version. A subject without them
-needs no migration. An older daemon that can already open this database
-ignores the hints and preserves them on unrelated subject updates. The
-current daemon filters unknown names when serving snapshots. Editing the
-appearance requires a daemon that advertises this command.
+v0.1.7 gave conversations icons and colors. The current version shows none
+and suggests none. It keeps the ones in the subject records and passes them
+on, so a v0.1.7 app shows them as before, without its **Conversation icon**
+setting. After a downgrade v0.1.7 finds them in the database. A conversation
+that never had an icon gets the default there. Nothing is converted, and the
+database version stays the same.
 
 The table `preferences` holds the layout of the usage that you chose. It leaves
 the database version unchanged and needs no migration. v0.1.7 opens the same

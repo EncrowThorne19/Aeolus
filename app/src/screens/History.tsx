@@ -5,13 +5,11 @@ import { history } from "../../../client/navigation.js";
 import { tr } from "../../../client/text.js";
 import { useActions, useSession } from "../session";
 import {
-  Brand,
   Button,
   Empty,
   Field,
   IconButton,
   Sheet,
-  SubjectMark,
   Text,
   radius,
   themed,
@@ -104,7 +102,7 @@ const PastRun = memo(function PastRun({
   row: ReturnType<typeof history>[number];
 }) {
   const styles = useStyles();
-  const { title, mark, time, day, run } = row;
+  const { title, time, day, run } = row;
   const view = useSession((s) => {
     const { head, ...rest } = outcome(s.state, run);
     return {
@@ -120,8 +118,7 @@ const PastRun = memo(function PastRun({
         </Text>
       )}
       <View style={styles.line}>
-        {mark ? <SubjectMark mark={mark} /> : <Brand size={34} />}
-        <Text kind="label" lines={1} style={styles.name}>
+        <Text kind="heading" lines={1} style={styles.name}>
           {title}
         </Text>
         {!!time && <Text kind="small">{time}</Text>}
@@ -134,7 +131,13 @@ const PastRun = memo(function PastRun({
 const useStyles = themed((c) => ({
   row: { gap: 8 },
   name: { flex: 1 },
-  line: { flexDirection: "row", alignItems: "center", gap: 10 },
+  // Close to its outcome and apart from the run above it.
+  line: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginBottom: -4,
+  },
   filter: {
     flex: 1,
     minWidth: 0,

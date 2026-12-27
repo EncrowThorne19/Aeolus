@@ -68,7 +68,7 @@ inside its frame, even when the keyboard changes the space available.
 
 ## Forms and decisions
 
-Start conversation settings with the mark, title and directory. Keep the
+Start conversation settings with the title and directory. Keep the
 architect and current work distinct from the controls that change them.
 For a new project show the selected architect's model next to the choice.
 Keep the first message through a failed request. Disable the controls
@@ -112,20 +112,17 @@ a name or a distinct shape. Keep a contrast ratio of at least 4.5 for
 normal text on the reading surface, for the primary action and for labels
 directly on the sky. Check each gradient endpoint in both schemes.
 
-A conversation has a title and a colored `SubjectMark`. Use the identity
-from `client/appearance.js` wherever it appears. The mark belongs to the
-conversation. `AgentMark` identifies the provider. A dot, label or clock
-describes current activity separately. Never use a file path or remote
-image as an icon.
-
-Preview a new mark beside the conversation title in a separate sheet.
-Keep the saved mark in the workspace until confirmation. Use labeled groups
-for the symbol and color. Give each group its own automatic choice and
-keyboard stop. Keep Save in reach even when the grid scrolls.
+A conversation is its title, with its directory where that is shown, and
+the marks of its state: a dot for running work, a clock for a wait, a question
+mark, a dot for an unread reply. It has no icon, color or initial of its own.
+`AgentMark` identifies the provider. Start a title at the edge of its list or
+card, whatever the state, so that all names form one column. A state stands
+behind the name. Only the inbox, which is a list of states, puts it in front,
+in a column of one width.
 
 ## Run details
 
-Put the project mark, title and agent beside a way back to the source.
+Put the title and agent beside a way back to the source.
 Show reported measurements in a short strip with individual labels. Keep
 the elapsed clock local to its cell. Count tool calls with a known outcome.
 Output tokens exclude the incoming context. Leave a reading out if the
@@ -144,14 +141,23 @@ update must never attach a draft to a different job or attempt.
 
 A request and its result occupy one rounded surface. Join the edges only
 for the two consecutive rows of the same turn. Keep each row measurable
-on its own. The project tile and request expand the turn, the project
-link opens the original message and the result opens its reply. Keep the
-full project name in the link label. A request without a project has a
-chevron. Use the same leading edge for that control in the open turn.
+on its own. A turn of a project is one target: both rows open the project
+at the same place, up to the edges of the card and without a gap between
+them. Do not draw a chevron on it, because no press unfolds it. Both rows
+start at the inner edge, the second one with the mark of its state. The name
+of the project is part of the request. It is the only one there, so set it
+apart from the other small text and keep the full name in the label. Make
+each row a link with a name of its own, and only one of them a stop of the
+tab key. An answer of the console itself has nothing to open. It keeps a
+chevron in front of both rows, which unfold the turn. An open turn has the
+chevron at the same edge.
 
 The reply excerpt is reading text. Use the body size (15) or larger and
 keep ordinary replies at a contrast ratio of 10 or more on both folded
 surfaces. The author, clock and status can use the smaller label size.
+
+The whole running card is one target behind its texts. Its buttons, its jobs
+and a reply that can be selected stand above it.
 
 Keep the running card and the console block it replaces the same size.
 Reserve the update and step lines while they are empty. Place a mint disc
@@ -167,7 +173,6 @@ On short screens share one footer row between Usage, Settings and the
 theme switch. Keep full hit targets and spoken labels when only the icons
 fit. Leave room to see the archive heading and the rows it opens.
 
-Use the same project mark in the archive, search and confirmation sheets.
 Show the full destination name and directory before restoring or deleting.
 Group the items that stay separately from the items that will be deleted.
 Keep the confirmation action outside the scrollable content.
@@ -204,9 +209,9 @@ user's choice for every device, the scope only for the open sheet.
 Open the project above the console using the same reader and composer
 as the full view. Keep it within 640 points plus any right safe area.
 Use the phone's separate paper replies here even on a wide desktop.
-Give it the project mark, its name, an expand action
-and Close. Keep the phone dock on the underlying page. A thin green rule
-in the margin locates a requested message without tinting its text.
+Give it its name, an expand action and Close. Keep the phone dock on the
+underlying page. A thin green rule in the margin locates a requested message
+without tinting its text.
 Keep long project names from displacing the sender, time or copy action.
 
 ## Navigation
@@ -250,14 +255,15 @@ Keep a visible keyboard outline around both lines of a folded turn. Use
 the green reading guide for that outline and blue for focused controls.
 Show a shortcut in the tooltip only where that shortcut works.
 
-Keep the search field, clear button and filters above the results. Use
-the same mark for a conversation and its matches. Leave room for the
+Keep the search field, clear button and filters above the results. The
+heading of a group says what its rows are. Leave room for the
 keyboard. Keep the height stable as the results change.
 
-In Activity history, keep the project mark, title and local time on one
-line. Divide the list by local date and separate undated runs. Keep search
-in the header. Filter in the current conversation or across the workspace
-according to where history opened. Keep a way to open each attempt.
+In Activity history, keep the title and local time on one line, close to
+the outcome below it. Divide the list by local date and separate undated
+runs. Keep search in the header. Filter in the current conversation or
+across the workspace according to where history opened. Keep a way to open
+each attempt.
 
 ## Interaction
 
