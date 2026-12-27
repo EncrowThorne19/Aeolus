@@ -19,7 +19,8 @@ state from the selected conversation, current layout and daemon snapshot.
   leave titles, paths and the user's words alone.
 - Draw the block cursor of the focused draft in NORMAL. In INSERT report the
   caret and let terminal.rs show the terminal's own bar cursor there. Report
-  none while anything covers the draft.
+  none while anything covers the draft, except the caret of an overlay with a
+  line of text.
 - Give each mode label its own background. Keep its text and position.
 - Take pane hints from the single provider in hints.rs. Follow focus and state, show only keys that act now and drop the lowest priority first. Overlays keep their own hint lines.
 - Show the current message in the margin and heading across the console, floating previews and pinned tabs. Keep body styling, status colors, the cursor and explicit selections distinct.

@@ -15,6 +15,7 @@ use serde_json::{Value, json};
 use std::time::Duration;
 
 mod projects;
+mod rename;
 
 fn app(data: Value) -> App {
     let mut app = App {

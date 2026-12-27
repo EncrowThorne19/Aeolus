@@ -6,6 +6,7 @@ mod hints;
 mod inbox;
 mod projects;
 mod quota;
+mod rename;
 mod settings;
 use crate::{
     shell::{App, Draft, Focus, SendMode, ShortcutMenu, items},
@@ -464,6 +465,11 @@ fn editor(f: &mut Frame, app: &App, draft: &Draft, area: Rect, active: bool) -> 
     f.buffer_mut()[cell].set_style(Style::new().bg(CURSOR).fg(DARK));
     None
 }
+/// A line of text in an overlay. Returns the place of the typed text.
+fn field(f: &mut Frame, text: &TextArea<'_>, area: Rect) -> Option<Position> {
+    f.render_widget(text, area);
+    cursor_cell(text, area)
+}
 fn preview(f: &mut Frame, app: &App, d: &Draft, area: Rect) -> ((Rect, usize), Option<Position>) {
     let w = ((area.width as u32 * 85 / 100) as u16)
         .max(80)
@@ -661,6 +667,7 @@ fn menus(f: &mut Frame, app: &App, middle: Rect) {
 /// What the daemon offers for the selected conversation in Subjects.
 fn subject_keys(app: &App) -> String {
     let keys: Vec<_> = [
+        (app.supports_rename(), tr("r rename")),
         (app.supports_configure(), tr("c conversation settings")),
         (
             app.offers_create(),
@@ -695,8 +702,9 @@ pub struct ReaderViewport {
 pub struct Drawn {
     /// Set while the foreground reader has focus and nothing covers it.
     pub reader: Option<ReaderViewport>,
-    /// Where typed text goes. Set only in INSERT while nothing covers the
-    /// draft. The terminal shows its own cursor there and hides it otherwise.
+    /// Where typed text goes. Set in INSERT while nothing covers the draft,
+    /// and on the line of an overlay that takes text. The terminal shows its
+    /// own cursor there and hides it otherwise.
     pub caret: Option<Position>,
 }
 
@@ -796,7 +804,12 @@ fn draw_frame(f: &mut Frame, app: &App) -> Drawn {
             Layout::horizontal([Constraint::Length(used), Constraint::Min(0)]).areas(status);
         f.render_widget(Line::from(hint.fg(MUTED)).right_aligned(), right);
     }
-    menus(f, app, middle);
+    let typed = if app.overlay == crate::shell::RENAME {
+        rename::draw(f, app, middle)
+    } else {
+        menus(f, app, middle);
+        None
+    };
     app.live.settle(f.buffer_mut());
     let uncovered = app.overlay.is_empty()
         && app.shortcuts.is_none()
@@ -808,6 +821,6 @@ fn draw_frame(f: &mut Frame, app: &App) -> Drawn {
             area: viewport.0,
             top: viewport.1,
         }),
-        caret: caret.filter(|_| uncovered),
+        caret: caret.filter(|_| uncovered).or(typed),
     }
 }

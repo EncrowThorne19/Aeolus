@@ -31,6 +31,9 @@ Own key transitions, focus, tab identity and per-editor draft storage.
   explicit request with a stable retry identity and never show it before
   the snapshot reports it. Keep explicit creation in create.rs. Only its
   `projects/create` recipient may carry a directory.
+- Keep renaming in rename.rs. A failed request leaves the typed name in its
+  line. An overlay that takes text uses field.rs and receives pasted text in
+  `App::paste`, never the draft below it.
 - Keep deletion in delete.rs. Only `Y` on a preview that was on the screen to
   its end confirms, and a held key never confirms a second preview. Remove a
   row only when the snapshot does. Afterwards `d` needs a new selection.

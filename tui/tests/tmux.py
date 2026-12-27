@@ -383,9 +383,10 @@ def pane_screen(run, pane):
 
 
 @contextlib.contextmanager
-def loopback_pane(prefix, snapshot):
+def loopback_pane(prefix, snapshot, answers=lambda path, body: None):
     """Run the built terminal in a private tmux server against a disposable
-    socket that serves `snapshot` and records every POST as (path, body)."""
+    socket that serves `snapshot` and records every POST as (path, body).
+    `answers` may give another reply than {"ok": true}."""
     with tempfile.TemporaryDirectory(prefix=prefix, dir="/tmp") as tmp:
         path = tmp + "/fixture.sock"
         env = dict(HOME=tmp, PATH=os.environ["PATH"], TERM="xterm-256color",
@@ -418,9 +419,12 @@ def loopback_pane(prefix, snapshot):
                     if b"Content-Length" in head else 0
                 while len(body) < length:
                     body += conn.recv(4096)
-                answer = snapshot if "GET /v1/snapshot" in first else b'{"ok":true}'
+                path = first.split()[1]
+                body = json.loads(body or b"null")
                 if first.startswith("POST"):
-                    writes.append((first.split()[1], json.loads(body or b"null")))
+                    writes.append((path, body))
+                answer = snapshot if path == "/v1/snapshot" else \
+                    json.dumps(answers(path, body) or {"ok": True}).encode()
                 conn.sendall(b"HTTP/1.1 200 OK\r\nContent-Length: %d\r\n\r\n" % len(answer)
                              + answer)
 
@@ -451,6 +455,60 @@ def loopback_pane(prefix, snapshot):
                 stop.set()
                 listener.join()
                 server.close()
+
+
+def projects():
+    """Three conversations in two projects and General, as a daemon with
+    projects lists them."""
+    now = int(time.time() * 1000)
+    return dict(
+        throughSeq=5, inbox=[dict(id="q", subject="ready", kind="unread", text="Which port?")],
+        entries=[], exchanges=[], subjects=[
+            dict(id="notes", title="Shopping list", cwd="/data/general/one", key="/data/general/one",
+                 general=True, last=dict(at=now - 90_000, text="Three things are left.")),
+            dict(id="idle", title="Pause and stop", cwd="/work/parser/src", key="/work/parser",
+                 naming="manual",
+                 last=dict(at=now - 7_300_000, text="The parser stops at the end.")),
+            dict(id="ready", title="Check the server", cwd="/work/server", key="/work/server",
+                 last=dict(at=now - 90_000_000))],
+        runs=[dict(id="r1", subject="ready", status="running", attempt="a1")],
+        delegationAvailable=True,
+        features=dict(send=[], inbox=["ignore", "restore"], projects=["general", "directories"],
+                      subjects=["configure", "delete", "archive", "restore", "rename"]),
+        profiles=[dict(adapter="claude", model=None, reasoning=None,
+                       defaultLevel="economy", levels=[])])
+
+
+def test_rename():
+    """Rename a conversation. A refused name stays in its line."""
+    refused = []
+
+    def answer(path, body):
+        if path.endswith("/rename") and not refused:
+            refused.append(body)
+            return dict(error="A conversation has this title.")
+
+    with loopback_pane("aeolus-rename-", projects(), answer) as (screen, writes):
+        shown = screen("Shopping list", keys=["Space", "e"])
+        rows = [" ".join(row.split("││")[0].strip("│").split()) for row in shown.splitlines()[2:12]]
+        assert rows == [
+            "Unread 1 Running 1",
+            "▾ parser 1", "Pause and stop 2h", "The parser st… Can delegate",
+            "▾ server 1", "Check the server 1 unread ●", "Running Can delegate",
+            "▾ General 1", "Shopping list 1m", "Three things … Can delegate"], shown
+        shown = screen("Use an automatic name", "Enter save", keys=["r"])
+        assert "│ Pause and stop  " in shown, shown
+        screen("Use an automatic name", keys=["BSpace"] * 4 + ["r", "e", "s", "t"])
+        screen("│ Pause and rest", "A conversation has this title.", keys=["Enter"])
+        screen("Renamed · Pause and rest", keys=["Enter"], absent=("Use an automatic name",))
+        screen("Use an automatic name", keys=["r"])
+        screen("Aeolus names this conversation again.", keys=["Tab", "Enter"],
+               absent=("Use an automatic name",))
+    assert [path for path, _ in writes] == ["/v1/subjects/idle/rename"] * 3, writes
+    ids = [body.pop("requestId") for _, body in writes]
+    assert len(set(ids)) == 3, ids
+    assert [body for _, body in writes] == [
+        dict(title="Pause and rest"), dict(title="Pause and rest"), dict(automatic=True)], writes
 
 
 def claude_fixture():
@@ -1291,6 +1349,7 @@ if __name__ == "__main__":
     test_console_turn()
     test_stop_hints()
     test_settings_hints()
+    test_rename()
     test_caret()
     test_deletion()
     test_archive()

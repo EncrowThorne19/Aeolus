@@ -208,6 +208,15 @@ takes precedence over every automatic one, also one that is on its way.
 Labels change only in Aeolus. The project, native session and draft stay
 associated with the same subject ID.
 
+### Rename a conversation yourself
+
+Select the conversation in the Subjects panel (`Space e`) and press `r`. Edit
+the name and press Enter. Aeolus then keeps your name. To let Aeolus choose
+the name again, press `r`, then Tab for **Use an automatic name** and Enter.
+This choice appears only for a name that you gave. Esc leaves everything as it
+was. If the name cannot be saved, the dialog shows the reason and keeps your
+text.
+
 ## Archive and restore
 
 Aeolus [archives](configuration.md#archive-old-conversations) a conversation
@@ -342,6 +351,7 @@ See [recovery](maintenance.md#session-removal) for details.
 | `p` / Esc | Pin a preview as a tab or dismiss it. |
 | `H` / `L` | Move between pinned tabs and the main console. |
 | `Space b d` | Close the current pinned tab. Its work continues. |
+| `r` in Subjects (daemon offers it) | [Rename the selected conversation](#rename-a-conversation-yourself). |
 | `c` in Subjects (daemon offers it) | [Configure the selected conversation](#configure-a-conversation). |
 | `n` in Subjects (daemon offers it) | [Start another conversation in the same directory](#start-another-conversation-in-the-same-directory). |
 | `a` in Subjects (daemon offers it) | [Archive the selected conversation, or restore an archived one](#archive-and-restore). |

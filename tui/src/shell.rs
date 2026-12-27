@@ -5,9 +5,11 @@ mod create;
 mod delete;
 mod details;
 mod drafts;
+mod field;
 mod inbox;
 mod jobs;
 mod projects;
+mod rename;
 mod settings;
 mod usage;
 mod vim;
@@ -18,6 +20,7 @@ pub(crate) use delete::{OVERLAY as DELETION, Step};
 pub(crate) use projects::{Heading, is_heading, last_message};
 use ratatui::crossterm::event::{KeyCode, KeyCode::*, KeyEvent, KeyEventKind, KeyModifiers as M};
 use ratatui_textarea::TextArea;
+pub(crate) use rename::OVERLAY as RENAME;
 use serde_json::{Value, json};
 pub(crate) use settings::{Delegation, OVERLAY as SETTINGS};
 use std::collections::HashMap;
@@ -141,6 +144,7 @@ pub struct App {
     pub(crate) settings: Option<settings::Settings>,
     pub(crate) deletion: delete::Deletion,
     pub(crate) archive: archive::Archive,
+    pub(crate) rename: Option<rename::Rename>,
     /// The headings of the folded projects. Lives as long as the process.
     pub(crate) folds: std::collections::HashSet<String>,
     pub info: String,
@@ -313,6 +317,7 @@ impl App {
         self.check_settings();
         self.check_deletion();
         self.check_archive();
+        self.check_rename();
     }
     pub fn draft(&self) -> &Draft {
         self.preview
@@ -865,7 +870,12 @@ impl App {
     pub fn paste(&mut self, s: &str) {
         self.pending_stop = None;
         self.pending.clear();
-        if self.focus == Focus::Input && self.overlay.is_empty() && self.shortcuts.is_none() {
+        if self.overlay == RENAME
+            && let Some(r) = self.rename.as_mut().filter(|r| !r.automatic)
+        {
+            r.name.paste(s);
+        } else if self.focus == Focus::Input && self.overlay.is_empty() && self.shortcuts.is_none()
+        {
             self.edit(|t| {
                 t.insert_str(s);
             });
@@ -1068,6 +1078,10 @@ impl App {
                 self.deletion_key(k);
                 return false;
             }
+            if self.overlay == RENAME {
+                self.rename_key(k);
+                return false;
+            }
             if self.overlay == ARCHIVE {
                 self.archive_dialog_key(k);
                 return false;
@@ -1244,6 +1258,11 @@ impl App {
             Char('c') if self.focus == Focus::Tree => {
                 if k.modifiers.is_empty() && k.kind == KeyEventKind::Press {
                     self.open_settings();
+                }
+            }
+            Char('r') if self.focus == Focus::Tree => {
+                if k.modifiers.is_empty() && k.kind == KeyEventKind::Press {
+                    self.open_rename();
                 }
             }
             Char('n') if self.focus == Focus::Tree => {

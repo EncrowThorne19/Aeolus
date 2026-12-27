@@ -480,6 +480,29 @@ after turning delegation off with work in flight repeats the effect line
 in the status row. The [row of the subject](#conversations-by-project)
 names the state in words. Native subagents do not alter it.
 
+### Rename a conversation
+
+When snapshot `features.subjects` contains `rename`, `r` without modifiers on
+a selected subject in the Subjects panel opens the **Rename** overlay. With an
+older daemon `r` asks for an update and sends nothing. The console, a heading
+and an archived row have no name to change.
+
+The overlay has one line with the current title. If `naming` is `manual`, the
+choice **Use an automatic name** stands below it, and Tab and the arrows switch
+between them. Enter sends one `subjects/{id}/rename` with `requestId` and
+either `title` or `automatic: true`, then closes the overlay. Esc closes it
+without a request. A pasted line break becomes a space. The row changes only
+with a snapshot.
+
+- Refuse an empty name with a hint.
+- A refusal of the daemon or a missing connection keeps the text and shows
+  the reason in the overlay.
+- After a lost response, Enter repeats the request with the same `requestId`
+  as long as the choice and the name are the same.
+- Close the overlay when the subject leaves the snapshot, or when the
+  automatic name is selected and `naming` is no longer `manual`. Enter would
+  otherwise save the text that the user had left.
+
 ### Delete a conversation
 
 When snapshot `features.subjects` contains `delete`, `d` without

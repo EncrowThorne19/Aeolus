@@ -204,6 +204,9 @@ requires tmux. Rebuild the debug binary before running them.
   `c settings` and `n new here` hints, opens the settings overlay, checks
   that other keys send nothing and that one Space sends one configure
   request, then pins a new conversation draft with `n`.
+  Against a snapshot with two projects and General it reads the rows of the
+  Subjects panel, then renames a conversation after a refusal and gives its
+  naming back to Aeolus.
   The same keys then run against the real daemon in a disposable home,
   with fixture architects, a loopback router and a fixture executor.
   It reads the hint bar in Subjects, the conversation view and INSERT.

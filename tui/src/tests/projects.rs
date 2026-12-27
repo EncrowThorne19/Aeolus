@@ -6,7 +6,7 @@ const HOUR: u64 = 60 * 60 * 1000;
 
 /// What a daemon with projects sends. The parser waits for the user, the
 /// lexer runs, and the notes belong to General.
-fn grouped() -> Value {
+pub(super) fn grouped() -> Value {
     let now = crate::transcript::now_ms();
     json!({
       "throughSeq":10,
@@ -22,10 +22,12 @@ fn grouped() -> Value {
         {"id":"docs","title":"Write the guide","cwd":"/work/site/docs","key":"/work/site",
          "last":{"at":now - 5 * HOUR,"text":"The guide covers **setup** now."}},
         {"id":"quiet","title":"Old idea","cwd":"/work/parser","key":"/work/parser",
+         "naming":"generated",
          "last":{"at":now - 2 * HOUR,"text":"Nothing to change."}},
         {"id":"lexer","title":"Speed up the lexer","cwd":"/work/parser","key":"/work/parser",
-         "delegation":"off","last":{"at":now - 48 * HOUR}},
+         "delegation":"off","naming":"manual","last":{"at":now - 48 * HOUR}},
         {"id":"parser","title":"Fix the parser","cwd":"/work/parser","key":"/work/parser",
+         "naming":"manual",
          "last":{"at":now - 72 * HOUR,"text":"Done."}}],
       "archived":[{"id":"mine","title":"Mine","cwd":"/work/mine","key":"/work/mine",
         "at":now - HOUR,"reason":"user","lastActivity":now - HOUR}],
@@ -38,7 +40,7 @@ fn grouped() -> Value {
     })
 }
 
-fn list(data: Value) -> App {
+pub(super) fn list(data: Value) -> App {
     let mut a = app(data);
     tree_focus(&mut a);
     a
@@ -71,7 +73,7 @@ fn panel(app: &App, width: u16) -> Vec<String> {
     lines
 }
 
-fn next_seq(a: &App) -> Value {
+pub(super) fn next_seq(a: &App) -> Value {
     let mut next = a.data.clone();
     next["throughSeq"] = json!(next["throughSeq"].as_u64().unwrap() + 1);
     next
@@ -448,4 +450,19 @@ fn the_second_line_names_the_reason_before_the_last_conclusion() {
     assert_eq!(below("Shopping list"), "Delegating Finishing jobs");
     assert_eq!(below("Speed up"), "Running No delegation");
     assert_eq!(below("Fix the parser"), "Which grammar… Can delegate");
+    // The last conclusion can hold inline marks, also one without its end
+    // because the daemon cut the text. The row shows the words. Code keeps
+    // its marks, as in every other line of this kind.
+    for (text, shown) in [
+        ("Is **ok**, see [log](a.txt)", "Is ok, see log"),
+        ("**All of it is bold…", "All of it is bold…"),
+        ("*Run* `make`", "Run `make`"),
+    ] {
+        let mut data = grouped();
+        data["delegationAvailable"] = json!(false);
+        subject(&mut data, "quiet")["last"]["text"] = json!(text);
+        let lines = panel(&list(data), 140);
+        let at = lines.iter().position(|line| line.contains("Old idea"));
+        assert_eq!(lines[at.unwrap() + 1].trim(), shown);
+    }
 }
