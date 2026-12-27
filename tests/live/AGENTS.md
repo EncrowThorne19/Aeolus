@@ -61,12 +61,23 @@ report for the remaining cases. Verify the proposed target,
 the validated workspace and the exact compiled user request. Stop on the
 first mismatch. Never read referenced files or execute the proposal.
 
+The independent `--places MODEL_ID [CASES]` mode checks 23 requests against
+six synthetic conversations in three projects and General, with at most 26
+fast calls. A difference does not stop it, because the prompt is tuned
+against all cases together. It ends without another call if the provider
+fails or the limit is reached, and it exits with an error if any case
+differs or did not run. `CASES` is a list such as `3,7,16` and repeats only
+these. That is another run and needs its own permission. Check the outgoing
+request for directories and session IDs before each call. Never merge a plan.
+`places.ts` holds the cases, and `tests/live-places.test.ts` runs them offline
+with a scripted model. Change both together.
+
 The runner uses a temporary profile root so personal preferences and skill requests cannot enter the test. It replaces HOME with a disposable directory. It cannot assume
 access to an existing native CLI login. Never copy credentials into fixtures.
 
 ## Verification
 
-Run `node --test tests/fast-opt-in.test.ts` offline. Confirm refusal
+Run `node --test tests/fast-opt-in.test.ts tests/live-places.test.ts` offline. Confirm refusal
 without the flag occurs before configuration access. Follow the approved
 procedure in the guide only for the authorized run.
 

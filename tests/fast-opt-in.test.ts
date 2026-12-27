@@ -23,6 +23,17 @@ test("live routing refuses implicit opt-in before reading model settings", (t) =
     ["--paths", "fixture"],
     ["--reports", "fixture"],
     ["--workspace", "fixture"],
+    ["--places", "fixture"],
+    ["--allow-live", "--places"],
+    ["--allow-live", "--places", "--other"],
+    ["--allow-live", "--places", "fixture", ""],
+    ["--allow-live", "--places", "fixture", "0"],
+    ["--allow-live", "--places", "fixture", "24"],
+    ["--allow-live", "--places", "fixture", "1,,2"],
+    ["--allow-live", "--places", "fixture", "3,3"],
+    ["--allow-live", "--places", "fixture", "1 2"],
+    ["--allow-live", "--places", "fixture", "1", "2"],
+    ["--allow-live", "--workspace", "fixture", "1"],
     ["--allow-live", "--workspace"],
     ["--allow-live", "--workspace", "--other"],
     ["--allow-live", "--workspace", "fixture", "extra"],
@@ -71,10 +82,23 @@ test("a mismatched topic or path model refuses inference and removes its disposa
       models: { fast: { model: "fixture", baseUrl: "http://127.0.0.1:1/v1" } },
     }),
   );
-  for (const mode of ["--topics", "--paths", "--reports", "--workspace"]) {
+  for (const [mode, ...cases] of [
+    ["--topics"],
+    ["--paths"],
+    ["--reports"],
+    ["--workspace"],
+    ["--places"],
+    ["--places", "1,16,23"],
+  ]) {
     const result = spawnSync(
       process.execPath,
-      ["tests/live/fast-routing.ts", "--allow-live", mode, "different"],
+      [
+        "tests/live/fast-routing.ts",
+        "--allow-live",
+        mode,
+        "different",
+        ...cases,
+      ],
       {
         encoding: "utf8",
         env: { HOME: dir, TMPDIR: dir, AEOLUS_CONFIG: file },

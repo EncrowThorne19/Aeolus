@@ -117,14 +117,15 @@ async function propose(
     assert.equal(result.call.name, "dispatch_to_subject");
     const args = result.call.arguments as {
       subjectId?: string;
-      newTopic?: { cwd?: string };
+      newTopic?: { cwd?: string; project?: string };
     };
     if ("subject" in expected) {
       assert.equal(args.subjectId, expected.subject.id);
       assert.equal(args.newTopic, undefined);
     } else {
       assert.equal(args.subjectId, undefined);
-      assert.equal(args.newTopic?.cwd, dir);
+      // The message has the directory, and the hints have its name.
+      assert(args.newTopic?.cwd === dir || args.newTopic?.project === "sample");
     }
     return result;
   };

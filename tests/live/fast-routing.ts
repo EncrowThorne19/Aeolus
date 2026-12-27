@@ -6,6 +6,7 @@ import { join, resolve } from "node:path";
 import { test } from "node:test";
 import type { Exchange, Subject } from "../../src/core/db.ts";
 import type { Notice } from "../../src/core/inbox.ts";
+import type { RunScenario } from "./topics.ts";
 
 if (import.meta.main) {
   const followUps = process.argv[3] === "--follow-ups";
@@ -18,9 +19,18 @@ if (import.meta.main) {
     "--paths",
     "--reports",
     "--workspace",
+    "--places",
   ].includes(mode);
+  // Only this mode can run a part of its cases.
+  const cases =
+    mode === "--places" && process.argv.length === 6 ? process.argv[5] : "";
+  const numbers = cases.split(",").filter(Boolean).map(Number);
   if (
-    process.argv.length !== (scoped ? 5 : followUps ? 4 : 3) ||
+    process.argv.length !==
+      (scoped ? 5 : followUps ? 4 : 3) + Number(cases !== "") ||
+    (cases &&
+      !/^(?:[1-9]|1\d|2[0-3])(?:,(?:[1-9]|1\d|2[0-3]))*$/.test(cases)) ||
+    new Set(numbers).size !== numbers.length ||
     (scoped && !/^[a-zA-Z0-9][a-zA-Z0-9_./-]*$/.test(process.argv[4])) ||
     process.argv[2] !== "--allow-live"
   ) {
@@ -28,13 +38,20 @@ if (import.meta.main) {
       "Live fast-model routing tests require explicit permission. Pass --allow-live to opt in.",
     );
     process.exitCode = 2;
-  } else await register(followUps, scoped ? process.argv[4] : undefined, mode);
+  } else
+    await register(
+      followUps,
+      scoped ? process.argv[4] : undefined,
+      mode,
+      numbers.length ? numbers : undefined,
+    );
 }
 
 async function register(
   followUps: boolean,
   expectedModel?: string,
   mode?: string,
+  cases?: number[],
 ) {
   const file = resolve(
     process.env.AEOLUS_CONFIG || join(homedir(), ".config/aeolus/config.json"),
@@ -63,8 +80,9 @@ async function register(
     const models = createModelService();
     const stage = new MainStage(
       db,
-      // Keep personal console instructions and extra skill requests out of live probes.
-      { ...cfg, dir: root },
+      // Keep personal console instructions, extra skill requests and the real
+      // General directory out of live probes.
+      { ...cfg, dir: root, general: undefined },
       () => assert.fail("Live routing must stop before dispatch"),
       models,
     );
@@ -131,31 +149,44 @@ async function register(
       expectedModel,
       "Configured fast model differs from the approved one",
     );
+    const { checkPlaces, placeCalls } = await import("./places.ts");
     const suite =
-      mode === "--reports"
+      mode === "--places"
         ? {
-            name: "answer from existing reports and route fresh work",
-            check: (await import("./reports.ts")).checkReports,
+            name: "send each request to its conversation, project or General",
+            check: (run: RunScenario) => checkPlaces(run, cases),
           }
-        : mode === "--workspace"
+        : mode === "--reports"
           ? {
-              name: "separate new topics from follow-ups in a named directory",
-              check: (await import("./workspace.ts")).checkWorkspace,
+              name: "answer from existing reports and route fresh work",
+              check: (await import("./reports.ts")).checkReports,
             }
-          : mode === "--paths"
+          : mode === "--workspace"
             ? {
-                name: "distinguish quoted paths from requested workspaces",
-                check: (await import("./paths.ts")).checkPaths,
+                name: "separate new topics from follow-ups in a named directory",
+                check: (await import("./workspace.ts")).checkWorkspace,
               }
-            : mode === "--topics"
+            : mode === "--paths"
               ? {
-                  name: "resolve earlier topics and ask when subjects are indistinguishable",
-                  check: (await import("./topics.ts")).checkTopics,
+                  name: "distinguish quoted paths from requested workspaces",
+                  check: (await import("./paths.ts")).checkPaths,
                 }
-              : undefined;
+              : mode === "--topics"
+                ? {
+                    name: "resolve earlier topics and ask when subjects are indistinguishable",
+                    check: (await import("./topics.ts")).checkTopics,
+                  }
+                : undefined;
     if (mode === "--conversation" || mode === "--adoption" || suite) {
       const adoption = mode === "--adoption";
-      const limit = mode === "--reports" ? 12 : adoption || suite ? 6 : 8;
+      const limit =
+        mode === "--places"
+          ? placeCalls
+          : mode === "--reports"
+            ? 12
+            : adoption || suite
+              ? 6
+              : 8;
       const { confirmSession } =
         await import("../../src/modules/mainstage/management.ts");
       const { withdraw } = await import("../../src/core/inbox.ts");
@@ -210,7 +241,8 @@ async function register(
         }
         if (suite) {
           await suite.check(run);
-          if (mode !== "--reports") assert.equal(calls, limit);
+          if (mode !== "--reports" && mode !== "--places")
+            assert.equal(calls, limit);
           return;
         }
         function selection({ stage, db }: Scenario) {

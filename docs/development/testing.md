@@ -221,7 +221,8 @@ can verify delivery but cannot measure a provider's interpretation.
 Use the [offline scale probe](../PROBES.md#subject-retrieval) to measure
 cold and warm lookups. Follow the [approval rules](../../tests/live/AGENTS.md)
 for separate [topic and path checks](../PROBES.md#live-fast-model-routing)
-with a live provider.
+with a live provider. `node --test tests/live-places.test.ts` runs the live cases
+of the [place check](../PROBES.md#live-fast-model-routing) with a scripted model.
 
 ## Managed conversations
 
