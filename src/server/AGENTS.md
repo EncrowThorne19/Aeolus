@@ -19,7 +19,7 @@ health, quota and the event stream. Coordinate payloads with the Rust client.
 
 ## Verification
 
-Run `node --test tests/daemon.test.ts tests/cli.test.ts tests/faults.test.ts tests/deletion-http.test.ts tests/archive.test.ts`.
+Run `node --test tests/daemon.test.ts tests/cli.test.ts tests/faults.test.ts tests/deletion-http.test.ts tests/archive.test.ts tests/directories.test.ts`.
 Check invalid cursors, reconnect, repeated commands and disconnect cleanup.
 Run terminal transport tests for wire changes.
 

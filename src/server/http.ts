@@ -5,6 +5,7 @@ import { createServer, type RequestListener } from "node:http";
 import type { Dispatcher } from "../control/dispatcher.ts";
 import { createHash } from "node:crypto";
 import type { WebListener } from "../contracts/environment.ts";
+import { listDirectories } from "../core/directories.ts";
 import { readiness } from "../modules/environment/index.ts";
 import { addressEntries, projectCommands, timeline } from "./timeline.ts";
 export function api(d: Dispatcher, web?: () => WebListener | undefined) {
@@ -81,6 +82,12 @@ export function application(d: Dispatcher, local = false, web?: () => WebListene
         const target = /^\/v1\/subjects\/([\w-]+)\/deletion$/.exec(url)?.[1];
         if (target) return json(d.deletions.preview(target));
         if (url === "/v1/live") return json({ turns: d.stage?.live() ?? [] });
+        if (url === "/v1/directories" || url.startsWith("/v1/directories?")) {
+          const query = new URL(url, "http://localhost").searchParams;
+          if ([...query.keys()].some((key, i) => key !== "path" || i))
+            return json({ error: "Invalid directory request" }, 400);
+          return json(await listDirectories(query.get("path") ?? "~"));
+        }
         if (url === "/v1/health") return json(health);
         if (local && url === "/v1/events/stream") {
           let seq = Number(req.headers["last-event-id"] ?? 0);
@@ -116,7 +123,7 @@ export function application(d: Dispatcher, local = false, web?: () => WebListene
       }
       if (
         req.method !== "POST" ||
-        !/^\/v1\/(preferences|projects\/create|mainstage\/send|inbox\/[\w-]+\/(read|answer|ignore|restore)|subjects\/[\w-]+\/(send|rotate|configure|delete|archive|restore)|runs\/[\w-]+\/(answer|amend|cancel|resolve))$/.test(
+        !/^\/v1\/(preferences|projects\/(create|directory)|mainstage\/send|inbox\/[\w-]+\/(read|answer|ignore|restore)|subjects\/[\w-]+\/(send|rotate|configure|delete|archive|restore)|runs\/[\w-]+\/(answer|amend|cancel|resolve))$/.test(
           url,
         )
       )

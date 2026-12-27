@@ -32,7 +32,7 @@ test("a General conversation gets a private folder of its own at the first use",
   t.after(f.close);
   const root = f.dir + "/state-general";
   const { features } = await f.api();
-  assert.deepEqual(features.projects, ["general"]);
+  assert.deepEqual(features.projects, ["general", "directories"]);
   assert(!existsSync(root), "the start creates nothing");
   const create = (body: object) =>
     f.api("projects/create", { text: "Compare two printers", ...body });

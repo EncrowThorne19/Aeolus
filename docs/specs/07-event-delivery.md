@@ -19,6 +19,7 @@ project work. Keep the directory and socket private.
 | `/v1/quota` | Refresh architect usage and [configured executor accounts](../guide/executor-routing.md) |
 | `/v1/snapshot` | Current state and its event cursor |
 | `/v1/subjects/:id/deletion` | What a [deletion](#delete-a-conversation) removes and keeps, and whether it is possible now |
+| `/v1/directories?path=ABSOLUTE` | The folders in one directory, for [choosing a project](#choose-a-directory) |
 | `/v1/live` | What each unanswered console message is doing. See [running console turns](#running-console-turns). |
 | `/v1/runs/:id` | A single run |
 | `/v1/runs/:id/activity` | Bounded activity tail of a visible architect run or delegated child |
@@ -257,6 +258,7 @@ ID. The table lists additional body fields.
 | `/v1/mainstage/send` | `text` |
 | `/v1/preferences` | One value from the [preferences](#preferences) |
 | `/v1/projects/create` | Initial `text`, either an absolute `cwd` or `general: true`, and optional `title`, `profile` and `level`. See [explicit project creation](#explicit-project-creation). |
+| `/v1/projects/directory` | `parent` and `name` of a new folder. See [choose a directory](#choose-a-directory). |
 | `/v1/inbox/:id/read` | None |
 | `/v1/inbox/:id/ignore` | The displayed `questionId` if present. Mark ordinary messages read or mute the individual reminder. |
 | `/v1/inbox/:id/restore` | The displayed `questionId` if present. Restore one muted reminder. |
@@ -629,6 +631,32 @@ The receipt includes `subjectId`, `runId` and the commit cursor `throughSeq`.
 A snapshot before this cursor cannot establish removal. The original cursor
 survives retries, including after restart. For an older receipt without a
 cursor, read a fresh snapshot after creation.
+
+## Choose a directory
+
+When `features.projects` includes `directories`, a client can offer the
+folders of the computer that runs the daemon. Both routes need the same
+sign-in as the snapshot. They show folder names only, never files.
+
+`GET /v1/directories?path=ABSOLUTE` lists one directory. `~` and `~/x` are
+accepted, and without a `path` it is the home directory.
+
+| Field | Meaning |
+| --- | --- |
+| `path` | The canonical directory. Send it as `cwd` to choose it. |
+| `parent` | The directory above. Missing at `/`. |
+| `folders` | Names in natural order, at most 500. A link counts if it leads to a folder. Hidden folders and the state and configuration directories of Aeolus are left out. |
+| `truncated` | `true` if there are more, or if the search ended after 50,000 names or two seconds. |
+
+POST `{"requestId":"...","parent":"/absolute/path","name":"new"}` to
+`/v1/projects/directory` to create one folder. The receipt has its `path`. A
+name has 1 to 100 characters, no slash, no control character and no leading
+dot. An existing name is refused. A repeated request returns the first
+receipt and creates nothing.
+
+A directory that is missing, unreadable or reserved for Aeolus gets HTTP 409
+with a sentence for the user, and an unknown query gets HTTP 400. An older
+daemon answers both routes with HTTP 404.
 
 ## Browser transport
 

@@ -55,6 +55,7 @@ import {
   type Config,
 } from "../core/config.ts";
 import { generalNotes, newPlace, unchanged } from "../core/general.ts";
+import { createDirectory } from "../core/directories.ts";
 import { queueAfterReview, Store, type Subject, type Run } from "../core/db.ts";
 import { activeWorkspaces, claim, conflict, otherSessions } from "../core/workspace.ts";
 import {
@@ -111,6 +112,8 @@ type Receipt = {
   runId?: string;
   inputId?: string;
   itemId?: string;
+  // The directory that was created.
+  path?: string;
   throughSeq?: number;
   delivery?: "sending" | "held" | "rejected" | "waiting";
 };
@@ -287,6 +290,8 @@ export class Dispatcher {
   ): Receipt & { exchangeId?: string } {
     if (!this.db.db.isTransaction)
       return this.db.tx(() => this.action(path, b, notify));
+    if (!notify && path === "/v1/projects/directory")
+      return { path: createDirectory(this.db, b) };
     const create = !notify && path === "/v1/projects/create";
     const [kind, key, action] = create
       ? ["subjects", "", "send"]

@@ -946,7 +946,7 @@ export class Store {
         environment: ["checks", "requiresConsole"],
         live: ["turns"],
         preferences: ["usage"],
-        projects: ["general"],
+        projects: ["general", "directories"],
       },
       preferences: preferences(this),
       deleted: recentDeletions(this),

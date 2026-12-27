@@ -216,6 +216,8 @@ contains keyed digests. The dispatcher, database and project workers
 never receive device credentials.
 [Temporary network access](guide/web.md#temporary-network-access) delegates
 authorization to the private network for one daemon lifetime.
+A signed-in client can also list folder names on this computer and create a
+folder, to [choose a project](specs/07-event-delivery.md#choose-a-directory).
 The app keeps the primary token in the Android Keystore. The browser and
 the app treat conversation content as data and draw Markdown without
 injecting HTML. See [browser transport](specs/07-event-delivery.md#browser-transport).

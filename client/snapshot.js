@@ -217,7 +217,8 @@
  * @property {string[]} [environment]
  * @property {string[]} [live] What GET /v1/live lists, such as turns.
  * @property {string[]} [preferences]
- * @property {string[]} [projects] "general" for conversations without a project.
+ * @property {string[]} [projects] "general" for conversations without a project,
+ *   "directories" for choosing and creating a directory.
  *
  * A console message without its answer, from GET /v1/live. The daemon keeps
  * it in memory only, so a snapshot never holds it.
