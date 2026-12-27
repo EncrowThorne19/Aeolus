@@ -75,8 +75,14 @@ async function device(options) {
     async confirmation(id, title) {
       if ((await d.item("title").textContent()) !== title)
         await d.visit(id, title);
-      await d.item("more").click();
-      await d.item("action-delete").click();
+      // The menu of a phone belongs to the console.
+      if (options.width < 600) {
+        await d.configure();
+        await d.item("delete").click();
+      } else {
+        await d.item("more").click();
+        await d.item("action-delete").click();
+      }
       await d.item("delete-gone").waitFor();
     },
     ready: () =>
@@ -121,11 +127,11 @@ async function scenario(options) {
     [reader, "Reader", "Private note"],
   ]) {
     await other.visit(id, title);
-    await other.item("draft").fill(text);
+    await other.here("draft").fill(text);
   }
   await other.visit(cache, "Offline cache");
   other.answer = lost;
-  await other.item("send").click();
+  await other.here("send").click();
   await other.item("action-again").waitFor();
   await other.visit(reader, "Reader");
   /** The texts on the second device, whatever names them. */
@@ -157,26 +163,27 @@ async function scenario(options) {
   await page.keyboard.press("Escape");
   await d.gone("action-new");
   await d.visit(reader, "Reader");
-  await item("more").click();
-  await item("action-delete").waitFor();
-  assert.equal(
-    await page
-      .getByTestId(/^action-/)
-      .last()
-      .getAttribute("data-testid"),
-    "action-delete",
-  );
-  assert.deepEqual(
-    [await red(item("action-delete")), await red(item("action-rotate"))],
-    [true, false],
-  );
-  await capture("menu");
-  await page.keyboard.press("Escape");
-  await d.gone("action-delete");
+  if (!phone) {
+    await item("more").click();
+    await item("action-delete").waitFor();
+    assert.equal(
+      await page
+        .getByTestId(/^action-/)
+        .last()
+        .getAttribute("data-testid"),
+      "action-delete",
+    );
+    assert.deepEqual(
+      [await red(item("action-delete")), await red(item("action-rotate"))],
+      [true, false],
+    );
+    await capture("menu");
+    await page.keyboard.press("Escape");
+    await d.gone("action-delete");
+  }
 
   // The settings have it below everything else. The way back returns there.
-  await item("conversation").click();
-  await item("delete").waitFor();
+  await d.configure();
   const tops = await d.tops("delegation", "delete");
   assert(tops[0] < tops[1], "order: " + tops);
   await capture("settings");
@@ -290,8 +297,8 @@ async function scenario(options) {
   await capture("unconfirmed");
   await item("dismiss").click();
   await d.gone("confirm");
+  if (phone) await page.keyboard.press("Escape");
   await reload(page);
-  await d.heading("Reader");
   await d.confirmation(reader, "Reader");
   await d.ready().waitFor();
   await item("confirm").click();
@@ -322,10 +329,11 @@ async function scenario(options) {
     (id) => !JSON.stringify(Object.entries(sessionStorage)).includes(id),
     question.id,
   );
-  if (phone) await page.keyboard.press("Escape");
-  await page.goBack().catch(() => {});
-  await page.waitForTimeout(100);
-  if (page.url().startsWith("http")) await d.heading(tr("Console"));
+  if (!phone) {
+    await page.goBack().catch(() => {});
+    await page.waitForTimeout(100);
+    if (page.url().startsWith("http")) await d.heading(tr("Console"));
+  }
 
   // The second device is offline while the next one goes.
   const reconnect = other.cut();
@@ -379,11 +387,14 @@ async function scenario(options) {
   };
   await reload(page);
   await d.visit(old, "Notes");
-  await item("more").click();
-  await item("action-new").waitFor();
-  assert.equal(await item("action-delete").count(), 0);
-  await item("action-configure").click();
-  await item("delegation").waitFor();
+  if (!phone) {
+    await item("more").click();
+    await item("action-new").waitFor();
+    assert.equal(await item("action-delete").count(), 0);
+    await page.keyboard.press("Escape");
+    await d.gone("action-new");
+  }
+  await d.configure();
   assert.equal(await item("delete").count(), 0);
   await d.close();
 }

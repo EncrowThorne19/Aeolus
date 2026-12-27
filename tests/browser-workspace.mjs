@@ -333,7 +333,7 @@ export async function workspaceScenarios(browser, listen, settle) {
   await desktop(open);
   await widths(open);
   await stable(open);
-  await phone(open);
+  await drawers(open);
   assert.deepEqual(errors, []);
 }
 
@@ -836,18 +836,18 @@ async function stable(open) {
 }
 
 /** Both panels are drawers, for a finger, a mouse and a keyboard. */
-async function phone(open) {
+async function drawers(open) {
   const t = await open({
-    viewport: { width: 390, height: 844 },
+    viewport: { width: 700, height: 844 },
     colorScheme: "dark",
   });
   const { page, item, shot, still, writes } = t;
   const press = (key) => page.keyboard.press(key);
   const inert = () => item("status").evaluate((n) => !!n.closest("[inert]"));
   const hidden = (side) => item("panel-" + side).waitFor({ state: "hidden" });
-  await shot("phone-dark");
+  await shot("drawer-dark");
   await item("activity").click();
-  await shot("phone-activity");
+  await shot("drawer-activity");
   assert.equal(await inert(), true);
   await press("Escape");
   await hidden("right");
@@ -856,7 +856,7 @@ async function phone(open) {
   await item("projects").click();
   assert((await item("subject-kit").boundingBox()).height >= 50);
   await item("theme").click();
-  await shot("phone-inbox");
+  await shot("drawer-inbox");
   // The keyboard stays in the drawer.
   for (let i = 0; i < 24; i++) {
     await press("Tab");
@@ -867,7 +867,7 @@ async function phone(open) {
       }),
     );
   }
-  await item("left-projects").click();
+  await item("hide-projects").click();
   await hidden("left");
   await item("projects").click();
   await press("Control+k");
@@ -877,18 +877,16 @@ async function phone(open) {
   await press("Escape");
   await item("search").waitFor({ state: "detached" });
   assert.equal(await inert(), false);
-  // A form that is closed gives the keyboard back to the button.
   await item("projects").click();
   await item("new-project").click();
   await item("project-cwd").waitFor();
-  await shot("phone-new-project");
+  await shot("drawer-new-project");
   await press("Escape");
   await item("project-cwd").waitFor({ state: "detached" });
-  assert.equal(await focused(page), "projects");
   await navigate(page, "usage-link");
   await hidden("left");
   await item("usage").waitFor();
-  await shot("phone-usage");
+  await shot("drawer-usage");
   await press("Escape");
   await item("usage").waitFor({ state: "detached" });
   for (const [link, name] of [
@@ -898,7 +896,7 @@ async function phone(open) {
     await navigate(page, link);
     await hidden("left");
     await item(name).waitFor();
-    await shot("phone-page-" + name);
+    await shot("drawer-page-" + name);
   }
   await item("back").click();
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -907,7 +905,13 @@ async function phone(open) {
   const { x, width } = await t.box("panel-left");
   assert.deepEqual([x, width], [0, 320]);
   await still();
-  await shot("phone-narrow");
+  await shot("phone-projects");
+  // A form that is closed gives the keyboard back to the button.
+  await item("new-project").click();
+  await item("project-cwd").waitFor();
+  await press("Escape");
+  await item("project-cwd").waitFor({ state: "detached" });
+  assert.equal(await focused(page), "new-project");
   assert.deepEqual(writes, []);
   await t.close();
 }

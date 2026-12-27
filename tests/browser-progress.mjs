@@ -4,7 +4,7 @@ import { connect, enter, sheet, simulate } from "./browser-client.mjs";
 // Drive snapshots, responses and deadlines independently. The page has no
 // daemon, so no answer arrives before it is given.
 export async function activityScenarios(browser, listen) {
-  for (const width of [1360, 390]) {
+  for (const width of [1360, 700]) {
     await reminders(browser, listen, width);
     await attempts(browser, listen, width);
   }

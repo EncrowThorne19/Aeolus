@@ -13,7 +13,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { networkInterfaces } from "node:os";
 import { chromium } from "playwright-core";
-import { leave, reload } from "../../tests/browser-client.mjs";
+import { leave, openDrawer, reload } from "../../tests/browser-client.mjs";
 import { freeAddress } from "../../tests/client-fixture.ts";
 import { setup } from "../../tests/fixture.ts";
 import { serveExport } from "./serve.mjs";
@@ -77,7 +77,7 @@ async function open(origin, name, { width = 390, scheme = "light" } = {}) {
       await item("draft").waitFor();
     },
     async settings() {
-      if (phone) await item("projects").click();
+      if (phone) await openDrawer(page);
       await item("settings-link").click();
       await item("settings").waitFor();
     },
@@ -387,7 +387,7 @@ async function settings(served, listen, token, f, names) {
   assert.notEqual(await ink("sign-out"), neutral);
   const ground = () =>
     page.evaluate(() => {
-      const [x, y] = [innerWidth / 2, innerHeight - 2];
+      const [x, y] = [2, innerHeight - 2];
       for (let n = document.elementFromPoint(x, y); n; n = n.parentElement) {
         const color = getComputedStyle(n).backgroundColor;
         if (color !== "rgba(0, 0, 0, 0)") return color;

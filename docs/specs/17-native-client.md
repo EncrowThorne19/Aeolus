@@ -123,17 +123,27 @@ has used before. Keep them, or a user is signed out or loses a draft.
 
 ## Interaction
 
-Below 600 points, the floating dock switches between Projects, Console and
-Activity. Panels cover the screen. A contextual control opens New, the
-composer or History. The same native text field expands on focus, retaining
-the keyboard gesture. When expanded the header carries the panels' buttons.
-Closing the composer preserves its draft and sends nothing. On wider
-screens the composer stays open. The project name opens its settings.
-The phone gives Inbox and Settings a separate return button at
-the lower left. Leave it clear of scrolling controls and the keyboard.
-A tablet with a drawer places the arrow in the header. A wide browser has
-a close button and keeps Activity alongside the page. Only a project
-conversation filters that panel to its own work.
+Below 600 points one bar stands above every view, always at the same place.
+Its tabs are Projects, Console and Activity. The round button beside it opens
+New, the composer or History. The view that leaves and the one that arrives
+cross in the order of the tabs, and each keeps its place. No swipe changes the
+view, because the edges of a phone belong to its own way back. On Inbox and
+Settings the bar folds into a round return button at the lower left. It gives
+way to the keyboard and to the open composer.
+
+Content runs below the bar to the edge of the screen and keeps room for it at
+its end. A row that shows only below the bar was not seen and does not count
+as read.
+
+The bar opens the composer of a phone with the keyboard. Closing it preserves
+the draft and sends nothing, and the button then names the draft. The way back
+hides the keyboard first and closes the composer next. An empty one closes
+together with its keyboard. While it is closed, only a press or the key for
+writing opens it. The focus never moves there by itself, neither with the tab
+key nor as a sheet closes. On wider screens the composer stays open. The
+project name opens its settings. A window with drawers places the arrow in the
+header. A wide browser has a close button and keeps Activity alongside the
+page. Only a project conversation filters that panel to its own work.
 
 The project panel shows separate counts for decisions and unread replies.
 Opening a group lists the notices inline. Each project keeps its place
@@ -141,15 +151,15 @@ under Running, Waiting or Idle, with a separate target for the first notice.
 A question takes precedence over an unread reply. Both the inline entry
 and the shortcut verify the question identity again at the time of a press.
 
-A project with a drawer has a back arrow in the header. Dialogs are
+A project in a window with drawers has a back arrow in the header. Dialogs are
 sheets and the composer stays above the keyboard. Pressing the recipient
-below the message field restores the insertion point. A swipe from
-the edge opens a drawer and a swipe back closes it. A table or code that fits
-on the screen leaves the swipe to the drawer, and wider code scrolls instead. A
-swipe down closes a sheet. From 800 points of width a sheet is a dialog, and the actions open below
-their button. The left panel stays open from 800 points of width and
-the right one from 1110. Render untrusted Markdown as native text nodes. Open
-only `http` and `https` links, in the system browser.
+below the message field restores the insertion point. From 600 points a swipe
+from the edge opens a drawer and a swipe back closes it. A table or code that
+fits on the screen leaves the swipe to the drawer, and wider code scrolls
+instead. A swipe down closes a sheet. From 800 points of width a sheet is a
+dialog, and the actions open below their button. The left panel stays open from
+800 points of width and the right one from 1110. Render untrusted Markdown as
+native text nodes. Open only `http` and `https` links, in the system browser.
 
 The user must see that something waits without opening the left panel.
 `outstanding` in [one module](../../client/navigation.js) counts the open
@@ -161,7 +171,8 @@ panel and the title of a browser window all show this number.
   is amber if a decision is among them and gray for replies alone. The name of
   the button says both numbers in words. The mark takes no press and moves
   neither the button nor the title beside it. In a project the arrow back has
-  the same mark and says the same.
+  the same mark and says the same. On a phone the tab of the projects has it
+  while another view is shown.
 - The title begins with the number, as in `(3) Field notes · Aeolus`, and the
   icon changes to `mark-waiting.svg`. That is a file of its own, because the
   content security policy refuses a `data:` address.
@@ -170,14 +181,19 @@ panel and the title of a browser window all show this number.
   or after signing out.
 
 The way back closes the topmost question or sheet first, then a
-[floating project](#a-project-above-the-console) or a drawer, then leads
-through the places the user came from. [One module](../../client/trail.js)
-names the places and keeps the way:
+[floating project](#a-project-above-the-console), an open composer of a phone
+or a drawer, then leads through the places the user came from. [One
+module](../../client/trail.js) names the places and keeps the way:
 
 - The system back action of a phone and the arrow of a page follow it. Each
   place is on it once and the console is its root. Choosing the console ends
   the way, a link to one of its messages does not. The back action leaves the
   app only from the console.
+- Projects and Activity are views of a phone, no places. What opens from one
+  of them, above it or as a page, ends there again at the same line, in the
+  app and in a browser. The way back then leads to the console. A link to a
+  message of the console leads there at once. Nothing on the console is read
+  meanwhile.
 - A browser uses its own history with one step for each place. Its address is
   empty for the console, `#inbox`, `#settings` or `#project/` with the ID. The
   listener never receives it. What covers the screen is one more step, which
@@ -204,13 +220,18 @@ activity panel, the list on the left, the inbox, the search, a new project,
 - A project floats above the console, the inbox and the settings. Inside a
   project in full a press changes the project. A second one never floats above
   the first. It takes its place.
+- On a phone no project has the place. An address, the way back or a window that
+  becomes narrow can still give it to one. The console takes it before anyone
+  sees it there, and the project floats above it. A sheet that is open closes
+  first.
 - The press opens the conversation at the place that the
   [rules below](#reading-position) name. In that conversation the card of the
   turn opens its details. A subagent, a job and the activity history lead to the
   details everywhere, and a question to its sheet.
 - What floats is the same conversation as in full, with its composer and its
   buttons. Its heading has the name, which opens the settings, the state of the
-  turn that is not over, **Open fully** and the button to close it.
+  turn that is not over, **Open fully** from 600 points of width and the button
+  to close it.
 - On a phone it has the whole width and leaves a strip of the console at the
   top. From 800 points of width it stands in the middle of the window, up to 760
   points wide and 860 high, with the console around it. The console is dimmed
@@ -290,9 +311,10 @@ the named action and can drop its illustration for a short window. The
 search gives the keyboard priority and keeps one height for any result.
 The field and filters remain in place when the results scroll.
 
-The drawer or the sheet above it closes before a phone draws the next place.
-The header names that place at once. The last one takes no press and reads no
-reply meanwhile. A project that floats changes no place and waits for nothing.
+Below 800 points the drawer or the sheet above it closes before the next place
+is drawn. The header names that place at once. The last one takes no press and
+reads no reply meanwhile. A project that floats changes no place and waits for
+nothing.
 
 A turn that is not over has one card, on the console and in its project. The
 card has one line each for the state, for the latest public update and for the
@@ -535,14 +557,14 @@ the terminal. The app on a phone has none of them.
   on the row of the open page. A long list does not draw a row that is far away
   at once. The row of the console has the focus until then.
 - While the list has visible focus, move between its rows. Begin with
-  Console, including its phone dock button. Continue through the Inbox
-  heading, counts and expanded entries, then the projects with their
-  adjacent notices. Follow with the archive heading and any visible
-  archive rows, then Usage when enabled and finally Settings. Tab also
-  reaches the toolbar and the rest of the dock in display order.
-  List navigation stops at both ends without moving messages. The arrow
-  keys work regardless of the single-key preference. Scroll only enough
-  to reveal the target.
+  Console. Continue through the Inbox heading, counts and expanded entries,
+  then the projects with their adjacent notices. Follow with the archive
+  heading and any visible archive rows, then Usage when enabled and finally
+  Settings. On a phone the bar and the heading of the list hold Console, Usage
+  and Settings, so the keys move through the rest. Tab reaches every control in
+  display order. List navigation stops at both ends without moving messages.
+  The arrow keys work regardless of the single-key preference. Scroll only
+  enough to reveal the target.
 - A press with a mouse leaves the focus on its row without showing it. The keys
   then belong to the conversation that the press has opened.
 - A key that opens a place from a row takes the focus from the row, so the next

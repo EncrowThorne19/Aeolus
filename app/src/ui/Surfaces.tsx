@@ -1,4 +1,4 @@
-import { createContext, memo, useContext, useId, type ReactNode } from "react";
+import { memo, useId, type ReactNode } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
 import { backdrop, canBlur, useSolidControls } from "./platform";
@@ -55,10 +55,6 @@ export const Sky = memo(function Sky({
   );
 });
 
-// While a drawer covers or reveals the whole phone, neither layer should
-// keep sampling its background. Keep the rim and a legible tint in motion.
-export const SlidingDrawer = createContext(false);
-
 /** A single optical layer behind a control. Use thin only against the sky.
  * A denser fallback keeps controls legible even over a scrolling message. */
 export function Frost({
@@ -70,16 +66,14 @@ export function Frost({
 }) {
   const styles = useStyles();
   const solid = useSolidControls();
-  const sliding = useContext(SlidingDrawer);
   return (
     <View
       pointerEvents="none"
       aria-hidden
       style={[
         styles.frost,
-        !sliding && !solid && backdrop,
-        !sliding && (thin ? styles.lightShadow : styles.shadow),
-        sliding && styles.still,
+        !solid && backdrop,
+        thin ? styles.lightShadow : styles.shadow,
         thin && styles.thin,
         solid && styles.solid,
         { borderRadius: round },
@@ -122,7 +116,6 @@ const useStyles = themed((c) => ({
       : `0 4px 12px ${c.shade}`,
   },
   thin: { backgroundColor: c.thinGlass },
-  still: { backgroundColor: c.stillGlass },
   lightShadow: {
     boxShadow: canBlur
       ? `0 4px 14px ${c.lift}, 0 1px 2px ${c.lift}, inset 0 1px 6px ${c.reflection}`

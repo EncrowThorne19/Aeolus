@@ -205,18 +205,20 @@ async function floating(page, item, phone, capture, swipe) {
     await item("open-float").click();
     await float.waitFor();
     const [place] = await boxes(page, choice("float"));
-    assert(near(place.right, width) && near(place.bottom, height));
-    if (!phone) assert.equal(place.width, 640);
-    // The header of the screen stays, or a strip of it.
-    assert(phone ? place.y > 30 && place.y < 70 : near(place.y, 56), place.y);
+    const { x, y, right, bottom } = place;
+    // It stands in the middle of a wide window and leaves a strip above it on
+    // a phone.
+    if (phone) assert(x === 0 && near(right, width) && near(bottom, height));
+    else assert(near(x, width - right) && near(y, height - bottom));
+    assert.equal(place.width, phone ? width : 760);
+    assert(phone ? y > 30 && y < 70 : y >= 55, "It begins at " + y);
     return place;
   }
-  const { x, y } = await open();
-  assert.equal(x, phone ? 0 : width - 640);
+  const { x, y, bottom } = await open();
   await page.getByRole("dialog", { name: "Floating screen" }).waitFor();
   // What it shows scrolls inside and its field stays at the end.
   const [field] = await boxes(page, choice("float-field"));
-  assert(field.bottom <= height && field.bottom > height - 40);
+  assert(field.bottom <= bottom && field.bottom > bottom - 40);
   await capture("float");
   await item("float-toast").click();
   const message = page.getByText("Below the heading");
@@ -798,9 +800,16 @@ try {
       ),
       phone ? "none" : "auto",
     );
+    if (phone) {
+      // Android's own way back starts at the edge of a phone.
+      await swipe(30, 400, 280, 400);
+      await page.waitForTimeout(300);
+      assert(!(await item("panel-left").isVisible()), "A swipe opened a view");
+      await page.setViewportSize({ width: 700, height });
+    }
     for (const side of phone ? ["left", "right"] : []) {
       const drawer = item("panel-" + side);
-      const [edge, inside] = side === "left" ? [30, 280] : [360, 110];
+      const [edge, inside] = side === "left" ? [30, 280] : [670, 420];
       await drawer.waitFor({ state: "hidden" });
       await item(side).click();
       await drawer.waitFor();
@@ -838,6 +847,7 @@ try {
         0,
       );
     }
+    if (phone) await page.setViewportSize({ width, height });
     await item("sheet").click();
     await capture("sheet");
     if (phone) await swipe(195, 700, 195, 840);

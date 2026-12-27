@@ -4,7 +4,12 @@ import { archivable } from "../../../client/archive.js";
 import { deletable } from "../../../client/deletion.js";
 import { refusal } from "../../../client/commands.js";
 import { delegationSwitch } from "../../../client/delegation.js";
-import { configurable, facts, header } from "../../../client/navigation.js";
+import {
+  configurable,
+  facts,
+  header,
+  rotation,
+} from "../../../client/navigation.js";
 import { tr } from "../../../client/text.js";
 import { newRequestId } from "../platform";
 import { useActions, useSession } from "../session";
@@ -20,14 +25,14 @@ import {
 } from "../ui";
 import { useFirst } from "./ConversationDevice";
 
-/** What a conversation runs with, whether it may delegate, and its end. */
+/** What a conversation runs with and has done, what it may do, and its end. */
 export function ConversationSettings(props: {
   subject: string;
   close: () => void;
 }) {
   const { subject, close } = props;
   const styles = useStyles();
-  const { api, archive, show, state } = useActions();
+  const { api, archive, perform, show, state } = useActions();
   const [change] = useState(() => delegationSwitch(subject));
   const [, repaint] = useReducer((n: number) => n + 1, 0);
   const online = useSession((s) => s.online);
@@ -48,6 +53,7 @@ export function ConversationSettings(props: {
   }, [!view]);
   if (!view) return null;
   const { on, enabled, label, effect, note } = view.delegation;
+  const rotate = tr("Rotate session");
 
   async function toggle() {
     const request = change.begin(state(), online, newRequestId);
@@ -119,30 +125,40 @@ export function ConversationSettings(props: {
           {tr(note)}
         </Text>
       )}
-      {(view.archivable || view.deletable) && (
-        <View style={styles.end}>
-          {view.archivable && (
-            <Button
-              id="archive"
-              icon="archive"
-              label={tr("Archive conversation")}
-              onPress={() => {
-                close();
-                void archive(subject);
-              }}
-            />
-          )}
-          {view.deletable && (
-            <Button
-              id="delete"
-              kind="danger"
-              icon="trash"
-              label={tr("Delete conversation")}
-              onPress={() => show("DeleteConversation", { subject })}
-            />
-          )}
-        </View>
-      )}
+      <View style={styles.end}>
+        <Button
+          id="history"
+          icon="history"
+          label={tr("Activity history")}
+          onPress={() => show("History", { subject })}
+        />
+        <Button
+          id="rotate"
+          icon="rotate"
+          label={rotate}
+          onPress={() => void perform(rotation(subject), rotate)}
+        />
+        {view.archivable && (
+          <Button
+            id="archive"
+            icon="archive"
+            label={tr("Archive conversation")}
+            onPress={() => {
+              close();
+              void archive(subject);
+            }}
+          />
+        )}
+        {view.deletable && (
+          <Button
+            id="delete"
+            kind="danger"
+            icon="trash"
+            label={tr("Delete conversation")}
+            onPress={() => show("DeleteConversation", { subject })}
+          />
+        )}
+      </View>
     </Sheet>
   );
 }

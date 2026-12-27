@@ -86,7 +86,8 @@ export function useFieldText(
 }
 
 /**
- * Give a field the focus as it appears. Call the result on its layout.
+ * Give a field the focus as it appears, with its `cursor` where it was. Call
+ * the result on its layout.
  *
  * With React Native's own autoFocus the Android keyboard opened, but often
  * nothing typed on it reached the field. A focus command from an effect
@@ -96,12 +97,16 @@ export function useFieldText(
 export function useFirstFocus(
   field: RefObject<TextInputInstance | null>,
   wanted: boolean,
+  cursor?: { start: number; end: number },
 ): (() => void) | undefined {
   const waiting = useRef(wanted);
   return () => {
     if (!waiting.current) return;
     waiting.current = false;
-    setTimeout(() => field.current?.focus(), 1);
+    setTimeout(() => {
+      field.current?.focus();
+      if (cursor) field.current?.setSelection(cursor.start, cursor.end);
+    }, 1);
   };
 }
 
@@ -143,8 +148,12 @@ export const rowKeys: ViewProps = {};
  * button.
  */
 export const unfocusing: PressableProps = {};
-/** Only an intentional focus should expand a parked editor. */
-export const parked = {};
+/**
+ * An editor out of sight, which opens when something focuses it. Only a browser
+ * needs one, for the keyboard. Android would also give it the focus by itself,
+ * and take that away again as the editor appears.
+ */
+export const parked: object | undefined = undefined;
 export const resultKeys: ViewProps = {};
 /** The area around a sheet or a drawer. A press there closes it. */
 export const veil: PressableProps = {};

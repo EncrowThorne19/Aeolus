@@ -32,8 +32,8 @@ translations(JSON.parse(readFileSync("ui/zh-CN.json", "utf8")));
 mkdirSync(screenshots, { recursive: true });
 
 const views = [
-  ["phone", 390, 844, "light", "en"],
-  ["phone-dark", 390, 844, "dark", "zh-CN"],
+  ["narrow", 700, 844, "light", "en"],
+  ["narrow-dark", 700, 844, "dark", "zh-CN"],
   ["desktop", 1440, 900, "light", "zh-CN"],
   ["desktop-dark", 1440, 900, "dark", "en"],
 ].filter(([name]) => !wanted.length || wanted.includes(name));
@@ -115,7 +115,7 @@ try {
 
 async function scenario(options) {
   const { f, name, width, locale } = options;
-  const phone = width < 800;
+  const narrow = width < 800;
   async function create(title, text) {
     const cwd = f.dir + "/" + title.toLowerCase().replaceAll(" ", "-");
     mkdirSync(cwd, { recursive: true });
@@ -234,7 +234,7 @@ async function scenario(options) {
 
   /**
    * A conversation closes under its reader, who has not stopped scrolling.
-   * Only the last look at it can tell the place then. The motion of a phone
+   * Only the last look at it can tell the place then. The motion of a drawer
    * keeps a screen for a moment while something closes above it.
    */
   async function reading() {
@@ -260,7 +260,7 @@ async function scenario(options) {
       ["drawer", 2400],
       ["menu", 3100],
     ]) {
-      if (below === "drawer" && !phone) continue;
+      if (below === "drawer" && !narrow) continue;
       await d.visit(id, "Field notes");
       await item("draft").fill("Read below " + below);
       // The list leaves its end only for a hand. A drawer or a menu keeps the
@@ -297,7 +297,7 @@ async function scenario(options) {
       else await f.api(`subjects/${id}/archive`, {});
       await d.heading(tr("Console"));
       await d.gone("entry-reply-notes39");
-      // It is written as the screen goes, after its movement on a phone.
+      // It is written as the screen goes, after its movement below a drawer.
       await until(async () => (await written()) === row, "the place: " + row);
       await page.emulateMedia({ reducedMotion: "reduce" });
       await look(d, id);
@@ -380,6 +380,11 @@ async function scenario(options) {
     await d.drawer();
     await item("main-link").click();
     await d.heading(tr("Console"));
+    // A phone shows a project only where it floats.
+    if (narrow) {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await item("write").waitFor();
+    }
     await press("Field notes");
     await floats("Field notes");
     await of("draft").fill("Above the console");
@@ -507,7 +512,7 @@ async function scenario(options) {
         ),
       "it is in the archive",
     );
-    if (!phone) {
+    if (!narrow) {
       const { x, y } = await box(item("archived-" + id));
       const hit = await page.evaluate(
         ([x, y]) =>
@@ -548,6 +553,10 @@ async function scenario(options) {
     await landed();
 
     // Inside a project it changes the project.
+    if (narrow) {
+      await page.setViewportSize({ width, height: 844 });
+      await item("panel-left").waitFor({ state: "hidden" });
+    }
     await f.api(`subjects/${id}/archive`, {});
     await d.visit(reader, "Reader");
     await look(d, id);
@@ -569,7 +578,7 @@ async function scenario(options) {
       `(${unread}) `,
     );
     // Beside the panel there is no button.
-    if (!phone) return;
+    if (!narrow) return;
     const back = await client.item("back").count();
     const button = client.item(back ? "back" : "projects");
     assert.equal(
@@ -634,13 +643,13 @@ async function scenario(options) {
   await item("archived-hidden").waitFor();
   await until(async () => {
     const [at, end] = await place();
-    return at > before && at >= end - 1;
-  }, "the rows of the group");
-  const [around, heading] = [
-    await box("project-list"),
-    await box("group-archived"),
-  ];
-  assert(heading.y >= around.y - 1, "The heading left the screen");
+    const [around, heading] = [
+      await box("project-list"),
+      await box("group-archived"),
+    ];
+    assert(heading.y >= around.y - 1, "The heading left the screen");
+    return at > before && (at >= end - 1 || heading.y <= around.y + 1);
+  }, "as many rows of the group as fit");
   // The links still fit beside the theme switch on a short screen.
   const foot = await box("settings-link");
   const theme = await box("theme");
@@ -652,7 +661,7 @@ async function scenario(options) {
     assert(usage.width >= 44 && usage.x + usage.width <= foot.x + 1);
   }
   await page.setViewportSize({ width, height: options.height });
-  if (phone) {
+  if (narrow) {
     await item("hide-projects").click();
     await d.drawer();
     assert.equal(await group.getAttribute("aria-expanded"), "true");
@@ -794,7 +803,7 @@ async function scenario(options) {
   await item("action-archive").click();
   await d.shows(tr("Offline. Nothing was changed."));
   back();
-  const status = phone ? "offline-cache" : tr("Connected");
+  const status = narrow ? "offline-cache" : tr("Connected");
   await item("status")
     .and(page.getByText(status, { exact: true }))
     .waitFor();
@@ -1018,7 +1027,7 @@ async function scenario(options) {
   await reload(page);
   await item("language").or(item("tab-general")).first().waitFor();
   assert.equal(await item("archive-rule").count(), 0);
-  if (phone) await item("back").click();
+  if (narrow) await item("back").click();
   await d.visit(reader, "Reader");
   await item("more").click();
   await item("action-delete").waitFor();

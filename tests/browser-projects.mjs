@@ -33,7 +33,7 @@ async function open(browser, width, dark = false) {
     page,
     item,
     errors,
-    /** Open a place from the sidebar, which is a drawer on a phone. */
+    /** Open a place from the sidebar, which can be a drawer. */
     async go(link) {
       await navigate(page, link);
     },
@@ -180,7 +180,7 @@ async function unready(browser, listen, width) {
 
 /** Conversations of real workers, through the listener and its stream. */
 export async function projects(browser, f, listen) {
-  for (const width of [1360, 390]) {
+  for (const width of [1360, 700]) {
     await recoveryCard(browser, listen, width, false);
     await recoveryCard(browser, listen, width, true);
     await unready(browser, listen, width);
@@ -191,7 +191,7 @@ export async function projects(browser, f, listen) {
 
 async function workers(browser, f, listen, width) {
   const { page, item, errors, go, check } = await open(browser, width);
-  const phone = width <= 800;
+  const narrow = width <= 800;
   const text = (value, place = page) => place.getByText(value, { exact: true });
   const d = sheet(page);
   const closed = () => item("close").waitFor({ state: "detached" });
@@ -206,11 +206,13 @@ async function workers(browser, f, listen, width) {
       .waitFor({ timeout: 15000 });
   const entries = item("entries");
   const draft = item("draft");
-  /** The sidebar, also on a phone, where it is open for the check only. */
+  /** The sidebar, also as a drawer, which is open for the check only. */
   const sidebar = async (look) => {
-    if (phone) await openDrawer(page);
+    if (narrow) await openDrawer(page);
     await look(item("project-list"));
-    if (phone) await page.keyboard.press("Escape");
+    if (!narrow) return;
+    await page.keyboard.press("Escape");
+    await item("panel-left").waitFor({ state: "hidden" });
   };
   const run = (id) => entries.getByTestId("run-" + id);
   // The jobs in the middle of a card have buttons of their own.
@@ -552,7 +554,7 @@ async function workers(browser, f, listen, width) {
   // The same directory can have several sessions, including one
   // currently visible only as a notification in the navigation list.
   const choose = async (path, title = "") => {
-    if (phone) await openDrawer(page);
+    if (narrow) await openDrawer(page);
     await item("project-list")
       .locator(`[role=button][title*="${path}"]`)
       .filter({ hasText: title })

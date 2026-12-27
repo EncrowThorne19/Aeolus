@@ -639,7 +639,9 @@ try {
     await take(page, "browser-" + theme);
   }
   const phone = await client(390, 844, "dark");
+  // There the project floats above the console.
   await phone.goto(`http://${address}/#project/shop`);
+  await phone.getByTestId("float").getByTestId("entries").waitFor();
   await take(phone, "phone");
   if (mode === "serve") {
     const access = join(pictures, "serve.json");

@@ -527,7 +527,7 @@ const cases = {
   /** A folded turn is one stop. It folds, unfolds and opens. */
   async turns() {
     const run = await busy();
-    for (const width of [390, 1440]) {
+    for (const width of [700, 1440]) {
       const ui = await client("turns-" + width, { width });
       const { page, item, float } = ui;
       const list = item("entries").first();
@@ -742,7 +742,7 @@ const cases = {
       s.inbox.some((i) => i.subject === asks && i.questionId),
     );
     const { id: question } = inbox.find((i) => i.subject === asks);
-    for (const width of [390, 1440]) {
+    for (const width of [700, 1440]) {
       const phone = width < 800;
       const ui = await client("layers-" + width, { width });
       const { page, item, float } = ui;
@@ -913,20 +913,19 @@ const cases = {
 
   /** The rows of the list of projects, as a drawer and beside the console. */
   async list() {
-    for (const width of [390, 1440]) {
+    for (const width of [700, 1440]) {
       const phone = width < 800;
       const ui = await client("list-" + width, { width });
       const { page, item } = ui;
       const list = item("entries").first();
       const at = ui.on;
       const { answered } = ui;
-      // Every project, count, notice and page. On a phone the Console
-      // button is in the dock but still starts the list of projects.
+      // Every project, count, notice and page.
       const rows = () =>
         item("panel-left").evaluate((panel) =>
           [...panel.querySelectorAll("button")]
             .map((node) => node.dataset.testid)
-            .filter((id) => !/^(hide|search|new|theme|left-)/.test(id)),
+            .filter((id) => !/^(hide|search|new|theme)/.test(id)),
         );
       const tabs = () =>
         item("panel-left").evaluate((panel) =>
@@ -942,10 +941,6 @@ const cases = {
       await at("main-link");
       const all = await rows();
       const tabbed = await tabs();
-      if (phone) {
-        assert.equal(all.at(-1), "main-link");
-        all.unshift(all.pop());
-      }
       assert.deepEqual(all.slice(0, 4), [
         "main-link",
         "group-inbox",
@@ -1094,7 +1089,7 @@ const cases = {
 
   /** What a row has opened gets the keys, and a screen reader hears of it. */
   async opening() {
-    for (const width of [390, 1440]) {
+    for (const width of [700, 1440]) {
       const phone = width < 800;
       const ui = await client("opening-" + width, { width });
       const { page, item } = ui;
@@ -1330,7 +1325,7 @@ const cases = {
 
     // The open project is far below what the list has drawn, or far above.
     const actions = await ui.actions();
-    for (const width of [1440, 390]) {
+    for (const width of [1440, 700]) {
       await page.setViewportSize({ width, height: 852 });
       // The drawer has a list of its own, which takes the place of this one.
       if (width < 800) await item("panel-left").waitFor({ state: "hidden" });
@@ -1899,8 +1894,9 @@ const cases = {
 
     // A phone shows nothing of this until somebody connects a keyboard.
     const phone = await client("touch", { width: 390, touch: true });
-    await phone.item("draft").click();
+    await phone.item("write").click();
     await phone.page.keyboard.type("jk");
+    await phone.item("composer-actions").click();
     await phone.item("projects").click();
     const tip = () =>
       phone.item("search-projects").last().getAttribute("title");
@@ -1919,6 +1915,8 @@ const cases = {
       async () => (await tip()) === "Search (Ctrl+K)",
       "the key in the tip",
     );
+    // The bar has the console, so the list begins with the inbox.
+    await phone.on("group-inbox");
     await phone.end();
     ok("one switch for the single keys, which no phone shows");
   },
@@ -2167,7 +2165,7 @@ const cases = {
 
   /** What a reader sees of it, in both appearances. */
   async look() {
-    for (const width of [390, 1440])
+    for (const width of [700, 1440])
       for (const theme of ["light", "dark"]) {
         const ui = await client(`${width}-${theme}`, { width, theme });
         const { page, item } = ui;

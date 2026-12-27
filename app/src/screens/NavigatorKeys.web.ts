@@ -137,7 +137,7 @@ function mover(
   /** Go to the open place, and stand on the first row until it is drawn. */
   function claim() {
     const id = open.current;
-    const row = (id && find(id)) || find("main-link");
+    const row = (id && find(id)) || find(rows.current[0].id);
     if (row) take(row);
     if (!row || document.activeElement !== row) return false;
     return !id || row.dataset.testid === id || go(id);
@@ -167,8 +167,9 @@ export function useOpening() {
 }
 
 export function useListKeys(links: Link[], sections: Section[]) {
-  const { drawer } = useActions();
-  const { docked } = usePanels().left;
+  const { drawer, tab } = useActions();
+  const { left, phone } = usePanels();
+  const { docked } = left;
   const page = useSession((s) => s.page);
   const chat = page === "chat";
   const rows = useMemo<Listed[]>(() => {
@@ -182,11 +183,10 @@ export function useListKeys(links: Link[], sections: Section[]) {
         return shortcut ? [row, { id: shortcut.key, project: open.id }] : [row];
       }),
     ]);
-    // Console stays the first keyboard stop, even when its button is
-    // in the dock. The other dock actions have their own Tab stops.
-    return [main, ...projects, ...others];
-  }, [links, sections]);
-  const link = links.find(({ current }) => current);
+    // The bar and the header of a phone have the pages.
+    return phone ? projects : [main, ...projects, ...others];
+  }, [links, phone, sections]);
+  const link = phone ? undefined : links.find(({ current }) => current);
   const open = link
     ? link.key + "-link"
     : page === "inbox"
@@ -208,7 +208,8 @@ export function useListKeys(links: Link[], sections: Section[]) {
       write() {
         if (docked || !chat || !here()) return false;
         seek("draft");
-        drawer(undefined);
+        if (phone) tab();
+        else drawer();
         return true;
       },
       // Whatever closes with this key comes first, as a drawer does.

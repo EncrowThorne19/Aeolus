@@ -67,6 +67,35 @@ export function usePainted<T extends object | string | undefined>(value: T) {
 export const arrival = 180;
 
 /**
+ * Moves something to another place, from wherever it is and with the speed that
+ * it has. It looks still after about 200 ms. `done` as for move().
+ */
+export function travel(
+  value: Animated.Value,
+  toValue: number,
+  done?: () => void,
+) {
+  if (reduced.get()) {
+    value.setValue(toValue);
+    return done?.();
+  }
+  Animated.spring(value, {
+    toValue,
+    stiffness: 380,
+    // Nine tenths of what would keep it from swinging at all.
+    damping: 2 * 0.9 * Math.sqrt(380),
+    mass: 1,
+    // A pane is out of sight and a control in its place long before the last
+    // thousandth.
+    restDisplacementThreshold: 0.004,
+    restSpeedThreshold: 0.05,
+    useNativeDriver: nativeDriver,
+  }).start(({ finished }) => {
+    if (finished) done?.();
+  });
+}
+
+/**
  * Move at once under reduced motion, except for a mere "fade". `done` runs
  * unless a later move takes over.
  */

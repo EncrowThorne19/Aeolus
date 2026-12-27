@@ -127,6 +127,10 @@ async function client(name, options = {}) {
       assert.equal(await item("title").textContent(), "Console");
       assert.equal(await page.evaluate(() => location.hash), "");
     },
+    /** A phone shows the console again. */
+    async console() {
+      if (width < 600) await item("to-console").click();
+    },
     async landed() {
       await ui.gone("float");
       await ui.title("Console");
@@ -135,6 +139,7 @@ async function client(name, options = {}) {
     /** Find a project. The list calls it by what it has to say. */
     async search(text, id) {
       if (phone) {
+        await ui.console();
         await item("more").click();
         await item("action-search").click();
       } else await item("search-projects").click();
@@ -334,7 +339,8 @@ const cases = {
       await ui.floats(named);
       await page.keyboard.press("Escape");
       await ui.landed();
-      assert.equal(await item("panel-right").isVisible(), width >= 1080);
+      const beside = width < 600 || width >= 1080;
+      assert.equal(await item("panel-right").isVisible(), beside);
 
       await ui.projects();
       await item("subject-notes").click();
@@ -355,6 +361,7 @@ const cases = {
       await ui.landed();
 
       // The details of an old turn, from the history.
+      await ui.console();
       await item("more").click();
       await page
         .getByText("Activity history")
@@ -412,16 +419,14 @@ const cases = {
 
   /** Inside a project the list and the search change the project. */
   async inside() {
-    for (const width of widths) {
+    for (const width of [700, 800, 1440]) {
       const ui = await client("inside-" + width, { width });
       const { page, item } = ui;
       await ui.enter("notes", "Field notes");
       assert.equal(await page.evaluate(() => location.hash), "#project/notes");
       const wide = width >= 800;
       assert.equal(await item("back").count(), wide ? 0 : 1);
-      // A phone keeps Projects in its dock and Back above the project.
-      assert.equal(await item("projects").count(), width < 600 ? 1 : 0);
-      assert.equal(await item("dock-chat").count(), width < 600 ? 1 : 0);
+      assert.equal(await item("projects").count(), 0);
       await ui.search("release", "other");
       await ui.title("Release checks");
       assert.equal(await ui.float.count(), 0);
@@ -506,7 +511,7 @@ const cases = {
       await page.waitForFunction(() => history.state?.cover);
       await page.reload();
       await ui.title("Console");
-      await item("draft").waitFor();
+      await item("draft").waitFor({ state: "attached" });
       assert.equal(await ui.float.count(), 0);
       await ui.end();
       ok(width + ": every way out leads to the console as it was");
@@ -516,8 +521,8 @@ const cases = {
   /** The full conversation goes on where the floating one was. */
   async entering() {
     for (const [width, motion] of [
-      [390, false],
-      [390, true],
+      [700, false],
+      [700, true],
       [800, false],
       [1440, false],
       [1440, true],
@@ -913,16 +918,16 @@ const cases = {
         order.push(at);
         await page.keyboard.press("Tab");
       }
-      assert.deepEqual(order.slice(0, 3), [
-        "float-conversation",
-        "expand",
-        "close",
-      ]);
+      // On a phone it has the whole screen already.
+      const full = width < 600 ? [] : [["expand", "Open fully"]];
+      const head = ["float-conversation", ...full.map(([id]) => id), "close"];
+      assert.deepEqual(order.slice(0, head.length), head);
+      assert.equal(await item("expand").count(), full.length);
       const [draft, stop] = ["draft", "stop"].map((id) => order.indexOf(id));
-      assert(draft > 3 && stop > draft, order.join());
+      assert(draft > head.length && stop > draft, order.join());
       for (const [id, name] of [
         ["float-conversation", "Conversation settings"],
-        ["expand", "Open fully"],
+        ...full,
         ["close", "Close"],
         ["stop", "Stop task"],
       ]) {
@@ -1204,6 +1209,8 @@ const cases = {
         const [nodes, again] = await drawn();
         return nodes > 20 && again?.length === 0;
       };
+      // The press must not have to scroll the line from below the bar.
+      await line.click({ trial: true });
       await until(rests, "the console and what is beside it at rest");
       await line.click();
       await ui.floats("Field notes");

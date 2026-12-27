@@ -65,7 +65,7 @@ inside its frame, even when the keyboard changes the space available.
   or `body`. The veil keeps 4.5 to 1 for these over any content.
   If the browser requests reduced transparency, use solid paper for
   controls. Follow changes in either direction without disturbing focus.
-- The bar of a phone and the action beside it are clear glass, `GlassTabs`
+- The bar of a phone and the round button beside it are clear glass, `GlassTabs`
   and `GlassPane`. The blur is small, the rim bends what passes below and
   the veil covers 42 percent, or as much as the text needs. Use it for these
   two only, because each piece filters again while something moves below it.
@@ -227,36 +227,40 @@ and below. In a browser it comes out of the pressed row like a funnel and goes
 back there, so the user sees where it belongs. A drawing of its paper, its title
 and grey lines flies in its place. The conversation never bends.
 Use the phone's separate paper replies here even on a wide desktop.
-Give it its name, an expand action and Close. Keep the phone dock on the
-underlying page. A thin green rule in the margin locates a requested message
-without tinting its text.
-Keep long project names from displacing the sender, time or copy action.
+Give it its name, an expand action and Close. A phone has no expand action,
+because the project fills it already. Keep the bar on the underlying page. A
+thin green rule in the margin locates a requested message without tinting its
+text. Keep long project names from displacing the sender, time or copy action.
 
 ## Navigation
 
-On a phone keep Projects, Console and Activity in the same order. In a
-conversation the fourth space holds the composer. Give a secondary page
-its own bottom return button, outside the scroll view. On a wide window
-keep Activity alongside Inbox and Settings. Only an open project narrows
-Activity to that conversation. Always leave a visible connection indicator
-when the user hides the panel.
+On a phone keep Projects, Console and Activity in one bar that never moves,
+64 points high, 20 from the sides and 8 above the system's own bar. Icons have
+24 points and names 12, and no name is cut at 360 points of width. The round
+button stands 12 points beside it and offers what the view is for: New, Write or
+History. A view that leaves shifts by an eighth of the width and fades while the
+next one arrives from the other side, in the order of the tabs. A second press
+on the way turns it round. On a secondary page the bar folds into a round
+return button. Content passes below the bar and ends 16 points above it, so
+that the last row can be read. Show no scroll bar on the lists of a phone. On a
+wide window keep Activity alongside Inbox and Settings. Only an open project
+narrows Activity to that conversation. Always leave a visible connection
+indicator when the user hides the panel.
 
 Keep a drawer attached to its edge when the window grows wide enough
 to dock it. A previous swipe or closing animation must not move it out of
 reach. When space narrows again, leave the drawer closed. Keep the
 conversation at the same reading position through both changes.
 
-Keep Write round regardless of the length of the current title. A hint
-uses the same height limit as the field. Verify this both before and
-after focus. Let the editor grow with the text up to its line limit,
-then scroll within it. Match this height to the system text size.
-The button and the first line need their full height even when there
-is a recipient below the field. Keep the recipient a full touch target
-throughout the turn. Pressing it focuses
-the draft without moving the cursor. Queue and Interrupt occupy that same
-row as the turn starts, keeping the message above it in place. Closing a
-sheet can return to an open draft. Never reopen a parked editor just to
-restore the last focus.
+The open composer takes the place of the bar. A hint uses the same height limit
+as the field. Let the editor grow with the text up to its line limit, then
+scroll within it. Match this height to the system text size. The button and the
+first line need their full height even when there is a recipient below the
+field. Keep the recipient a full touch target throughout the turn. Pressing it
+focuses the draft without moving the cursor. Queue and Interrupt occupy that
+same row as the turn starts, keeping the message above it in place. Closing a
+sheet can return to an open draft. Never reopen a parked editor just to restore
+the last focus.
 
 On a phone the browser can leave the page at its original height while
 the keyboard covers part of it. Fit the whole app to the visible area

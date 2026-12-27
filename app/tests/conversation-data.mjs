@@ -2,13 +2,15 @@
 // daemon reads it four times a second, like changes of its own.
 import { DatabaseSync } from "node:sqlite";
 import assert from "node:assert/strict";
-import { writeFileSync } from "node:fs";
+import { rmSync, writeFileSync } from "node:fs";
 
 /**
  * Drive a real worker through a complete public result and a delayed exit.
  * The reply has its entry and its notice while the turn is still running.
  */
 export async function liveReply(f, subject, inspect) {
+  // An earlier one has left it behind.
+  rmSync(f.dir + "/settle-preview", { force: true });
   const { runId } = await f.api("subjects/" + subject + "/send", {
     text: "fixture-live-reply",
   });

@@ -47,8 +47,10 @@ export function Field(
     large?: boolean;
     icon?: IconId;
     action?: ReactNode;
-    /** A compact message field opens in place on focus. */
-    launcher?: boolean;
+    /** It is out of sight until something focuses it. */
+    parked?: boolean;
+    /** Where `autoFocus` puts the cursor, else at the end. */
+    cursor?: { start: number; end: number };
     busy?: boolean;
     minLines?: number;
     maxLines?: number;
@@ -61,7 +63,8 @@ export function Field(
     hint,
     error,
     bare,
-    launcher,
+    parked,
+    cursor,
     busy,
     large,
     icon,
@@ -71,7 +74,7 @@ export function Field(
   const { minLines, maxLines, autoFocus, ref, ...input } = rest;
   const own = useRef<TextInputInstance>(null);
   useImperativeHandle(ref, () => own.current!, []);
-  const laidOut = platform.useFirstFocus(own, !!autoFocus);
+  const laidOut = platform.useFirstFocus(own, !!autoFocus, cursor);
   const inside = useInSheet();
   const editor = platform.useFieldText(
     input.value,
@@ -94,11 +97,11 @@ export function Field(
       ref={own}
       testID={id}
       accessibilityLabel={label}
-      placeholderTextColor={launcher ? "transparent" : colors.muted}
+      placeholderTextColor={colors.muted}
       selectionColor={colors.accent}
       cursorColor={colors.accent}
       aria-busy={busy}
-      {...(launcher && platform.parked)}
+      {...(parked && platform.parked)}
       {...input}
       {...editor}
       onLayout={(event) => {
@@ -122,9 +125,6 @@ export function Field(
           : inset
             ? styles.inner
             : [styles.boxed, large && styles.large, outline],
-        // Keep the text metrics and hint stable as the phone editor opens.
-        // Replacing empty native text on focus can invalidate Android's
-        // first input connection before its first commit reaches us.
         input.multiline && [
           platform.growing,
           styles.multiline,
@@ -133,7 +133,6 @@ export function Field(
             maxHeight: (maxLines ?? 8) * line + around,
           },
         ],
-        launcher && styles.launcher,
       ]}
     />
   );
@@ -190,7 +189,6 @@ const useStyles = themed((c) => ({
   },
   inner: { flex: 1, alignSelf: "stretch", paddingVertical: 10 },
   bare: { paddingHorizontal: 4, paddingVertical: 3 },
-  launcher: { minHeight: 66, maxHeight: 66, padding: 0 },
   focused: { borderColor: c.accent },
   wrong: { borderColor: c.red },
   disabled: { opacity: 0.6 },

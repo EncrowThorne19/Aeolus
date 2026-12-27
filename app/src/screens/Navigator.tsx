@@ -29,10 +29,10 @@ import {
   themed,
   touch,
   useDark,
+  useDock,
   usePanels,
 } from "../ui";
 import { stands } from "../ui/motion";
-import { PhoneDock } from "./PhoneDock";
 import { line } from "../ui/platform";
 import { ListCell, useListKeys, useOpening } from "./NavigatorKeys";
 
@@ -47,6 +47,9 @@ export function Navigator() {
   const opening = useOpening();
   const { phone, gutter, left } = usePanels();
   const { docked } = left;
+  // The list of a phone runs on below the bar.
+  const { room } = useDock();
+  const end = phone ? room : END;
   const { height, fontScale } = useWindowDimensions();
   const short = height < 520;
   const inbox = useSession((s) => s.page === "inbox");
@@ -77,17 +80,19 @@ export function Navigator() {
     if (folded.opens)
       // The list stops at its end by itself.
       list.current?.getScrollResponder()?.scrollTo({
-        y: folded.height - END - folded.heading,
+        y: folded.height - end - folded.heading,
         animated: !stands(),
       });
     folded.height = height;
     folded.opens = false;
   }
-  const link = ({ key, label, icon, current }: Link) => {
-    const onPress = () =>
-      key === "usage"
-        ? show("Usage")
-        : visit(key === "main" ? "chat" : (key as Page));
+  const follow = ({ key }: Link) =>
+    key === "usage"
+      ? show("Usage")
+      : visit(key === "main" ? "chat" : (key as Page));
+  const link = (to: Link) => {
+    const { key, label, icon, current } = to;
+    const onPress = () => follow(to);
     // Leave room for the list on a short screen, even with large text.
     if (short && key !== "main")
       return (
@@ -134,24 +139,39 @@ export function Navigator() {
             {phone ? tr("Projects") : "Aeolus"}
           </Text>
         </View>
-        {phone && <SearchButton compact />}
-        {!phone && (
-          <IconButton
-            glass
-            id="new-project"
-            label={tr("New project")}
-            icon="new"
-            onPress={() => show("NewProject")}
-          />
+        {phone ? (
+          <>
+            <SearchButton compact />
+            {pages.slice(1).map((to) => (
+              <IconButton
+                glass
+                key={to.key}
+                id={to.key + "-link"}
+                label={to.label}
+                icon={to.icon}
+                onPress={() => follow(to)}
+              />
+            ))}
+          </>
+        ) : (
+          <>
+            <IconButton
+              glass
+              id="new-project"
+              label={tr("New project")}
+              icon="new"
+              onPress={() => show("NewProject")}
+            />
+            <PanelButton
+              close
+              side="left"
+              id="hide-projects"
+              label={tr("Hide sidebar")}
+              icon="menu"
+              onDrawer={() => drawer()}
+            />
+          </>
         )}
-        <PanelButton
-          close
-          side="left"
-          id="hide-projects"
-          label={tr("Hide sidebar")}
-          icon={phone ? "close" : "menu"}
-          onDrawer={() => drawer(undefined)}
-        />
       </View>
       {!phone && <SearchButton />}
       {!phone && link(main)}
@@ -159,7 +179,9 @@ export function Navigator() {
         ref={list}
         testID="project-list"
         style={styles.list}
-        contentContainerStyle={styles.rows}
+        contentContainerStyle={{ paddingBottom: end }}
+        // It would show for a moment whenever a phone comes back to the view.
+        showsVerticalScrollIndicator={!phone}
         sections={sections}
         keyExtractor={(row) => row.key}
         stickySectionHeadersEnabled={false}
@@ -248,40 +270,30 @@ export function Navigator() {
           )
         }
       />
-      <View
-        style={[
-          styles.foot,
-          !docked && styles.paper,
-          !docked && styles.separate,
-        ]}
-      >
-        {!short && others.map(link)}
-        <View style={styles.line}>
-          {short && others.map(link)}
-          {short ? (
-            settings && link(settings)
-          ) : (
-            <View style={styles.grow}>{settings && link(settings)}</View>
-          )}
-          <IconButton
-            id="theme"
-            label={dark ? tr("Light") : tr("Dark")}
-            icon={dark ? "sun" : "moon"}
-            onPress={() => setTheme(dark ? "light" : "dark")}
-          />
+      {!phone && (
+        <View
+          style={[
+            styles.foot,
+            !docked && styles.paper,
+            !docked && styles.separate,
+          ]}
+        >
+          {!short && others.map(link)}
+          <View style={styles.line}>
+            {short && others.map(link)}
+            {short ? (
+              settings && link(settings)
+            ) : (
+              <View style={styles.grow}>{settings && link(settings)}</View>
+            )}
+            <IconButton
+              id="theme"
+              label={dark ? tr("Light") : tr("Dark")}
+              icon={dark ? "sun" : "moon"}
+              onPress={() => setTheme(dark ? "light" : "dark")}
+            />
+          </View>
         </View>
-      </View>
-      {phone && (
-        <PhoneDock
-          tab="left"
-          action={{
-            id: "new-project",
-            label: tr("New"),
-            hint: tr("New project"),
-            icon: "add",
-            onPress: () => show("NewProject"),
-          }}
-        />
       )}
     </View>
   );
@@ -561,7 +573,6 @@ const useStyles = themed((c) => ({
   },
   shrink: { flexShrink: 1 },
   list: { flex: 1, marginTop: 5 },
-  rows: { paddingBottom: END },
   heading: {
     minHeight: touch,
     flexDirection: "row",

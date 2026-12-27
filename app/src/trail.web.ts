@@ -55,6 +55,9 @@ function settle() {
   if (returning || covered === !!step().cover) return;
   if (covered) {
     above = true;
+    // The way back to the first step closes what covers it. Without a state
+    // it would look like an address that somebody has typed.
+    if (!history.state) history.replaceState(step(), "");
     return history.pushState({ ...step(), cover: true }, "");
   }
   returning = true;

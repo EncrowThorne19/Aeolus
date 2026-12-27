@@ -6,7 +6,13 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright-core";
-import { enter, leave, reload, settled } from "../../tests/browser-client.mjs";
+import {
+  enter,
+  leave,
+  openDrawer,
+  reload,
+  settled,
+} from "../../tests/browser-client.mjs";
 import { freeAddress } from "../../tests/client-fixture.ts";
 import { setup } from "../../tests/fixture.ts";
 import { database, long } from "./conversation-data.mjs";
@@ -33,9 +39,12 @@ const unsent = async (values) =>
     return id ? [[id, JSON.parse(value).body.text]] : [];
   });
 
-/** One browser profile. Its tabs share everything but the session storage. */
+/**
+ * One browser profile. Its tabs share everything but the session storage. A
+ * project can take the place of the console at this width.
+ */
 async function profile(name, options = {}) {
-  const { width = 390, scheme = "light", ...rest } = options;
+  const { width = 700, scheme = "light", ...rest } = options;
   const context = await browser.newContext({
     viewport: { width, height: 844 },
     colorScheme: scheme,
@@ -113,7 +122,7 @@ async function profile(name, options = {}) {
         await item("connect").click();
       },
       async settings() {
-        if (width < 800) await item("projects").click();
+        if (width < 800) await openDrawer(page);
         await item("settings-link").click();
         await item("connection-state").waitFor();
       },

@@ -62,7 +62,7 @@ function gate() {
  * before it reaches the daemon.
  */
 async function client(name, options = {}) {
-  const { width = 390, motion = true, theme = "light" } = options;
+  const { width = 700, motion = true, theme = "light" } = options;
   const { language = "en" } = options;
   const phone = width < 800;
   const context =
@@ -525,7 +525,7 @@ const cases = {
    */
   async orders() {
     for (const [width, names] of [
-      [390, Object.keys(kinds)],
+      [700, Object.keys(kinds)],
       [1440, ["console", "step"]],
     ])
       for (const name of names) {
@@ -572,7 +572,7 @@ const cases = {
 
   /** A reader who has scrolled up since the press is not moved either. */
   async further() {
-    for (const width of [390, 1440]) {
+    for (const width of [700, 1440]) {
       const subject = await project();
       await busy(subject);
       const ui = await client("further-" + width, { width });
@@ -603,7 +603,7 @@ const cases = {
    * at a line. A press ends that, and no message on its way becomes a place.
    */
   async line() {
-    for (const width of [390, 1440]) {
+    for (const width of [700, 1440]) {
       const subject = await project();
       await busy(subject);
       const ui = await client("line-" + width, { width });
@@ -613,7 +613,7 @@ const cases = {
         await page.setViewportSize({ width, height });
         await ui.rest(700);
       };
-      const other = width === 390 ? 700 : 900;
+      const other = width === 700 ? 620 : 900;
       await ui.open(subject);
       for (const how of ["opened", "turned"]) {
         const label = `${width} ${how} at a line`;
@@ -696,7 +696,7 @@ const cases = {
 
   /** The daemon answers after three seconds. */
   async typing() {
-    for (const width of [390, 1440]) {
+    for (const width of [700, 1440]) {
       const subject = await project();
       await busy(subject);
       const ui = await client("typing-" + width, { width });
@@ -759,7 +759,7 @@ const cases = {
 
   /** The daemon says no. The turn has ended since the page showed it. */
   async refusal() {
-    for (const width of [390, 1440]) {
+    for (const width of [700, 1440]) {
       const subject = await project();
       await busy(subject);
       const ui = await client("refusal-" + width, { width });
@@ -790,7 +790,7 @@ const cases = {
 
   /** No answer arrives. The daemon has the message or not. */
   async lost() {
-    for (const width of [390, 1440]) {
+    for (const width of [700, 1440]) {
       const subject = await project();
       await busy(subject);
       const ui = await client("lost-" + width, { width });
@@ -945,7 +945,7 @@ const cases = {
   /** Until its turn begins, a message is on the device only and says so. */
   async waiting() {
     const text = "Keep the order";
-    for (const width of [390, 1440]) {
+    for (const width of [700, 1440]) {
       const label = width + " waiting";
       const subject = await project();
       await busy(subject);
@@ -1062,10 +1062,12 @@ const cases = {
       const subject = await project();
       await busy(subject);
       const ui = await client("waiting-" + language, {
+        width: 390,
         language,
         change: before(subject),
       });
-      await ui.open(subject);
+      await ui.open(subject, "peek");
+      await ui.item("float").getByTestId("draft").waitFor();
       await ui.send(text);
       for (const scale of [1, 2]) {
         await ui.page.evaluate((scale) => {
@@ -1094,7 +1096,7 @@ const cases = {
           const { left, right, bottom } = range.getBoundingClientRect();
           return { left, right, bottom, lines: lines.size };
         });
-        const list = await ui.list.boundingBox();
+        const list = await ui.list.last().boundingBox();
         assert(
           box.left >= list.x && box.right <= list.x + list.width,
           `${language} at ${scale}: ${JSON.stringify(box)}`,
@@ -1111,7 +1113,7 @@ const cases = {
 
   /** The floating conversation becomes the full one while it sends. */
   async expand() {
-    for (const width of [390, 1440]) {
+    for (const width of [700, 1440]) {
       const subject = await project();
       await busy(subject);
       const ui = await client("expand-" + width, { width });
@@ -1201,7 +1203,7 @@ const cases = {
   async archive() {
     const texts = ["Look at the names", "Look at the import", "And the export"];
     for (const [width, undo] of [
-      [390, true],
+      [700, true],
       [1440, false],
     ])
       for (const fate of ["lost", "gone"]) {
@@ -1286,7 +1288,7 @@ const cases = {
 
   /** To look at. It checks nothing and runs only by its name. */
   async pictures() {
-    for (const width of [390, 1440])
+    for (const width of [700, 1440])
       for (const theme of ["light", "dark"]) {
         for (const kind of ["console", "idle", "step"]) {
           const { subject: make, before } = kinds[kind];

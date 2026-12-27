@@ -59,7 +59,8 @@ export type Sheets = {
   Usage: {};
   /** `run` and the attempt it showed when it was opened */
   AttemptDetail: { run: string; attempt?: string };
-  History: {};
+  /** The runs of `subject`, or of every conversation */
+  History: { subject?: string };
   Shortcuts: {};
   /** An `action` of the job `run` that asks for a message */
   JobMessage: { run: string; action: Action };
@@ -105,9 +106,20 @@ export type View = {
   returned: boolean;
   /** Whether the system back action leads to an earlier place. */
   returns: boolean;
+  /**
+   * What a phone shows instead of the console: its projects or its activity.
+   * It stays below whatever opens above it or as a page, so that each way back
+   * ends there. Wider windows leave it alone.
+   */
+  tab?: "left" | "right";
+  /** The panel that lies above a wider window for a moment. */
   drawer?: "left" | "right";
   sheets: OpenSheet[];
 };
+
+/** The project that has the place itself. */
+export const inFull = ({ page, subject }: View) =>
+  page === "chat" && subject !== "main" ? subject : undefined;
 
 const nothing: State = {
   throughSeq: 0,
@@ -128,6 +140,8 @@ const home = {
   drawer: undefined,
   sheets: [],
 } satisfies Partial<View>;
+/** Where a connection starts. */
+const start = { ...home, tab: undefined } satisfies Partial<View>;
 
 function preference<T extends string>(key: string, values: T[]): T {
   const value = device.get("aeolus." + key);
@@ -295,7 +309,8 @@ function createSession() {
             messages.follow(state, receipts);
             const first = way.start();
             update({
-              ...(first && exists(state, first) ? arrive(first, state) : home),
+              ...start,
+              ...(first && exists(state, first) && arrive(first, state)),
               phase: "ready",
               connection: { host, port },
               state,
@@ -370,7 +385,7 @@ function createSession() {
       // Whoever has to sign in again returns to the same place.
       if (!change.problem) way.clear();
       update({
-        ...home,
+        ...start,
         phase: "setup",
         state: nothing,
         online: false,
@@ -443,7 +458,7 @@ function createSession() {
   function open(subject: string, entry?: string, visit = false) {
     const next: Place = { page: "chat", subject };
     if (exists(view.get().state, next))
-      enter(next, { entry: asked(entry, visit) });
+      enter(next, { entry: asked(entry, visit), tab: undefined });
   }
   /** See actions.peek(). */
   function peek(subject: string, entry?: string, visit = false) {
@@ -527,7 +542,16 @@ function createSession() {
         const { float } = view.get();
         if (!float) return;
         const { subject, entry } = float;
-        enter({ page: "chat", subject }, { entry });
+        enter({ page: "chat", subject }, { entry, tab: undefined });
+      },
+      /**
+       * The reverse: the project that has the place floats above the console.
+       * Nothing leads back to it in full.
+       */
+      raise() {
+        const { subject, entry } = view.get();
+        way.clear();
+        update({ ...root, entry: undefined, float: { subject, entry } });
       },
       /** Close the floating project. The console is where it was. */
       land: () => update({ float: undefined }),
@@ -582,13 +606,15 @@ function createSession() {
       /** Show a sheet above the others. It closes the drawer. */
       show<Name extends keyof Sheets>(
         name: Name,
-        ...[params]: {} extends Sheets[Name] ? [] : [Sheets[Name]]
+        ...[params]: {} extends Sheets[Name] ? [Sheets[Name]?] : [Sheets[Name]]
       ) {
         const next = sheet(name, (params ?? {}) as Sheets[Name]);
         update({ drawer: undefined, sheets: [...view.get().sheets, next] });
       },
       hide: (key: number) =>
         update({ sheets: view.get().sheets.filter((s) => s.key !== key) }),
+      /** Show the projects or the activity of a phone, or its console. */
+      tab: (tab?: "left" | "right") => update({ tab }),
       /** Open a side panel that is a drawer at this width, or close it. */
       drawer: (drawer?: "left" | "right") => update({ drawer }),
 

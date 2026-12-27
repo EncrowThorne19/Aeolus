@@ -3,7 +3,7 @@ import { ScrollView, View } from "react-native";
 import { cards } from "../../../client/navigation.js";
 import type { Run } from "../../../client/snapshot.js";
 import { tr } from "../../../client/text.js";
-import { useActions, useSession } from "../session";
+import { inFull, useActions, useSession } from "../session";
 import {
   usePanels,
   Badge,
@@ -22,11 +22,11 @@ import {
   Text,
   themed,
   touch,
+  useDock,
   useTip,
 } from "../ui";
 import { useTurn } from "./RunCard";
 import { WorkspaceStatus } from "./SidePage";
-import { PhoneDock } from "./PhoneDock";
 import { useRepaint } from "./RunCardLines";
 import { RunMark } from "./RunMark";
 
@@ -35,8 +35,10 @@ export function Activity() {
   const styles = useStyles();
   const { show, drawer } = useActions();
   const { phone, gutter, right } = usePanels();
+  const { room } = useDock();
   const work = useSession((s) => cards(s.state, s.page, s.subject).map(lean));
   const place = useSession((s) => s.page + s.subject);
+  const project = useSession(inFull);
   const open = useTurn(useSession((s) => s.subject));
   // What waits is listed too, but the number is about work.
   const working = work.filter((c) => !c.waiting).length;
@@ -50,25 +52,33 @@ export function Activity() {
         </Text>
         <Badge count={working} />
         <View style={styles.fill} />
+        {/* The bar of a phone has both. */}
         {!phone && (
-          <IconButton
-            glass
-            id="activity-history"
-            label={tr("Activity history")}
-            icon="history"
-            onPress={() => show("History")}
-          />
+          <>
+            <IconButton
+              glass
+              id="activity-history"
+              label={tr("Activity history")}
+              icon="history"
+              onPress={() => show("History", { subject: project })}
+            />
+            <PanelButton
+              close
+              side="right"
+              id="hide-activity"
+              label={tr("Hide activity")}
+              icon="panel"
+              onDrawer={() => drawer()}
+            />
+          </>
         )}
-        <PanelButton
-          close
-          side="right"
-          id="hide-activity"
-          label={tr("Hide activity")}
-          icon="panel"
-          onDrawer={() => drawer(undefined)}
-        />
       </View>
-      <ScrollView testID="work" contentContainerStyle={styles.list}>
+      <ScrollView
+        testID="work"
+        contentContainerStyle={[styles.list, phone && { paddingBottom: room }]}
+        // It would show for a moment whenever a phone comes back to the view.
+        showsVerticalScrollIndicator={!phone}
+      >
         {/* Only news moves, not the work of another conversation. */}
         <LiveRows
           key={place}
@@ -86,20 +96,6 @@ export function Activity() {
         </LiveRows>
       </ScrollView>
       {right.shown && <WorkspaceStatus />}
-      {phone && (
-        <View style={styles.phone}>
-          <PhoneDock
-            tab="right"
-            action={{
-              id: "activity-history",
-              label: tr("History"),
-              hint: tr("Activity history"),
-              icon: "history",
-              onPress: () => show("History"),
-            }}
-          />
-        </View>
-      )}
     </View>
   );
 }
@@ -241,7 +237,6 @@ const useStyles = themed((c) => ({
   clock: { flexShrink: 0 },
   meta: { flexDirection: "row", alignItems: "center", gap: 4 },
   shrink: { flexShrink: 1 },
-  phone: { paddingHorizontal: 16 },
   tall: { minHeight: headerHeight.desktop },
   head: {
     minHeight: headerHeight.compact,

@@ -93,29 +93,28 @@ new token on your other devices.
 
 ## Find your way
 
-The bottom bar opens **Projects**, **Console** and **Activity**. The dot on
-Activity means work is running. Tap the selected panel tab again or swipe
-back to close it. The round button beside the bar offers **New** in
-Projects and **History** in Activity. In a conversation it opens the
-composer. While writing, both panels are available from the header.
-A swipe from either edge opens that panel too. A tablet or a phone on its
-side can show the panels permanently.
-The **Projects** or **Back** button shows the number of decisions and
-unread replies. The number is amber while a decision is among them and
-gray for replies alone. On a short screen, **Usage**, **Settings** and
-the theme switch share one row.
+The bar at the bottom switches between **Projects**, **Console** and
+**Activity**. It is there on each of them. The dot on Activity means work is
+running. The round button beside the bar offers **New** in Projects, **Write**
+on the console and **History** in Activity. While you write, the bar makes room
+for the message. **Projects** shows the number of decisions and unread replies.
+The number is amber while a decision is among them and gray for replies alone.
+**Search**, **Usage** and **Settings** are at the top of Projects.
 
-A project that you select on the console opens above it. A strip of the console
-stays visible at the top. You read and write there as in the full view. Tap the
+A tablet or a phone on its side has no bar. It shows the panels beside the
+conversation or opens them with a button in the header or a swipe from the
+edge.
+
+A project opens above the view where you select it. A strip of that view
+stays visible at the top. You read and write in the project. Tap the
 strip or **Close**, swipe down on the heading or use the back action of the
-phone to return. The console is where you left it. **Open fully**, the arrow in
-the heading, gives the project the whole screen at the same line and with your
-draft.
+phone to return. On a tablet **Open fully**, the arrow in the heading, gives the
+project the whole window at the same line and with your draft.
 
-In a full project the back arrow replaces the left button. In the inbox and
-settings it floats below the page on a phone. Both the arrow and the
-phone's back action return you to where you were. Swipe from the left edge
-to open your projects there. Back closes the topmost sheet or panel first.
+In the inbox and the settings the bar becomes a back arrow. Both the arrow and
+the phone's back action return you to where you were. What you open in Projects
+or Activity closes to that list, at the same place. Back closes the topmost
+sheet or project first, then leads from Projects or Activity to the console.
 On the console it leaves the app. A page to which you return continues where you
 left it, and so does [a conversation](#read-and-write-in-a-conversation).
 
@@ -188,8 +187,9 @@ or in a code block copies all of it. Links open in your browser.
 
 ### Send a message
 
-Tap **Write** and type. The down arrow folds the composer. **Draft**
-brings the text back without sending it. In a project, tap the recipient
+Tap **Write** and type. The down arrow closes the composer without sending
+anything, and **Draft** brings the text back. The phone's back action hides the
+keyboard first and closes the composer next. In a project, tap the recipient
 below the message field to resume writing at the same cursor position.
 
 Each conversation keeps its own draft on the phone, even if the app ends or
@@ -237,7 +237,7 @@ text you send answers it.
 
 ## Projects, inbox and questions
 
-The panel on the left holds every conversation.
+**Projects** holds every conversation.
 
 | Group | What it lists |
 | --- | --- |
@@ -295,42 +295,41 @@ Any other row opens the message.
 | **Ignore** | The question moves to the **Ignored** section without an answer. **Restore** brings it back. |
 | **Dismiss reminder** | The reminder leaves the inbox. The work goes on. |
 
-The inbox lists running work only while there is a reminder about it. The
-panels on the left and right show all of it.
+The inbox lists running work only while there is a reminder about it.
+**Projects** and **Activity** show all of it.
 
 ### Settings of a conversation
 
-Tap the name of the project in the header. It shows the directory, the
-architect and the model. **Reasoning** shows the level selected for that
+Tap the name in the heading of the project. The settings show the directory,
+the architect and the model. **Reasoning** shows the level selected for that
 architect in this conversation or its configured default when available.
-**Delegation** decides whether its architect may
-hand work to executors. The switch changes after the daemon has saved it and
-is disabled while the app is offline.
+**Delegation** decides whether its architect may hand work to executors. The
+switch changes after the daemon has saved it and is disabled while the app is
+offline.
 
-The button with the three dots opens **Actions**. What concerns the open
-project stands first, below its name, directory and model. **Rotate session**
+**Activity history** lists the runs of this project. **Rotate session**
 starts a new native session at the next idle point and asks you first.
+The button with the three dots in the header opens **Actions**. In a project
+that fills a tablet, what concerns it stands first there.
 
 ### Archive a conversation
 
-Open the project and select **Archive conversation** in **Actions** or in its
-settings. While the project floats above the console, press its name for the
-settings. The conversation leaves the list at once. Select **Undo** in the
-message to take it back. Aeolus does the same by itself
-[after 30 days without activity](configuration.md#archive-old-conversations).
-**Settings → General** shows the number of days.
+Open the project, tap its name and select **Archive conversation**. The
+conversation leaves the list at once. Select **Undo** in the message to take it
+back. Aeolus does the same by itself [after 30 days without
+activity](configuration.md#archive-old-conversations). **Settings → General**
+shows the number of days.
 
-Open **Archived** at the end of the projects panel and press a conversation.
+Open **Archived** at the end of Projects and press a conversation.
 **Restore and open** brings it back with its messages and your draft. The
 [browser guide](web.md#archive-a-conversation) explains the rest.
 
 ### Delete a conversation
 
-Open the project and select **Delete conversation** at the end of **Actions**
-or of its settings. The app lists what will be deleted and what stays before
-anything happens. The project directory and its Git history always stay. The
-[browser guide](web.md#delete-a-conversation) explains the list and each
-message.
+Open the project, tap its name and select **Delete conversation** at the end.
+The app lists what will be deleted and what stays before anything happens. The
+project directory and its Git history always stay. The [browser
+guide](web.md#delete-a-conversation) explains the list and each message.
 
 **Delete conversation** below the list confirms it, **Back** changes nothing.
 If the answer is lost, select **Delete conversation** again, also after a
@@ -340,39 +339,38 @@ deleted the conversation on another device.
 
 ## Activity and usage
 
-The panel on the right shows the current work of all projects, or of the
-project that is open. Each card shows the latest progress with the subagents
-and workers below it. Turns that wait follow with their reason. Press a card to
-open the project, or its details if you are in that project already. A row for
-a subagent or a job always opens the details: the task, times, tool calls and
-the result as far as they are known. The details follow the attempt while it
-runs. If another attempt replaces it, a note says so. Close the details and
-open the current card. **Open conversation** leads to the request that the
-attempt works on.
-**Run details** can show elapsed time, tools that finished (including
-failures) and reported output tokens. Missing numbers stay blank.
+**Activity** shows the current work of all projects. On a tablet it follows a
+project that fills the window. Each card shows the latest progress with the
+subagents and workers below it. Turns that wait follow with their reason. Press
+a card to open the project, or its details if you are in that project already.
+A row for a subagent or a job always opens the details: the task, times, tool
+calls and the result as far as they are known. The details follow the attempt
+while it runs. If another attempt replaces it, a note says so. Close the
+details and open the current card. **Open conversation** leads to the request
+that the attempt works on. **Run details** can show elapsed time, tools that
+finished (including failures) and reported output tokens. Missing numbers stay
+blank.
 
-**Activity history**, the clock at the top of the panel, lists the latest 20
-runs grouped by local date. **Earlier runs** at its end adds more.
-Use **Search activity** to find a project, task or agent in all known runs
-of the current view, including runs outside the first page. The same list is in the menu of
-the header. Press a run to open its details. At their lower edge you can stop
-a task, review an interrupted one, or amend, redirect or stop a
-[delegated job](web.md#inspect-a-batch). The app names what it is about to
-stop and asks first. **Back** changes nothing.
-Before sending, check the project, job and task shown above **Instructions**.
-A message to a job stays on the phone until the daemon has accepted it,
-even if you close the sheet. If a job has changed in the meantime, the
-daemon refuses the message. Open the action again and send it once more.
+**History** beside the bar lists the latest 20 runs grouped by local date.
+**Earlier runs** at its end adds more. Use **Search activity** to find a
+project, task or agent in all known runs, including runs outside the first
+page. The settings of a project have the same list for that project alone.
+Press a run to open its details. At their lower edge you can stop a task,
+review an interrupted one, or amend, redirect or stop a [delegated
+job](web.md#inspect-a-batch). The app names what it is about to stop and asks
+first. **Back** changes nothing. Before sending, check the project, job and
+task shown above **Instructions**. A message to a job stays on the phone until
+the daemon has accepted it, even if you close the sheet. If a job has changed
+in the meantime, the daemon refuses the message. Open the action again and send
+it once more.
 
 The two bars in the header of the console show
 [what is left](web.md#see-what-is-left): the upper one for the architects, the
 lower one for the executor accounts, each with its average. A phone narrower
 than 360 points shows the bars without numbers. You can still tap them
-for the figures. Writing moves the panel buttons to the top, so the
-title shrinks and the bars drop the numbers when space is tight.
+for the figures.
 
-Press them, or **Usage** in the panel on the left, for the details: one row for
+Press them, or **Usage** at the top of Projects, for the details: one row for
 each architect and account. Press a row for all its periods and budgets. The
 time in it reads this one again, and **Refresh all** reads everything. The app
 checks by itself while the console or the details are visible and the app is in
@@ -389,9 +387,9 @@ numbers. The bars and the entry are missing if the daemon reads no usage.
 
 ## Settings
 
-Open **Settings** at the bottom of the projects panel. Use the floating
-arrow at the lower left or the system Back action to return. On a tablet
-the return control is in the header.
+Open **Settings** at the top of Projects. Use the arrow at the lower left or
+the system Back action to return. On a tablet **Settings** is at the bottom of
+the panel and the arrow in the header.
 
 **General** holds what belongs to this device and its connection.
 

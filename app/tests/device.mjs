@@ -58,6 +58,16 @@ export async function device(
       };
     },
     item: (id) => page.getByTestId(id),
+    /** A part of the conversation that is open, which floats on a phone. */
+    here: (id) =>
+      width < 600
+        ? page.getByTestId("float").getByTestId(id)
+        : page.getByTestId(id),
+    /** Its settings. */
+    async configure() {
+      await d.here(width < 600 ? "float-conversation" : "conversation").click();
+      await d.item("delegation").waitFor();
+    },
     /**
      * The upper edges of several items, read in one call. A sheet that opens
      * is below its place for a moment, so two calls can see it at both.
@@ -75,18 +85,18 @@ export async function device(
       ),
     gone: (id) => page.getByTestId(id).waitFor({ state: "detached" }),
     shows: (text) => page.getByText(text, { exact: true }).last().waitFor(),
-    /** The conversation is open in full, also if it floated first. */
+    /** The conversation is open, in full except on a phone. */
     async heading(title) {
       await enter(page, title);
-      await page.waitForFunction(
-        (title) =>
-          document.querySelector("[data-testid=title]")?.textContent === title,
-        title,
-      );
+      await page.waitForFunction((title) => {
+        const [float, page] = ["float-title", "title"].map(
+          (id) => document.querySelector(`[data-testid=${id}]`)?.textContent,
+        );
+        return (float ?? page) === title;
+      }, title);
     },
     async drawer() {
-      const open = await d.item("hide-projects").isVisible();
-      if (phone && !open) await openDrawer(page);
+      if (phone) await openDrawer(page);
       await d.item("project-list").waitFor();
     },
     /** Unlike the drawer, the search has one row for each conversation. */

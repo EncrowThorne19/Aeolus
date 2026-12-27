@@ -1,9 +1,11 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ComponentType,
   type ReactNode,
 } from "react";
@@ -30,13 +32,14 @@ import { Inbox } from "./screens/Inbox";
 import { JobMessage } from "./screens/JobMessage";
 import { Navigator, SearchButton } from "./screens/Navigator";
 import { NewProject } from "./screens/NewProject";
-import { Writing } from "./screens/PhoneDock";
+import { PhoneDock } from "./screens/PhoneDock";
 import { Search } from "./screens/Search";
 import { Settings } from "./screens/Settings";
 import { Shortcuts, useEverywhere } from "./screens/Shortcuts";
 import { Usage } from "./screens/Usage";
 import { UsageStrip } from "./screens/UsageStrip";
 import {
+  inFull,
   Still,
   useActions,
   useSession,
@@ -49,6 +52,7 @@ import {
   headerHeight,
   touch,
   fold,
+  GlassSource,
   IconButton,
   MenuPlace,
   PanelButton,
@@ -56,6 +60,7 @@ import {
   Resumed,
   themed,
   useBack,
+  useCover,
   useFloating,
   useFloats,
   usePanels,
@@ -92,19 +97,27 @@ const sheets: {
  * at once.
  */
 export function Shell() {
+  const { phone } = usePanels();
   return (
     <>
       <Everywhere />
-      <Workspace />
+      <GlassSource style={styles.fill}>
+        <Workspace />
+      </GlassSource>
+      {phone && <PhoneDock />}
       <Floating />
       <OpenedSheets />
     </>
   );
 }
 
-/** The way back and the keys that work everywhere. */
+/** The way back, the keys that work everywhere and where a project goes. */
 function Everywhere() {
-  const { back } = useActions();
+  const { back, raise } = useActions();
+  const rises = useRising();
+  useLayoutEffect(() => {
+    if (rises) raise();
+  }, [rises, raise]);
   useBack(
     useSession((s) => s.returns),
     back,
@@ -113,15 +126,33 @@ function Everywhere() {
   return null;
 }
 
+/**
+ * On a phone every project floats. An address, the way back and a window that
+ * becomes narrow can still give one the place. It leaves it before anyone sees
+ * it there, or once the sheet above it is closed.
+ */
+function useRising() {
+  const { phone } = usePanels();
+  const { get, subscribe } = useCover();
+  const project = useSession((s) => !!inFull(s));
+  const read = () => phone && project && !get();
+  return useSyncExternalStore(subscribe, read, read);
+}
+
 function Workspace() {
-  const { drawer } = useActions();
+  const { drawer, tab } = useActions();
+  const { phone } = usePanels();
+  // A page lies above the tab that it was opened from.
+  const open = useSession((s) =>
+    !phone ? s.drawer : s.page === "chat" ? s.tab : undefined,
+  );
   return (
     <Panels
       left={navigator}
       right={activity}
       names={{ left: tr("Projects"), right: tr("Activity") }}
-      open={useSession((s) => s.drawer)}
-      onOpen={drawer}
+      open={open}
+      onOpen={phone ? tab : drawer}
     >
       {content}
     </Panels>
@@ -129,19 +160,45 @@ function Workspace() {
 }
 
 function Content() {
-  const [writing, setWriting] = useState(false);
   return (
-    <Main>
-      <Header writing={writing} />
-      <Offline />
-      <Writing.Provider value={setWriting}>{screen}</Writing.Provider>
-    </Main>
+    <Held>
+      <Main>
+        <Header />
+        <Offline />
+        {screen}
+      </Main>
+    </Held>
   );
+}
+
+/** By then a view that gives way to another one is out of sight. */
+const AWAY = 260;
+
+/**
+ * A page of a phone that leads back to the projects or the activity keeps its
+ * look until it is out of sight. Only then the console is drawn in its place.
+ */
+function Held({ children }: { children: ReactNode }) {
+  const { phone } = usePanels();
+  const hidden = useSession((s) => phone && s.page === "chat" && !!s.tab);
+  const [gone, setGone] = useState(hidden);
+  if (!hidden && gone) setGone(false);
+  useEffect(() => {
+    if (!hidden) return;
+    const timer = setTimeout(() => setGone(true), stands() ? 0 : AWAY);
+    return () => clearTimeout(timer);
+  }, [hidden]);
+  const still = useCallback(
+    (next: Session) => phone && !gone && next.page === "chat" && !!next.tab,
+    [phone, gone],
+  );
+  return <Still still={still}>{children}</Still>;
 }
 
 function CurrentScreen() {
   const { docked } = usePanels().left;
   const place = useShown(!docked);
+  const rises = useRising();
   const Screen = place.page === "chat" ? Conversation : pages[place.page];
   // Nothing of it changes with a drawer or a sheet that useShown() waits for.
   const screen = useMemo(
@@ -152,6 +209,8 @@ function CurrentScreen() {
     ),
     [Screen],
   );
+  // Drawing it here first would be for nothing.
+  if (rises) return null;
   return (
     <Shown.Provider value={place}>
       <Resumed.Provider value={place.returned}>
@@ -260,7 +319,8 @@ function useShown(waits: boolean): Shown {
 }
 
 /**
- * Brings a screen in, except the first one and one that floated until now. One
+ * Brings a screen in, except the first one, one that floated until now and one
+ * that comes with the whole view of a phone. One
  * that leaves only turns pale, so that there is always something behind the
  * drawer that closes.
  */
@@ -272,7 +332,11 @@ function Entering(props: {
 }) {
   const { aside, leaving } = props;
   const floats = useFloats();
-  const [rest] = useState(() => !started || floats.get() || stands());
+  const cover = useCover();
+  const { phone } = usePanels();
+  const [rest] = useState(
+    () => !started || floats.get() || (phone && cover.get()) || stands(),
+  );
   const place = useRef(new Animated.Value(rest ? 0 : aside)).current;
   const opacity = useRef(new Animated.Value(rest ? 1 : DIM)).current;
   useEffect(() => {
@@ -321,7 +385,7 @@ function Main({ children }: { children: ReactNode }) {
 
 const headerGap = 4;
 
-function Header({ writing }: { writing: boolean }) {
+function Header() {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const panels = usePanels();
@@ -343,19 +407,17 @@ function Header({ writing }: { writing: boolean }) {
   useWindowTitle(useSession((s) => windowTitle(s.state, s.page, s.subject)));
   const phone = panels.phone;
   const secondary = page !== "chat";
-  const dock = phone && page === "chat" && !writing;
   const large = panels.left.docked;
   const search = fold && large && !panels.left.shown;
-  const compact = phone && writing && !away;
-  const edge = compact ? 4 : phone ? 10 : 6;
+  const edge = phone ? 10 : 6;
   // Let the title and the usage share what is left after the menu, the
-  // panel buttons and search. Opening Write moves two buttons up here.
+  // panel buttons and search. The bar of a phone has the panels.
   const { width } = useWindowDimensions();
   const { left, right } = panels;
   const buttons =
     1 +
-    Number(!dock && !left.shown) +
-    Number(!dock && !right.shown) +
+    Number(!phone && !left.shown) +
+    Number(!phone && !right.shown) +
     Number(!!search);
   const room =
     width -
@@ -377,19 +439,18 @@ function Header({ writing }: { writing: boolean }) {
       ]}
     >
       {/* All else is a step from the console. Beside the list of projects
-          nothing has gone away. */}
-      {away && !panels.left.docked && !(secondary && phone) ? (
-        <IconButton
-          id="back"
-          glass
-          label={page === "chat" ? projects.label : tr("Back")}
-          icon="back"
-          badge={badge}
-          onPress={actions.back}
-        />
-      ) : (
-        !dock &&
-        !(secondary && phone) && (
+          nothing has gone away. The bar of a phone has both. */}
+      {!phone &&
+        (away && !panels.left.docked ? (
+          <IconButton
+            id="back"
+            glass
+            label={page === "chat" ? projects.label : tr("Back")}
+            icon="back"
+            badge={badge}
+            onPress={actions.back}
+          />
+        ) : (
           <PanelButton
             side="left"
             id="projects"
@@ -399,19 +460,11 @@ function Header({ writing }: { writing: boolean }) {
             badge={badge}
             onDrawer={() => actions.drawer("left")}
           />
-        )
-      )}
+        ))}
       <View style={[styles.names, panels.left.shown && styles.aside]}>
-        <ConversationName
-          page={page}
-          subject={subject}
-          dock={dock}
-          compact={compact}
-        />
+        <ConversationName page={page} subject={subject} />
       </View>
-      {page === "chat" && subject === "main" && (
-        <UsageStrip room={room} compact={compact} />
-      )}
+      {page === "chat" && subject === "main" && <UsageStrip room={room} />}
       {/* The panel has it while it is a drawer, and always in the app. */}
       {search && <SearchButton compact />}
       {page === "inbox" && !panels.right.shown && (
@@ -441,7 +494,7 @@ function Header({ writing }: { writing: boolean }) {
           onPress={actions.back}
         />
       )}
-      {!dock && (!secondary || panels.right.docked) && (
+      {!phone && (!secondary || panels.right.docked) && (
         <PanelButton
           side="right"
           id="activity"

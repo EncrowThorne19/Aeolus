@@ -37,21 +37,14 @@ function slots(fontScale: number) {
 }
 
 /** The usage at a glance, in the header of the console. */
-export function UsageStrip({
-  room,
-  compact,
-}: {
-  room: number;
-  compact: boolean;
-}) {
+export function UsageStrip({ room }: { room: number }) {
   const { show } = useActions();
   const { roles, now } = useUsage("strip");
   const shortcut = useHint("usage");
   const { width, fontScale } = useWindowDimensions();
   // Reserve space for the heading and status at their own text scale.
   // Budget for both roles before a source answers, even if only one shows.
-  const space =
-    room - (compact ? 90 : 152) * Math.min(Math.max(fontScale, 1), 1.6);
+  const space = room - 152 * Math.min(Math.max(fontScale, 1), 1.6);
   const slot = slots(fontScale);
   const role = badge + meter.long + slot.number + slot.reset + 3 * gap;
   const line = 2 * (lineEdge + role) + roleGap;

@@ -1,8 +1,17 @@
 // The glass of the phone's bar above a list that scrolls below it.
 import { useState } from "react";
 import { ScrollView, View } from "react-native";
-import { currentRow, Icon, Press, Text, themed, useBottom } from "./ui";
-import { GlassPane, GlassSource, GlassTabs } from "./ui/Glass.web";
+import {
+  currentRow,
+  GlassPane,
+  GlassSource,
+  GlassTabs,
+  Icon,
+  Press,
+  Text,
+  themed,
+  useBottom,
+} from "./ui";
 
 const tabs = [
   { id: "projects", icon: "panels", label: "Projects" },

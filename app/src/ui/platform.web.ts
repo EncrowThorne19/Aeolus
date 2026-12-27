@@ -252,6 +252,7 @@ export function useFieldText(
 export function useFirstFocus(
   field: RefObject<TextInputInstance | null>,
   wanted: boolean,
+  _cursor?: { start: number; end: number },
 ): (() => void) | undefined {
   useLayoutEffect(() => {
     if (wanted) focus(field.current as unknown as HTMLElement);
@@ -267,7 +268,7 @@ function drawn(node: HTMLElement) {
 const byId = (id: string) =>
   document.querySelector<HTMLElement>(`[data-testid="${CSS.escape(id)}"]`);
 const focusable = "input, textarea, a[href], [tabindex='0']";
-export const parked = { dataSet: { parked: "" } };
+export const parked = { dataSet: { parked: "" }, tabIndex: -1 } as {};
 export function useSurface(covered: boolean, above = false) {
   const node = useRef<HTMLElement>(null);
   const last = useRef<HTMLElement>(undefined);
@@ -287,8 +288,8 @@ export function useSurface(covered: boolean, above = false) {
       const first = above && surface.querySelector<HTMLElement>(focusable);
       const next =
         (last.current && drawn(last.current)) ?? (first || undefined);
-      // A field that has become the Write button must stay parked. A
-      // deliberate press, Tab or the writing shortcut can still focus it.
+      // An editor out of sight stays there. Only its button and the writing
+      // shortcut open it.
       if (next && !next.hasAttribute("data-parked")) focus(next);
     }
     return () => surface.removeEventListener("focusin", remember);

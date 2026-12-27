@@ -68,6 +68,14 @@ async function gone(name, seconds = 10) {
   assert.fail("Still on screen: " + name);
 }
 const back = () => shell("input", "keyevent", "4");
+/** The bar of the console, whose last button knows of a draft. */
+const written = (yes) =>
+  find(
+    yes ? "a draft" : "no draft",
+    (n) =>
+      n["resource-id"] === "write" &&
+      n["content-desc"] === (yes ? "Continue draft" : "Write a message"),
+  );
 async function type(name, value) {
   await tap(name);
   const here = (n) => n["resource-id"] === name && n.focused === "true";
@@ -192,6 +200,9 @@ try {
   await type("token", token);
   await tap("connect");
   await status("Connected");
+  // The field is in the tree only while the composer is open.
+  await tap("write");
+  await field("draft");
   const classes = new Set((await nodes()).map((n) => n.class));
   assert(classes.has("android.widget.EditText"));
   assert(classes.has("android.widget.TextView"));
@@ -212,23 +223,24 @@ try {
   assert.equal((await exchanges("Local reply from the app")).length, 1);
   assert.equal(sends.size, 1);
   step("the daemon recorded one message from one request");
+  back();
+  await written(false);
 
-  // Android's own back gesture takes the outermost part of the edge.
+  // Only a wider window has drawers. The edges belong to Android.
   const density = Number(shell("wm", "density").match(/\d+/)[0]) / 160;
   const wide = shell("wm", "size").match(/(\d+)x/)[1] / density;
   const swipe = (...points) =>
     shell("input", "swipe", ...points.map((n) => Math.round(n * density)), 200);
-  swipe(200, 400, 390, 400);
-  await wait(1000);
-  await gone("panel-left");
   swipe(50, 400, 300, 400);
-  await field("settings-link");
-  capture("6-drawer");
-  swipe(300, 400, 40, 400);
-  await gone("settings-link");
   swipe(wide - 45, 400, 100, 400);
+  await wait(1000);
+  await gone((name) => name.startsWith("panel-"));
+  await tap("projects");
+  await field("settings-link");
+  capture("6-projects");
+  await tap("activity");
   await field("panel-right");
-  swipe(100, 400, wide - 45, 400);
+  back();
   await gone("panel-right");
   await tap("projects");
   await tap("settings-link");
@@ -241,8 +253,11 @@ try {
   await field("theme-dark");
   back();
   await gone("theme-dark");
-  await field("draft");
-  step("back closes a sheet, then leaves the settings for the console");
+  await field("settings-link");
+  back();
+  await gone("settings-link");
+  await field("write");
+  step("back closes a sheet, the settings and the projects for the console");
 
   await tap("projects");
   await tap("settings-link");
@@ -258,8 +273,9 @@ try {
   await field("license");
   await tap("back");
   await gone("license");
-  await field("draft");
-  step("the arrow in the header leads back as well");
+  await tap("to-console");
+  await field("write");
+  step("the arrow in the bar leads back as well");
 
   // "input text" goes around the keyboard, so press its keys instead.
   const keyboard = async (shown) => {
@@ -294,15 +310,33 @@ try {
       );
     }
   };
-  // The Write control becomes the composer under the first tap. Exercise
-  // its actual input connection before using the same keys for search.
-  await tap("draft");
+  // Write opens the composer with the first tap. Exercise its actual input
+  // connection before using the same keys for search.
+  await tap("write");
   await enterLetters("draft");
-  shell("input", "keyevent", "67", "67");
+  step("Write receives native keyboard input");
+  // The cursor goes before the last letter and stays there.
+  shell("input", "keyevent", "21");
   back();
   await keyboard(false);
-  await field("dock-chat");
-  step("Write receives native keyboard input and returns to the dock");
+  await field("composer-actions");
+  back();
+  await gone("composer-actions");
+  await written(true);
+  await tap("write");
+  await keyboard(true);
+  await typeText("a");
+  await find("draft", (n) => n.text?.toLowerCase() === "oak");
+  step("back hides the keyboard, then closes the composer with its draft");
+  shell("input", "keyevent", "123", "67", "67", "67");
+  back();
+  await keyboard(false);
+  await written(false);
+  // A keyboard with a cable moves the focus to whatever can take it.
+  shell("input", "keyevent", ...Array(12).fill("61"));
+  await wait(1000);
+  await written(false);
+  step("an empty composer goes with the keyboard and only a press opens it");
   // Once is not enough. With React Native's own autoFocus the field stayed
   // empty in 13 of 20 openings.
   for (let i = 0; i < 5; i++) {
@@ -386,19 +420,31 @@ try {
   step("a field with a problem opens the keyboard again");
 
   // Android starts the screen again in the same process for a new size.
+  await tap("write");
   await type("draft", "Kept draft");
+  const kept = async () => {
+    await find("draft", (n) => n.text === "Kept draft");
+    await tap("composer-actions");
+    await written(true);
+  };
+  await kept();
+  const again = async () => {
+    await written(true);
+    await tap("write");
+    await kept();
+  };
   // Only the second restart showed an old screen taking the back action away.
   try {
     for (const scale of ["1.3", "2.0"]) {
       shell("settings", "put", "system", "font_scale", scale);
       await wait(2000);
-      await find("draft", (n) => n.text === "Kept draft");
+      await again();
       await tap("projects");
       await field("settings-link");
       capture("8-larger-text-" + scale);
       back();
       await gone("settings-link");
-      await find("draft", (n) => n.text === "Kept draft");
+      await again();
     }
   } finally {
     shell("settings", "put", "system", "font_scale", "1.0");
@@ -411,7 +457,7 @@ try {
   launch();
   await status("Connected");
   await text("Console response from the app");
-  await find("draft", (n) => n.text === "Kept draft");
+  await again();
   capture("9-relaunched");
   step("a new process connects without setup and keeps the draft");
 
@@ -427,13 +473,14 @@ try {
   await type("token", token);
   await tap("connect");
   await status("Connected");
-  await find("draft", (n) => n.text === "Kept draft");
+  await again();
   step("signing out forgets the token and keeps the daemon's draft");
 
   const empty = () =>
     find("empty draft", (n) => n.text === "Ask anything across your projects…");
   const settled = () => gone((id) => id.startsWith("entry-pending:"), 30);
   lose = "request";
+  await tap("write");
   await type("draft", "Local reply sent twice");
   await tap("send");
   await empty();
@@ -442,7 +489,7 @@ try {
   shell("am", "force-stop", id);
   launch();
   await text("Not confirmed");
-  await empty();
+  await written(false);
   await text("Local reply sent twice");
   assert.deepEqual(await exchanges("Local reply sent twice"), []);
   lose = undefined;
@@ -453,6 +500,7 @@ try {
 
   lose = "answer";
   const before = sends.size;
+  await tap("write");
   await type("draft", "Local reply without an answer");
   await tap("send");
   await empty();
