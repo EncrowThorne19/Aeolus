@@ -648,7 +648,21 @@ const cases = {
     assert.equal(Math.max(...blank), 0, "blank while scrolling");
     assert((await place()).left > 5000);
     ok("scrolling shows no blank space");
+
+    // A console that stays open never leaves. Back at the end it gives up what
+    // was paged to, or each later snapshot would take longer.
+    await ui.open(id, "reply-notes700");
+    const high = () => ui.list.evaluate((n) => n.scrollHeight);
+    const most = await high();
+    await item("latest").click();
+    await until(async () => (await place()).left <= 1, "the end");
+    await pinned("the pages above go", () =>
+      until(async () => (await high()) < most / 3, "a short list"),
+    );
+    await wheel(-900);
+    assert((await place()).left > 700);
     await ui.close();
+    ok("a reader who is back at the end has the last page again");
   },
 
   /** Older messages come by themselves, and the reader does not notice. */

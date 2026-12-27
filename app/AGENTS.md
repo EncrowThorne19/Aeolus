@@ -381,7 +381,8 @@ list is first seen. `earlier()` in the conversation adds one page for each
 drawing, whoever asks. Whatever a row draws because of the one above it has to
 be there on the first row of a page, too: `dividedAt()` for the line and
 `previousAt` for the date. Test that with the first row on the screen. Further
-down the list hides the mistake, because it holds another row.
+down the list hides the mistake, because it holds another row. `trim()` gives
+the pages up again when a reader rests at the end.
 
 `keep(key, change)` holds a pressed row while its turn folds. The scroll view
 reports the size of its content on its own, sometimes long after the change.

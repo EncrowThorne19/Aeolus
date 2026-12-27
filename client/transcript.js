@@ -122,6 +122,8 @@ import { date, excerpt, tr } from "./text.js";
  */
 
 const PAGE = 36;
+/** What a reader at the end keeps above, if they have paged further back. */
+const KEPT = 4 * PAGE;
 
 /** The request that clears a notice. @param {string} id */
 export const read = (id) => ({ path: "inbox/" + id + "/read", body: {} });
@@ -486,6 +488,16 @@ export function transcript() {
     // for what the reader is about to see.
     earlier() {
       limit += PAGE;
+    },
+    /**
+     * Go back to the last page, for a reader who is at the end again. What was
+     * paged to makes each snapshot longer to draw, and a console that stays
+     * open never leaves. Returns whether that takes rows away.
+     */
+    trim() {
+      if (limit <= KEPT) return false;
+      limit = PAGE;
+      return true;
     },
     // Another conversation starts at its end again.
     leave() {

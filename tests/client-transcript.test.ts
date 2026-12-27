@@ -541,6 +541,31 @@ test("a row without an ID keeps its name while the reader pages back", () => {
   const same = talk.view(state, "p").rows.find((r: any) => r.key === first.key);
   assert.equal(same.text, "Row 44");
 });
+test("a reader who is back at the end gives up what was paged to", () => {
+  const entries = Array.from({ length: 400 }, (_, i) => ({
+    id: "e" + i,
+    subject: "p",
+    role: "You",
+    text: "Row " + i,
+  }));
+  const talk = web.transcript();
+  const state = snapshot({ entries });
+  const shown = () => talk.view(state, "p").rows.length;
+  // A few pages stay, because the reader may go up again.
+  for (const pages of [1, 2, 3, 4]) {
+    assert.equal(talk.trim(), false);
+    assert.equal(shown(), pages * 36);
+    talk.earlier();
+  }
+  assert.equal(shown(), 180);
+  assert.equal(talk.trim(), true);
+  assert.equal(shown(), 36);
+  assert.equal(talk.trim(), false);
+  // A reader further up loses no row that is on display.
+  talk.show(state, "p", "e20");
+  assert.equal(talk.trim(), true);
+  assert.equal(talk.view(state, "p", new Set(["e20"])).rows[0].key, "e20");
+});
 test("opening an entry pages back to it and unfolds its turn once", () => {
   const entries = Array.from({ length: 80 }, (_, i) => ({
     id: "e" + i,

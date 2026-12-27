@@ -25,7 +25,7 @@ import {
 } from "../ui";
 import { Composer } from "./Composer";
 import { ConsoleIntro } from "./ConsoleIntro";
-import { useRoom } from "./ConversationDevice";
+import { selecting, useRoom } from "./ConversationDevice";
 import { useReadingKeys } from "./ConversationKeys";
 import { ConversationList, type ListHandle } from "./ConversationList";
 import { useOpening, usePosition } from "./ConversationPosition";
@@ -79,7 +79,12 @@ export function Conversation() {
   useLayoutEffect(() => {
     display.current = left ? new Set(rows.map((row) => row.key)) : undefined;
   });
-  const follow = useCallback((follows: boolean) => setLeft(!follows), []);
+  // Whether it did since the pages above were given up.
+  const away = useRef(left);
+  const follow = useCallback((follows: boolean) => {
+    if (!follows) away.current = true;
+    setLeft(!follows);
+  }, []);
   const { seen, moved } = usePosition(
     subject,
     own,
@@ -93,6 +98,11 @@ export function Conversation() {
         })),
       [],
     ),
+    useCallback(() => {
+      if (!away.current || own.replaced || selecting()) return;
+      away.current = false;
+      if (pages.trim()) changed();
+    }, [own, pages]),
   );
 
   const observe = useReading(reads, rows, list, leaving, seen);

@@ -324,7 +324,10 @@ themselves, because the client has all of them already:
   the screen scrolls the list, and that is enough. Only the key for the
   [previous message](#keys-of-a-browser) asks by itself, because it can be
   pressed again before the list stands still.
-- Keep the pages until the conversation is left.
+- Keep the pages for a reader further up and return to the last page when the
+  conversation is left. A phone never leaves its console, so do the same once a
+  reader rests at the end again with more than four pages. Each page makes every
+  later snapshot take longer to draw.
 
 A sheet on a phone stands on the lower edge. When its content needs another
 height, its upper edge moves there while the buttons below stay in place. A

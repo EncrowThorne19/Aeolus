@@ -384,6 +384,15 @@ const cases = {
     }
     assert(oldest() < 960, "Nothing older came");
     ok("a fling goes on over the beginning of a page");
+    // At the end again it gives up what was paged to.
+    await toEnd();
+    await wait(1000);
+    await byText(`Reply ${below} ends here.`);
+    await atEnd();
+    await drag(420);
+    line = reading();
+    await still("the pages above are gone", line, () => {});
+    ok("the end stays when the pages above go");
   },
 
   async swiping() {
