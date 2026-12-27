@@ -26,6 +26,13 @@ export const nativeDriver = true;
 // ancestors, even if a transform has moved it outside those bounds.
 export const sheetFrame = (_initial: number, room: number) => room;
 
+/**
+ * The room above a sheet of one height, such as the search. It opens the
+ * keyboard by itself as soon as it has arrived. So it takes the place that the
+ * keyboard leaves it from the start, and does not leap there a moment later.
+ */
+export const fixedTop = (_available: number, window: number) => window * 0.06;
+
 /** Whether a key was pressed last. A finger never goes on that fast. */
 export const byKey = () => false;
 
@@ -38,6 +45,13 @@ export const sans: TextStyle = {};
 // Android finds this face in assets/fonts. iOS uses its system face.
 export const display: TextStyle =
   Platform.OS === "android" ? { fontFamily: "InstrumentSans" } : sans;
+
+/**
+ * The shadow of a sheet at the lower edge. The veil sets it apart from the page
+ * already. Android blurs a shadow with two round corners as a picture of the
+ * size of the sheet, and that anew in each frame in which it moves.
+ */
+export const sheetShadow = (_color: string): ViewStyle => ({});
 
 // The native surface uses a denser tint to keep moving text underneath
 // from showing through. Avoid sampling the whole window on every frame.
@@ -86,8 +100,8 @@ export function useFieldText(
 }
 
 /**
- * Give a field the focus as it appears, with its `cursor` where it was. Call
- * the result on its layout.
+ * Give a field the focus as it appears, or after the milliseconds that `wait`
+ * then names, with its `cursor` where it was. Call the result on its layout.
  *
  * With React Native's own autoFocus the Android keyboard opened, but often
  * nothing typed on it reached the field. A focus command from an effect
@@ -98,6 +112,7 @@ export function useFirstFocus(
   field: RefObject<TextInputInstance | null>,
   wanted: boolean,
   cursor?: { start: number; end: number },
+  wait = () => 0,
 ): (() => void) | undefined {
   const waiting = useRef(wanted);
   return () => {
@@ -106,7 +121,7 @@ export function useFirstFocus(
     setTimeout(() => {
       field.current?.focus();
       if (cursor) field.current?.setSelection(cursor.start, cursor.end);
-    }, 1);
+    }, wait() || 1);
   };
 }
 

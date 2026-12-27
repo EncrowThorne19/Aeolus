@@ -1,8 +1,8 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Animated, PanResponder } from "react-native";
 import type { Genie } from "./genie";
-import { move, stands } from "./motion";
-import { touched } from "./platform";
+import { move, stands, travel } from "./motion";
+import { nativeDriver, touched } from "./platform";
 
 /**
  * How a surface stands in the window: a sheet at the lower edge, a dialog in
@@ -11,8 +11,10 @@ import { touched } from "./platform";
  */
 export type Stand = "sheet" | "dialog" | "menu" | "float" | "window";
 
-/** How far from its place one begins that floats on a phone. */
+/** How far from its place one begins that floats in the browser of a phone. */
 const NEAR = 96;
+/** A distance in points that nobody sees. */
+const REST = 0.5;
 /** The size of one in the middle that has faded away. */
 const SMALL = 0.96;
 /** How much of the veil lies around that one. */
@@ -45,18 +47,22 @@ export function useSurfaceMotion(props: {
   const now = useRef(props);
   now.current = props;
   const floats = stand === "float" || stand === "window";
+  const slides = stand === "sheet" || floats;
   /** The distance from its place, in points. */
-  const way = useRef(new Animated.Value(stand === "float" ? NEAR : 0)).current;
+  const way = useRef(
+    new Animated.Value(stand !== "float" ? 0 : nativeDriver ? range : NEAR),
+  ).current;
   const veil = useRef(new Animated.Value(floats ? 0 : 1)).current;
   /** The surface alone. It is hidden while its likeness flies. */
   const seen = useRef(new Animated.Value(stand === "window" ? 0 : 1)).current;
   /** The surface together with its veil. */
   const whole = useRef(new Animated.Value(1)).current;
 
-  // One that floats is seen in its first frame and comes only a part of the way,
-  // since drawing its content can hold up the rest. Another one is in its place
-  // but not visible until it has its size, so that a field in it can take the
-  // focus without scrolling the page.
+  // One that floats has its size from the start. In a browser it is seen in its
+  // first frame and comes only a part of the way, since drawing its content can
+  // hold up the rest. Another one is in its place but not visible until it has
+  // its size, so that a field in it can take the focus without scrolling the
+  // page.
   const [shown, setShown] = useState(floats);
   useLayoutEffect(() => {
     // It can be closed before it was laid out.
@@ -70,7 +76,10 @@ export function useSurfaceMotion(props: {
       if (!genie.open(() => seen.setValue(1))) move(seen, 1, "fade");
       return move(veil, 1, "fade");
     }
-    move(way, 0, stand === "menu" ? "appear" : "enter");
+    // The app moves it beside JavaScript, so it comes all the way from below. A
+    // spring sets off gently, and a first frame that was late costs little.
+    if (nativeDriver && slides) travel(way, 0, undefined, REST);
+    else move(way, 0, stand === "menu" ? "appear" : "enter");
     move(veil, 1, "appear");
   }, [shown]);
   useLayoutEffect(() => {
@@ -114,7 +123,6 @@ export function useSurfaceMotion(props: {
     leaving && !stands()
       ? seen.interpolate({ inputRange: [0, 1], outputRange: [SMALL, 1] })
       : 1;
-  const slides = stand === "sheet" || floats;
   return {
     shown,
     drag: pan.panHandlers,

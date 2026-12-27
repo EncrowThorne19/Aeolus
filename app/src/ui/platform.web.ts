@@ -27,6 +27,19 @@ export const nativeDriver = false;
 export const sheetFrame = (initial: number, room: number) =>
   Math.min(initial, room);
 
+/** The shadow of a sheet at the lower edge. A browser draws it only once. */
+export const sheetShadow = (color: string): ViewStyle => ({
+  boxShadow: `0 10px 46px ${color}`,
+});
+
+/**
+ * The room above a sheet of one height, such as the search. It preserves a view
+ * of the page behind. A short window or an open keyboard gives its height back
+ * to the results.
+ */
+export const fixedTop = (available: number, _window: number) =>
+  Math.max(available * 0.06, Math.min(available * 0.36, available - 514));
+
 /** Whether a key was pressed last. The next one can follow at once. */
 export const byKey = () => keyed;
 let keyed = false;
@@ -253,6 +266,7 @@ export function useFirstFocus(
   field: RefObject<TextInputInstance | null>,
   wanted: boolean,
   _cursor?: { start: number; end: number },
+  _wait?: () => number,
 ): (() => void) | undefined {
   useLayoutEffect(() => {
     if (wanted) focus(field.current as unknown as HTMLElement);

@@ -29,6 +29,16 @@ class GlassSourceView(context: Context) : ReactViewGroup(context) {
             invalidate()
         }
 
+    /** Something lies above all of it, also above its glass, which keeps its picture until then. */
+    var covered = false
+        set(value) {
+            if (field == value) return
+            field = value
+            if (value) return
+            changes++
+            invalidate()
+        }
+
     /** Grows whenever anything inside will be drawn differently. */
     internal var changes = 0
         private set
@@ -51,7 +61,7 @@ class GlassSourceView(context: Context) : ReactViewGroup(context) {
     /** Android tells every ancestor about each view that has to be drawn again, also in a scroll. */
     override fun onDescendantInvalidated(child: View, target: View) {
         super.onDescendantInvalidated(child, target)
-        changes++
+        if (!covered) changes++
     }
 
     override fun draw(canvas: Canvas) {
@@ -68,6 +78,6 @@ class GlassSourceView(context: Context) : ReactViewGroup(context) {
         }
         canvas.drawRenderNode(node)
         // A child that came or went is known only now, after the glass has looked.
-        Backdrop.drawn(this)
+        if (!covered) Backdrop.drawn(this)
     }
 }

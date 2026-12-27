@@ -37,9 +37,20 @@ export function date(ms, full = false) {
   }
   return formatter.format(ms);
 }
-/** @param {number} n */
+/** @type {Map<string, Intl.NumberFormat>} */
+const counters = new Map();
+/**
+ * toLocaleString() creates a formatter each time. That took three milliseconds
+ * on Android, and a press waits for all numbers on the screen.
+ * @param {number} n
+ */
 export function number(n) {
-  return n.toLocaleString(locale, { maximumFractionDigits: 6 });
+  let counter = counters.get(locale);
+  if (!counter) {
+    counter = new Intl.NumberFormat(locale, { maximumFractionDigits: 6 });
+    counters.set(locale, counter);
+  }
+  return counter.format(n);
 }
 /** @param {string} text */
 const oneLine = (text) => text.replace(/\s+/g, " ").trim();

@@ -1,6 +1,7 @@
 import { requireNativeView } from "expo";
 import { cloneElement } from "react";
 import { StyleSheet, type ViewProps } from "react-native";
+import { useCovered } from "./cover";
 import type { GlassPaneProps, GlassSourceProps, GlassTabsProps } from "./Glass";
 import { useReducedMotion } from "./motion";
 import { radius } from "./sizes";
@@ -17,10 +18,13 @@ type Look = ViewProps & {
   solid: string;
   round: number;
 };
-const Source = requireNativeView<ViewProps & { base: string }>(
-  "AeolusGlass",
-  "Source",
-);
+const Source = requireNativeView<
+  ViewProps & {
+    base: string;
+    /** Something lies above it and the glass. Then no glass looks again. */
+    covered: boolean;
+  }
+>("AeolusGlass", "Source");
 const Pane = requireNativeView<Look & { kind: "bar" | "button" }>(
   "AeolusGlass",
   "Pane",
@@ -44,7 +48,7 @@ function useLook() {
 
 export function GlassSource({ style, children }: GlassSourceProps) {
   return (
-    <Source base={useColors().bg} style={style}>
+    <Source base={useColors().bg} covered={useCovered()} style={style}>
       {children}
     </Source>
   );

@@ -36,12 +36,14 @@ import { Icon } from "./Icon";
 import { Covered } from "./cover";
 import { genie } from "./genie";
 import { useBottom } from "./insets";
-import { move, usePainted } from "./motion";
+import { arrival, move, stands, usePainted } from "./motion";
 import {
   dialog,
+  fixedTop,
   inert,
   rowKeys,
   sheetFrame,
+  sheetShadow,
   useSurface,
   veil,
 } from "./platform";
@@ -133,6 +135,12 @@ function dismiss(message: Message) {
 /** Where the content of the floating sheet begins, and the room beside it. */
 type Corner = { top: number; beside: number };
 const Within = createContext(false);
+/** When the sheet around began to move, once it does. */
+const Coming = createContext<{ since?: number }>({});
+function Arriving({ children }: { children: ReactNode }) {
+  const [coming] = useState({});
+  return <Coming.Provider value={coming}>{children}</Coming.Provider>;
+}
 
 function put(layers: Layers, layer: Layer) {
   const list = layers.get();
@@ -281,6 +289,16 @@ export function withdraw() {
 /** A sheet publishes its children in a layout effect, after its owner renders. */
 export const useInSheet = () => useContext(Within);
 
+/** Milliseconds until the sheet around has arrived. Ask in an event. */
+export function useArrival() {
+  const inside = useInSheet();
+  const coming = useContext(Coming);
+  return () =>
+    !inside || stands()
+      ? 0
+      : Math.max(0, (coming.since ?? Date.now()) + arrival - Date.now());
+}
+
 /**
  * Whether a floating sheet is drawn, also while it closes. Ask in an event or
  * `subscribe` in an effect, and nothing is drawn for it.
@@ -315,7 +333,14 @@ export function Overlays({ children }: { children: ReactNode }) {
   return (
     <Above.Provider value={layers}>
       <View style={StyleSheet.absoluteFill}>
-        <View style={styles.fill} {...useSurface(hidden)}>
+        <View
+          collapsable={false}
+          // Android then draws it once and not in each frame of a movement
+          // above it. What still turns there draws only its own place again.
+          renderToHardwareTextureAndroid={list.length > 0}
+          style={styles.fill}
+          {...useSurface(hidden)}
+        >
           <Covered by={hidden}>{children}</Covered>
         </View>
         <Within.Provider value={true}>
@@ -323,14 +348,16 @@ export function Overlays({ children }: { children: ReactNode }) {
             const hidden = covers(list.slice(i + 1));
             return (
               <Covered key={layer.id} by={hidden || parted(layer)}>
-                <LayerView
-                  layer={layer}
-                  hidden={hidden}
-                  parted={parted(layer)}
-                  relieves={list
-                    .slice(0, i)
-                    .some((l) => !!l.leaving && !(l.menu && wide))}
-                />
+                <Arriving>
+                  <LayerView
+                    layer={layer}
+                    hidden={hidden}
+                    parted={parted(layer)}
+                    relieves={list
+                      .slice(0, i)
+                      .some((l) => !!l.leaving && !(l.menu && wide))}
+                  />
+                </Arriving>
               </Covered>
             );
           })}
@@ -393,13 +420,11 @@ const LayerView = memo(function LayerView(props: {
   const heading = useRef<ViewInstance>(null);
   const spot = useMenuPlace(menu, area);
   const [size, setSize] = useState({ area: 0, head: 0, content: 0, foot: 0 });
-  // Preserve a view of the workspace behind a fixed search sheet. A short
-  // window or an open keyboard gives its height back to the results. A
-  // native keyboard can shrink the layout without resizing the window.
+  // A native keyboard can shrink the layout without resizing the window.
   const available = size.area || window.height;
   const above =
     drawer && fixed && !float
-      ? Math.max(available * 0.06, Math.min(available * 0.36, available - 514))
+      ? fixedTop(available, window.height)
       : available * (wide && !question ? 0.08 : 0.06);
   const around = drawer
     ? { left: insets.left, right: insets.right, bottom: 0 }
@@ -502,7 +527,9 @@ const LayerView = memo(function LayerView(props: {
     open: () => layers.get().some((l) => l.id === layer.id && !l.leaving),
     onGone: () => remove(layers, layer.id),
   });
+  const coming = useContext(Coming);
   useEffect(() => {
+    if (motion.shown) coming.since ??= Date.now();
     // Moves a screen reader into the sheet.
     if (motion.shown && !leaving && heading.current)
       AccessibilityInfo.sendAccessibilityEvent?.(heading.current, "focus");
@@ -872,7 +899,7 @@ const useStyles = themed((c) => ({
   drawer: {
     borderTopLeftRadius: radius.sheet,
     borderTopRightRadius: radius.sheet,
-    boxShadow: `0 10px 46px ${c.shade}`,
+    ...sheetShadow(c.shade),
   },
   dialog: {
     maxWidth: column.dialog,

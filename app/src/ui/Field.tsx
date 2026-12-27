@@ -13,7 +13,7 @@ import {
   type TextInputProps,
 } from "react-native";
 import { Icon, type IconId } from "./Icon";
-import { useInSheet } from "./overlay";
+import { useArrival, useInSheet } from "./overlay";
 import * as platform from "./platform";
 import { radius, touch } from "./sizes";
 import { Text } from "./Text";
@@ -74,8 +74,10 @@ export function Field(
   const { minLines, maxLines, autoFocus, ref, ...input } = rest;
   const own = useRef<TextInputInstance>(null);
   useImperativeHandle(ref, () => own.current!, []);
-  const laidOut = platform.useFirstFocus(own, !!autoFocus, cursor);
   const inside = useInSheet();
+  // The keyboard would take room and frames from a sheet that still opens.
+  const wait = useArrival();
+  const laidOut = platform.useFirstFocus(own, !!autoFocus, cursor, wait);
   const editor = platform.useFieldText(
     input.value,
     busy || input.editable === false ? undefined : input.onChangeText,

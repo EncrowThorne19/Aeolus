@@ -249,6 +249,15 @@ Android differs from a browser where no scenario in Chromium shows it:
   scroll view inside its native frame while it moves. Check the text and
   the touch area after loading. The accessibility tree alone can contain
   the whole document even when the sheet shows only the first lines.
+- A movement above a page draws the whole window in each frame. The overlay
+  keeps the page behind as one picture for that time, and its glass rests. A
+  `boxShadow` on a view whose corners differ is blurred anew in every frame, in
+  its full size, so a sheet from below has none.
+- While a sheet still moves, mount nothing large and open no keyboard. Both
+  wait for `arrival`. A field with `autoFocus` in a sheet does so by itself.
+- An `Intl` formatter takes milliseconds to create there, and `toLocaleString()`
+  creates one each time. Every selector runs on each press, so format with
+  `number()` and `date()` from `client/text.js`, which keep theirs.
 
 ## Session
 

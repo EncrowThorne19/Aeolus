@@ -343,12 +343,15 @@ try {
     await tap("more");
     await tap("action-search");
     await enterLetters("search");
+    const { y } = await field("search");
     back();
     await keyboard(false);
+    // It opened where the keyboard leaves it, and it leaps neither way.
+    assert.equal((await field("search")).y, y);
     back();
     await gone("search");
   }
-  step("the search opens the keyboard and receives its keys");
+  step("the search opens the keyboard, receives its keys and stays in place");
 
   // The form has almost the height of the screen before the keyboard opens.
   await tap("more");

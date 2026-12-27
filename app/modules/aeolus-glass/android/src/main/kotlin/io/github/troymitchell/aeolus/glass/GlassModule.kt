@@ -14,6 +14,7 @@ class GlassModule : Module() {
         View(GlassSourceView::class) {
             Name("Source")
             Prop("base") { view: GlassSourceView, base: Color -> view.base = base.toArgb() }
+            Prop("covered") { view: GlassSourceView, covered: Boolean -> view.covered = covered }
         }
 
         View(GlassView::class) {
