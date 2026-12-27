@@ -462,6 +462,85 @@ test("a partial page checks the preceding message before drawing a date", () => 
   talk.earlier();
   assert.equal(talk.view(state, "p").previousAt, undefined);
 });
+test("a page that begins after midnight knows the day of the request above", () => {
+  const evening = +new Date(2026, 5, 1, 23, 55);
+  // Turns 0 to 19 of the console. The reply of 10 comes after midnight, as the
+  // passed note of 10 does, and 11 begins on that day.
+  const at = (i: number) => evening + (i - 10) * 60000 * (i > 10 ? 30 : 1);
+  const night = evening + 10 * 60000;
+  const ids = Array.from({ length: 20 }, (_, i) => i);
+  const state = snapshot({
+    exchanges: ids.map((i) => ({
+      id: "x" + i,
+      text: "Request " + i,
+      status: "done",
+      kind: "dispatch",
+      subject: "p",
+      run: "r" + i,
+    })),
+    runs: ids.map((i) => ({ id: "r" + i, subject: "p", status: "completed" })),
+    entries: ids.flatMap((i) => [
+      { id: "ask" + i, subject: "main", run: "x" + i, role: "You", at: at(i) },
+      {
+        id: "note" + i,
+        subject: "main",
+        run: "x" + i,
+        role: "Console",
+        text: "Dispatched",
+        at: i === 10 ? night : at(i),
+      },
+      {
+        id: "reply" + i,
+        subject: "main",
+        run: "r" + i,
+        role: "Architect",
+        text: "Done",
+        at: i === 10 ? night : at(i),
+      },
+    ]),
+    timeline: ids.map((i) => ({
+      exchange: i,
+      run: i,
+      entries: [3 * i + 1, 3 * i + 2],
+    })),
+  });
+  const talk = web.transcript();
+  /** What the list draws above a request of this page. */
+  const day = (id: string) => {
+    const { rows, previousAt } = talk.view(state, "main");
+    const i = rows.findIndex((row: any) => row.key === id);
+    const above = rows
+      .slice(0, i)
+      .findLast((row: any) => row.kind === "message" && row.entry.at);
+    return [i, divider(rows[i].entry.at, above?.entry.at ?? previousAt)];
+  };
+  // An unfolded turn shows its reply with the new day. The note is not drawn.
+  for (const folded of [true, false]) {
+    talk.leave();
+    talk.foldAll(state, "main", folded);
+    const [first, before] = day("ask11");
+    talk.earlier();
+    const [later, after] = day("ask11");
+    assert.equal(first, 0);
+    assert(later > 0);
+    assert.equal(before, after);
+    assert.equal(!!after, folded);
+  }
+});
+test("a row without an ID keeps its name while the reader pages back", () => {
+  const entries = Array.from({ length: 80 }, (_, i) => ({
+    subject: "p",
+    role: "You",
+    text: "Row " + i,
+  }));
+  const talk = web.transcript();
+  const state = snapshot({ entries });
+  const [first] = talk.view(state, "p").rows;
+  assert.equal(first.text, "Row 44");
+  talk.earlier();
+  const same = talk.view(state, "p").rows.find((r: any) => r.key === first.key);
+  assert.equal(same.text, "Row 44");
+});
 test("opening an entry pages back to it and unfolds its turn once", () => {
   const entries = Array.from({ length: 80 }, (_, i) => ({
     id: "e" + i,
