@@ -74,9 +74,10 @@ function reason(blocked) {
 /**
  * @param {Preview} preview
  * @param {boolean} adopted
+ * @param {boolean} general The conversation has a folder of its own.
  * @returns {Group[]}
  */
-function contents({ waiting, sessions, worktrees }, adopted) {
+function contents({ waiting, sessions, worktrees }, adopted, general) {
   /** @param {string} key @param {string} label @param {"created" | "adopted" | "unsupported"} kind @returns {Fact[]} */
   const native = (key, label, kind) => {
     const clients = sessions.clients
@@ -116,7 +117,12 @@ function contents({ waiting, sessions, worktrees }, adopted) {
       key: "kept",
       label: tr("Will stay"),
       rows: [
-        { key: "project", text: tr("Project directory and Git history") },
+        {
+          key: "project",
+          text: general
+            ? tr("Its folder in General, unless it is empty")
+            : tr("Project directory and Git history"),
+        },
         ...(adopted ? [] : external),
         ...native(
           "unsupported",
@@ -264,7 +270,7 @@ export function deletion(id) {
         directory: preview?.cwd ?? subject?.cwd ?? "",
         alert: alert(online),
         loading: step === "loading" ? tr("Loading…") : undefined,
-        groups: preview ? contents(preview, adopted) : [],
+        groups: preview ? contents(preview, adopted, !!subject?.general) : [],
         adopted:
           preview && offer && preview.sessions.adopted > 0
             ? {

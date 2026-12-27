@@ -96,6 +96,22 @@ test("both lists name everything in the order of the terminal", () => {
   );
 });
 
+test("a General conversation keeps a folder that has files", () => {
+  const kept = (change: object) => {
+    const [, group] = open().view(state(change), true, now).groups;
+    return group.rows.map((r: any) => r.text);
+  };
+  const s = { ...state().subjects[0], general: true };
+  const text = "Its folder in General, unless it is empty";
+  assert.deepEqual(kept({ subjects: [s] }), [text]);
+  const features = { subjects: ["delete", "archive", "restore"] };
+  assert.deepEqual(kept({ features, subjects: [], archived: [s] }), [text]);
+  assert.deepEqual(
+    inChinese(() => kept({ subjects: [s] })),
+    ["它在“通用”中的文件夹（空文件夹除外）"],
+  );
+});
+
 test("sessions opened elsewhere stay unless the user includes them", () => {
   assert.equal(view(open()).adopted, undefined);
   const form = open({ sessions });

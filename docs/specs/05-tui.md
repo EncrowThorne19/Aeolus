@@ -454,7 +454,9 @@ The console cannot be deleted.
 The overlay shows, in this order, the title, the directory, what is deleted
 and what stays. Deleted are messages, runs and results, waiting messages and
 questions with their number, and native sessions with their client and
-number. The project directory and its Git history always stay. So do
+number. The project directory and its Git history always stay. For a
+conversation in General the line names its folder instead, which
+[goes if it is empty](12-session-management.md#archive-and-delete). So do
 sessions opened outside Aeolus, sessions that their client cannot delete and
 worktrees with local work, each with its path and branch. Leave out a line
 that has nothing to say. If there are sessions from outside Aeolus, `a`

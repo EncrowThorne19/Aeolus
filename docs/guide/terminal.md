@@ -236,7 +236,7 @@ Nothing is deleted yet. A dialog shows what goes and what stays:
 
 | Deleted | Kept |
 | --- | --- |
-| Messages, runs and results | The project directory and its Git history |
+| Messages, runs and results | The project directory and its Git history. Without a project: its folder in General, unless that is empty |
 | Waiting messages and questions. They end without an answer. | Sessions opened outside Aeolus, unless you include them with `a` |
 | The native sessions that Aeolus started | Sessions of a client that offers no deletion |
 | | Worktrees with unmerged commits or local files, with path and branch |
