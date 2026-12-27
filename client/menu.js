@@ -5,6 +5,7 @@ import { archivable, resting } from "./archive.js";
 import { supported, view } from "./delegation.js";
 import { deletable } from "./deletion.js";
 import { active, attention } from "./model.js";
+import { renamable } from "./rename.js";
 import { stop } from "./run.js";
 import { tr } from "./text.js";
 
@@ -44,6 +45,11 @@ export function conversationMenu(state, id, delegation) {
   const groups = [
     [
       { key: "open", label: tr("Open"), icon: "chat" },
+      renamable(state, id) && {
+        key: "rename",
+        label: tr("Rename"),
+        icon: "pen",
+      },
       switches && {
         key: "delegation",
         label: tr("Delegation on/off"),

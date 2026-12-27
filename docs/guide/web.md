@@ -31,9 +31,9 @@ blue dot to visit an unread reply.
 A new reply and work in progress can belong to the same conversation.
 
 Right-click a conversation for its menu, or select the three dots that show on
-its row. From there you can turn its [delegation](#configure-a-conversation) on
-or off, open its settings, mark its replies as read, stop its task, archive or
-delete it, all without opening it. With the keyboard press the menu key or
+its row. From there you can [rename](#rename-a-conversation) it, turn its
+[delegation](#configure-a-conversation) on or off, open its settings, mark its
+replies as read, stop its task, archive or delete it, all without opening it. With the keyboard press the menu key or
 Shift+F10, and on a touchscreen keep your finger on the row. The results of the
 search and the cards under Activity have the same menu.
 
@@ -623,6 +623,17 @@ session** starts a new native session at the next idle point and asks first.
 In the sidebar **No delegation** means executor jobs are off for that
 conversation. **Finishing jobs** means earlier jobs are finishing. With an older
 daemon that has no such setting, the button and the menu entry are hidden.
+
+## Rename a conversation
+
+Select **Rename** in the menu of the conversation, or the pen beside the title in
+its settings. Enter a title of up to 80 characters and select **Save**. Your
+title stays until you change it. If the daemon refuses it, the dialog says why
+and keeps your text.
+
+Aeolus chooses the titles of all other conversations. To return to that, select
+**Use an automatic name**. The present title stays until a new one arrives. With
+an older daemon that cannot rename, both entries are missing.
 
 ## Archive a conversation
 

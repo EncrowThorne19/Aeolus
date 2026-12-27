@@ -659,10 +659,10 @@ two equal names apart, by the same rules as the terminal.
 
 The row of a conversation has a menu in the project list, in the search and in
 Activity. [One module](../../client/menu.js) decides its entries, which have the
-same names and order in the terminal: Open, Delegation on/off, Conversation
-settings, Mark as read, Stop, Archive and Delete. It leaves out what an older
-daemon cannot do and what does not apply now, such as Stop without a running
-turn.
+same names and order in the terminal: Open, Rename, Delegation on/off,
+Conversation settings, Mark as read, Stop, Archive and Delete. It leaves out what
+an older daemon cannot do and what does not apply now, such as Stop without a
+running turn.
 
 - A finger that stays on a row opens it, and one that begins to scroll does not.
   With a mouse the right button opens it, and so does a button that shows on the
@@ -689,6 +689,27 @@ turn.
 - The switch for the delegation answers in the menu, which stays open for that.
   A conversation has one switch for its menu and its settings. A change on its
   way shows in both and is not sent a second time.
+
+### Rename a conversation
+
+If the daemon lists [`rename`](07-event-delivery.md#rename-a-conversation), the
+menu and the settings of a conversation open a small sheet with its title.
+[One module](../../client/rename.js) decides what it offers.
+
+- **Save** and Enter send the title without the blanks around it, also an
+  unchanged one, which then stays. An empty field says what is missing and sends
+  nothing. The field takes 80 characters.
+- **Use an automatic name** shows only for a name that the user gave, which is
+  `naming: "manual"` in the snapshot.
+- Until the user types, the field follows the title of the snapshot. Whatever was
+  typed stays when the title changes elsewhere.
+- A refusal, a lost answer and a missing connection keep the text and say why
+  below it. The same press again repeats the request with the same ID after a
+  lost answer.
+- The sheet closes once the snapshot has the name, with a message. The title in
+  the list, the header and the settings comes from the snapshot only.
+- If the conversation is archived or deleted meanwhile, the sheet closes and says
+  so.
 
 ## Messages on their way
 

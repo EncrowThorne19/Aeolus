@@ -42,6 +42,8 @@ them without a build step. The app's `tsc` checks their JSDoc types.
   beside a row. The terminal lists the same entries in the same order in
   `tui/src/shell/menu.rs`. Build it for the ID and the present state, never for
   what a row showed.
+- `rename.js` is the form for the title of a conversation, by the same rules as
+  `tui/src/shell/rename.rs`. The daemon decides whether a name is valid.
 - `moves.js` names the rows of a list whose order changes, so that a browser
   holds the others in place. Take the keys of such a list from it.
 - `usage.js` reduces every limit to one share for each architect and account

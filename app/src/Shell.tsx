@@ -34,6 +34,7 @@ import { JobMessage } from "./screens/JobMessage";
 import { Navigator, SearchButton } from "./screens/Navigator";
 import { NewProject } from "./screens/NewProject";
 import { PhoneDock } from "./screens/PhoneDock";
+import { Rename } from "./screens/Rename";
 import { Search } from "./screens/Search";
 import { Settings } from "./screens/Settings";
 import { Shortcuts, useEverywhere } from "./screens/Shortcuts";
@@ -84,6 +85,7 @@ const sheets: {
   DeleteConversation,
   ConversationSettings,
   NewProject,
+  Rename,
   Search,
   AttemptDetail,
   History,

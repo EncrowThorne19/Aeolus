@@ -257,7 +257,8 @@ architect may [delegate work](delegation.md#turn-delegation-off-for-one-conversa
 **Finishing jobs** means that it no longer may and that executor jobs still
 have to finish.
 
-Keep your finger on a conversation for its menu. There you can open its
+Keep your finger on a conversation for its menu. There you can
+[rename](web.md#rename-a-conversation) it, open its
 [settings](#settings-of-a-conversation), turn its delegation on or off, mark its
 replies as read, stop its task, archive or delete it without opening it. The
 results of the search and the cards under Activity have the same menu.
@@ -315,6 +316,9 @@ architect in this conversation or its configured default when available.
 **Delegation** decides whether its architect may hand work to executors. The
 switch changes after the daemon has saved it and is disabled while the app is
 offline.
+
+The pen beside the title [renames](web.md#rename-a-conversation) the
+conversation.
 
 **Activity history** lists the runs of this project. **Rotate session**
 starts a new native session at the next idle point and asks you first.

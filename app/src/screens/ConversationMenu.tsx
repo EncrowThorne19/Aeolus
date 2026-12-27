@@ -58,6 +58,7 @@ export function ConversationMenu(props: {
   }
   const open: Record<string, () => void> = {
     open: () => peek(subject, props.entry),
+    rename: () => show("Rename", { subject }),
     configure: () => show("ConversationSettings", { subject }),
     read: () => void markRead(),
     stop: end,

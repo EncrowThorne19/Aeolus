@@ -162,6 +162,7 @@ async function open(name, options = {}) {
   page.on("console", (message) => {
     // react-native-web says so of the right button of a mouse.
     if (/^Cannot record touch end without/.test(message.text())) return;
+    if (options.loses && /ERR_FAILED$/.test(message.text())) return;
     if (["error", "warning"].includes(message.type()))
       problems.push(`${name}: ${message.text()}`);
   });
@@ -259,7 +260,9 @@ async function open(name, options = {}) {
   ui.publish = await simulate(page, state, async (path, request) => {
     if (request.method() !== "POST") return {};
     posts.push({ path, body: request.postDataJSON() });
-    return (await options.answer?.(path, request.postDataJSON())) ?? {};
+    // Without an answer the request is lost.
+    const { answer = () => ({}) } = options;
+    return answer(path, request.postDataJSON());
   });
   await page.goto("http://" + served.listen);
   await ui.item("status").waitFor();
@@ -608,6 +611,7 @@ const cases = {
       assert(Math.abs(y - button.y - button.height) <= 1, "below its button");
       assert.deepEqual(await ui.entries(), [
         t("Open"),
+        t("Rename"),
         t("Delegation on/off"),
         t("Conversation settings"),
         t("Archive"),
@@ -627,7 +631,7 @@ const cases = {
       const at = await other.boundingBox();
       assert(Math.abs(at.x - box.x - 40) <= 1, "at the mouse");
       assert(at.y >= 8 && at.y + at.height <= 893, "inside the window");
-      assert.equal((await ui.entries())[3], t("Mark as read"));
+      assert.equal((await ui.entries())[4], t("Mark as read"));
       await ui.shot("pointer");
       // The right button beside it only closes it.
       await page.mouse.click(width - 30, 890, { button: "right" });
@@ -641,10 +645,10 @@ const cases = {
       await page.keyboard.press("Shift+F10");
       const third = ui.menu("Payment callbacks");
       await third.waitFor();
-      assert.equal((await ui.entries())[3], t("Stop"));
+      assert.equal((await ui.entries())[4], t("Stop"));
       await until(async () => (await ui.focus()) === "action-open", "focus");
       await page.keyboard.press("ArrowDown");
-      assert.equal(await ui.focus(), "action-delegation");
+      assert.equal(await ui.focus(), "action-rename");
       await page.keyboard.press("Escape");
       await third.waitFor({ state: "detached" });
       await until(async () => (await ui.focus()) === "subject-pay", "back");
@@ -694,6 +698,7 @@ const cases = {
       );
       assert.deepEqual(await ui.entries(), [
         t("Open"),
+        t("Rename"),
         t("Delegation on/off"),
         t("Conversation settings"),
         t("Archive"),
@@ -873,6 +878,114 @@ const cases = {
     assert.deepEqual(posts, []);
     await ui.end();
     console.log("ok changes");
+  },
+
+  /** A name of the user, and the way back to an automatic one. */
+  async rename() {
+    for (const [width, locale, dark] of [
+      [390, "zh-CN", true],
+      [390, "en", false],
+      [1440, "en", false],
+      [1440, "zh-CN", true],
+    ]) {
+      let answer = "lost";
+      const name = "rename-" + [width, locale].join("-");
+      const ui = await open(name, {
+        width,
+        locale,
+        dark,
+        loses: true,
+        answer(path, { title, automatic }) {
+          if (answer === "lost") return;
+          const cart = ui.state.subjects.find((s) => s.id === "cart");
+          if (title) cart.title = title;
+          cart.naming = automatic ? "deferred" : "manual";
+          setTimeout(ui.publish);
+          return { subjectId: "cart", throughSeq: ui.state.throughSeq + 1 };
+        },
+      });
+      const { item, page, phone, posts, t } = ui;
+      const field = item("rename-title");
+      const start = async () => {
+        if (phone) await ui.hold("subject-cart");
+        else await item("subject-cart").click({ button: "right" });
+        await item("action-rename").click();
+        await field.waitFor();
+        await until(async () => (await ui.focus()) === "rename-title", "field");
+      };
+      const says = (text) => page.getByText(t(text), { exact: true }).waitFor();
+      await item("subject-cart").waitFor();
+      await start();
+      assert.equal(await field.inputValue(), "Cart totals");
+      // There is an automatic name already.
+      assert.equal(await item("rename-automatic").count(), 0);
+      await ui.shot("open");
+      // The whole name is selected, so a new one replaces it.
+      await page.keyboard.type("   ");
+      await page.keyboard.press("Enter");
+      await says("Type a name.");
+      assert.deepEqual(posts, []);
+      await page.keyboard.type("x".repeat(90));
+      assert.equal((await field.inputValue()).length, 80);
+      await field.fill(" Totals of a cart ");
+      await item("rename-save").click();
+      await says("Not confirmed. Press again to send the same request.");
+      await ui.shot("lost");
+      assert.equal(await field.inputValue(), " Totals of a cart ");
+      answer = "yes";
+      await item("rename-save").click();
+      await ui.gone("rename-title");
+      await item("subject-cart").getByText("Totals of a cart").waitFor();
+      await page.getByText(t("Renamed") + " · Totals of a cart").waitFor();
+      const [first, second] = posts;
+      assert.deepEqual(first, second);
+      assert.deepEqual(first.body, {
+        requestId: first.body.requestId,
+        title: "Totals of a cart",
+      });
+      assert.equal(await item("float").count(), 0);
+
+      // From the settings, back to an automatic name.
+      if (phone) await ui.hold("subject-cart");
+      else await item("subject-cart").click({ button: "right" });
+      await item("action-configure").click();
+      await ui.shot("settings");
+      await item("rename").click();
+      await item("rename-automatic").waitFor();
+      await ui.shot("manual");
+      await item("rename-automatic").click();
+      await ui.gone("rename-title");
+      assert.equal(posts.length, 3);
+      assert.equal(posts[2].body.automatic, true);
+      assert.equal(posts[2].body.title, undefined);
+      await says("Aeolus names this conversation again.");
+      await item("rename").click();
+      await item("rename-automatic").waitFor({ state: "detached" });
+      // The name changes elsewhere: nothing was typed, so the field follows.
+      const cart = ui.state.subjects.find((s) => s.id === "cart");
+      cart.title = "Another name";
+      await ui.publish();
+      await until(
+        async () => (await field.inputValue()) === "Another name",
+        "the name of another client",
+      );
+      await field.fill("Mine");
+      cart.title = "A third name";
+      await ui.publish();
+      await item("subject-cart")
+        .getByText("A third name")
+        .waitFor({ state: "attached" });
+      assert.equal(await field.inputValue(), "Mine");
+      // It is deleted meanwhile, and nothing is sent for it.
+      ui.state.subjects = ui.state.subjects.filter((s) => s.id !== "cart");
+      await ui.publish();
+      await ui.gone("rename-title");
+      await ui.gone("delegation");
+      await says("This conversation is deleted.");
+      assert.equal(posts.length, 3);
+      await ui.end();
+      console.log("ok " + name);
+    }
   },
 
   /** The same menu for a result of the search and for running work. */

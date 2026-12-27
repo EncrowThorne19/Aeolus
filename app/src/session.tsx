@@ -64,6 +64,7 @@ export type Sheets = {
   ConversationSettings: { subject: string };
   DeleteConversation: { subject: string };
   NewProject: {};
+  Rename: { subject: string };
   Search: {};
   Usage: {};
   /** `run` and the attempt it showed when it was opened */

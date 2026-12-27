@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from "react";
 import { View } from "react-native";
 import { archivable } from "../../../client/archive.js";
 import { deletable } from "../../../client/deletion.js";
+import { renamable } from "../../../client/rename.js";
 import {
   configurable,
   facts,
@@ -15,6 +16,7 @@ import {
   Button,
   Dot,
   Icon,
+  IconButton,
   Sheet,
   Switch,
   Text,
@@ -40,6 +42,7 @@ export function ConversationSettings(props: {
       delegation: look(state, online),
       archivable: archivable(state, subject),
       deletable: deletable(state, subject),
+      renamable: renamable(state, subject),
     };
   });
   useEffect(() => {
@@ -70,6 +73,16 @@ export function ConversationSettings(props: {
             <Text kind="small" tone="green">
               {tr("Running")}
             </Text>
+          </View>
+        )}
+        {view.renamable && (
+          <View style={styles.rename}>
+            <IconButton
+              id="rename"
+              icon="pen"
+              label={tr("Rename")}
+              onPress={() => show("Rename", { subject })}
+            />
           </View>
         )}
       </View>
@@ -165,6 +178,8 @@ const useStyles = themed((c) => ({
     alignItems: "center",
     gap: 5,
   },
+  // Its icon is below the one that closes the sheet.
+  rename: { marginRight: -12 },
   facts: { backgroundColor: c.raised, paddingHorizontal: 16, borderRadius: 20 },
   fact: {
     minHeight: 50,

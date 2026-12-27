@@ -823,8 +823,52 @@ async function scenario(options) {
   await note("Delegation cannot change now");
   await delegates(true, "On");
   await capture("settings-refused");
+  sent();
+
+  // Its name. The daemon refuses what looks like a password. What was typed
+  // stays, and the name it takes is in the heading and in the list.
+  await item("rename").click();
+  const named = item("rename-title");
+  assert.equal(await named.inputValue(), "Reader");
+  await named.fill("password=example-123456789");
+  await item("rename-save").click();
+  await note(
+    "Use a name of 1 to 80 characters on one line, without control characters or credentials.",
+  );
+  assert.equal(await named.inputValue(), "password=example-123456789");
+  await capture("rename-refused");
+  await named.fill(" Paper reader ");
+  answer = lost;
+  await item("rename-save").click();
+  await note("Not confirmed. Press again to send the same request.");
+  await item("rename-save").click();
+  await gone("rename-title");
+  await page.getByText(tr("Renamed") + " · Paper reader").waitFor();
+  const names = sent();
+  assert.deepEqual(
+    names.map((p) => p.title),
+    ["password=example-123456789", "Paper reader", "Paper reader"],
+  );
+  assert.equal(names[1].requestId, names[2].requestId);
   await back();
   await gone("delegation");
+  await heading("Paper reader");
+  const naming = async () =>
+    (await f.api()).subjects.find((s) => s.id === reader).naming;
+  assert.equal(await naming(), "manual");
+  await configure();
+  await item("rename").click();
+  await item("rename-automatic").click();
+  await gone("rename-title");
+  assert.notEqual(await naming(), "manual");
+  await item("rename").click();
+  assert.equal(await item("rename-automatic").count(), 0);
+  await named.fill("Reader");
+  await item("rename-save").click();
+  await gone("rename-title");
+  await back();
+  await gone("delegation");
+  await heading("Reader");
   sent();
 
   // Jobs that are still running finish first.

@@ -30,7 +30,9 @@ function daemon(change = {}): any {
     runs: [],
     inbox: [],
     archived: [],
-    features: { subjects: ["configure", "archive", "restore", "delete"] },
+    features: {
+      subjects: ["configure", "rename", "archive", "restore", "delete"],
+    },
     delegationAvailable: true,
     subjects: [
       { id: "s", title: "Parser", adapter: "claude", cwd: "/work/parser" },
@@ -48,7 +50,7 @@ const rows = (state: any, id?: string, online?: boolean) =>
 
 test("the menu has the same order and only what is possible now", () => {
   assert.deepEqual(rows(daemon()), [
-    ["open", "delegation", "configure"],
+    ["open", "rename", "delegation", "configure"],
     ["archive", "delete"],
   ]);
   const busy = daemon({
@@ -56,11 +58,11 @@ test("the menu has the same order and only what is possible now", () => {
     inbox: [notice("n"), notice("other", { subject: "t" })],
   });
   assert.deepEqual(rows(busy), [
-    ["open", "delegation", "configure", "read", "stop"],
+    ["open", "rename", "delegation", "configure", "read", "stop"],
     ["archive", "delete"],
   ]);
   assert.deepEqual(rows(busy, "t"), [
-    ["open", "delegation", "configure", "read"],
+    ["open", "rename", "delegation", "configure", "read"],
     ["archive", "delete"],
   ]);
   const { title, directory, groups } = menu(busy);
@@ -76,7 +78,7 @@ test("the menu has the same order and only what is possible now", () => {
 test("an older daemon and a turn that already stops offer less", () => {
   assert.deepEqual(rows(daemon({ features: {} })), [["open"]]);
   assert.deepEqual(rows(daemon({ delegationAvailable: false })), [
-    ["open", "configure"],
+    ["open", "rename", "configure"],
     ["archive", "delete"],
   ]);
   for (const change of [{ cancel: true }, { status: "uncertain" }])
@@ -115,7 +117,7 @@ test("the switch in the menu shows its value, a change on its way and a failure"
       "s",
       change.describe(state, online),
     );
-    const { value, detail, disabled } = groups[0].rows[1];
+    const { value, detail, disabled } = groups[0].rows[2];
     return [value, detail, disabled];
   };
   assert.deepEqual(row(), ["On", undefined, false]);
