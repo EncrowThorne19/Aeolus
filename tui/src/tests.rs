@@ -14,6 +14,7 @@ use ratatui::{
 use serde_json::{Value, json};
 use std::time::Duration;
 
+mod places;
 mod projects;
 mod rename;
 
@@ -9071,11 +9072,8 @@ fn new_here_creates_in_the_selected_directory_without_console_routing() {
 
     select_subject(&mut a, "idle");
     let row = bottom(&a, 160);
-    assert!(
-        row.trim_end()
-            .ends_with("Enter open · c settings · n new here · q close · Space menu"),
-        "{row}"
-    );
+    let hints = "Enter open · c settings · n new here · N new elsewhere · q close · Space menu";
+    assert!(row.trim_end().ends_with(hints), "{row}");
     // A console draft with text or another recipient stays untouched.
     a.tabs[0].text.insert_str("keep");
     press(&mut a, Char('n'));

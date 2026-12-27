@@ -18,6 +18,7 @@ import tempfile
 import termios
 import threading
 import time
+from urllib.parse import unquote
 import uuid
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -509,6 +510,49 @@ def test_rename():
     assert len(set(ids)) == 3, ids
     assert [body for _, body in writes] == [
         dict(title="Pause and rest"), dict(title="Pause and rest"), dict(automatic=True)], writes
+
+
+def test_places():
+    """Start conversations somewhere else: in General and in a typed path,
+    which the folders of the daemon complete."""
+    folders = {"/": ["data", "work"], "/work": ["parser", "parser old", "server"],
+               "/work/parser old": ["src"]}
+
+    def answer(path, body):
+        if path.startswith("/v1/directories?path="):
+            asked = unquote(path.split("=", 1)[1])
+            if asked not in folders:
+                return dict(error="This directory does not exist.")
+            return dict(path=asked, folders=folders[asked])
+        if path == "/v1/projects/create":
+            return dict(subjectId="idle", throughSeq=5)
+
+    with loopback_pane("aeolus-places-", projects(), answer) as (screen, writes):
+        screen("N new elsewhere", keys=["Space", "e"], last=True)
+        shown = screen("New conversation", "Search a project or type a path", keys=["N"])
+        rows = [" ".join(row.split()) for row in shown.splitlines()]
+        listed = [next(row for row in rows if f"│ {name}" in row and "/work" in row + "/work")
+                  for name in ("General", "parser", "server")]
+        assert "/work/parser" in listed[1] and "/work/server" in listed[2], shown
+        show("places: General and the known projects", shown)
+        screen("New conversation in General", keys=["Enter"], absent=("Search a project",))
+        screen("Pause and stop", keys=[*"Plan", "Enter"], absent=("New conversation in",))
+
+        screen("Subjects", keys=["Escape"], absent=("Preview",))
+        screen("N new elsewhere", keys=["C-h"], last=True)
+        screen("Search a project", keys=["N"])
+        screen("parser old", "server", keys=["/", "w", "Tab"])
+        shown = screen("/work/parser old/", "src", keys=["p", "Tab", "Down", "Down", "Tab"])
+        show("places: completed path", shown)
+        screen("This directory does not exist.", keys=["x", "Enter"])
+        screen("New conversation in /work/parser old", keys=["BSpace", "Enter"],
+               absent=("This directory does not exist.",))
+        screen("Pause and stop", keys=[*"Next", "Enter"], absent=("New conversation in",))
+    assert [path for path, _ in writes] == ["/v1/projects/create"] * 2, writes
+    ids = {body.pop("requestId") for _, body in writes}
+    assert len(ids) == 2, writes
+    assert [body for _, body in writes] == [
+        dict(text="Plan", general=True), dict(text="Next", cwd="/work/parser old")], writes
 
 
 def claude_fixture():
@@ -1224,7 +1268,7 @@ def test_settings_hints():
         "runs": [],
     }
     with loopback_pane("aeolus-settings-", snapshot) as (screen, writes):
-        row = screen("Subjects", "Enter open · c settings · n new here · q close",
+        row = screen("Subjects", "Enter open · c settings · n new here · N new elsewhere · q close",
                      keys=["Space", "e"], last=True)
         print(row)
         overlay = screen("Conversation settings", "Delegation   On",
@@ -1350,6 +1394,7 @@ if __name__ == "__main__":
     test_stop_hints()
     test_settings_hints()
     test_rename()
+    test_places()
     test_caret()
     test_deletion()
     test_archive()

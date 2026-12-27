@@ -19,7 +19,11 @@ fn cells(spans: &[Span]) -> usize {
 
 /// A line with something at each end. The left end gives way, so the two
 /// never overlap, whatever the width of the glyphs.
-fn ends(left: Vec<Span<'static>>, right: Vec<Span<'static>>, width: usize) -> Line<'static> {
+pub(super) fn ends(
+    left: Vec<Span<'static>>,
+    right: Vec<Span<'static>>,
+    width: usize,
+) -> Line<'static> {
     let right = fit_spans(right, width);
     let taken = cells(&right);
     let mut spans = fit_spans(left, width.saturating_sub(taken + usize::from(taken > 0)));

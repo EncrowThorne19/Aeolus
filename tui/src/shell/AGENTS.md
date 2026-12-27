@@ -30,7 +30,10 @@ Own key transitions, focus, tab identity and per-editor draft storage.
 - Keep conversation settings in settings.rs. Send each change as one
   explicit request with a stable retry identity and never show it before
   the snapshot reports it. Keep explicit creation in create.rs. Only its
-  `projects/create` recipient may carry a directory.
+  `projects/create` recipient may carry a directory or General.
+- Choose the place of a new conversation in places.rs. Number each read of a
+  directory and drop every answer but the newest. Never take the folder of a
+  conversation in General for another one.
 - Keep renaming in rename.rs. A failed request leaves the typed name in its
   line. An overlay that takes text uses field.rs and receives pasted text in
   `App::paste`, never the draft below it.

@@ -354,6 +354,7 @@ See [recovery](maintenance.md#session-removal) for details.
 | `r` in Subjects (daemon offers it) | [Rename the selected conversation](#rename-a-conversation-yourself). |
 | `c` in Subjects (daemon offers it) | [Configure the selected conversation](#configure-a-conversation). |
 | `n` in Subjects (daemon offers it) | [Start another conversation in the same directory](#start-another-conversation-in-the-same-directory). |
+| `N` in Subjects (daemon offers it) | [Start a conversation somewhere else](#start-a-conversation-somewhere-else). |
 | `a` in Subjects (daemon offers it) | [Archive the selected conversation, or restore an archived one](#archive-and-restore). |
 | Enter or `z` in Subjects | Fold or unfold a [group](#read-the-subjects-panel). Enter works on its heading, `z` also on the rows below. |
 | `d` in Subjects (daemon offers it) | [Delete the selected conversation](#delete-a-conversation) after a confirmation with `Y`. |
@@ -743,12 +744,29 @@ opens it. This works even when the console model is disabled. If the
 console draft already has text, Aeolus leaves it alone and asks you to
 send or clear it first. Press Esc on the empty draft to return to an
 ordinary console request. Ctrl+X and Ctrl+E do not apply to this draft.
+On the heading of a project `n` uses the directory of that project. In
+**General** every new conversation gets a folder of its own.
 
 Separate conversations can work in the same directory at once. They have
 independent histories and share files, the Git index and build outputs.
 Assign different areas or use separate worktrees when edits overlap.
 Stopping one conversation leaves the others running. See
 [workspace coordination](../specs/09-workspaces.md#coordinate-writers).
+
+### Start a conversation somewhere else
+
+Press `N` in the Subjects panel to choose where the conversation works:
+
+- **General** needs no project. Use it for questions and errands.
+- Type a part of a name to find a project that has conversations.
+- Type a path that starts with `/` or `~` for any other directory. The list
+  shows the matching folders. Tab completes the path, as in a shell.
+
+Select a row with the arrows and press Enter, or press Enter after a complete
+path. The draft then opens as with `n`. If the directory does not exist, the
+dialog says so and keeps your text. Esc leaves without a change.
+
+With an older daemon **General** and the completion are missing.
 
 ## Follow an architect step
 

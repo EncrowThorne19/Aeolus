@@ -51,7 +51,8 @@ pub(crate) fn hints(app: &App) -> Vec<&'static str> {
                 (app.supports_disposition() && notices, tr("i ignore")),
                 (subject && app.supports_rename(), tr("r rename")),
                 (subject && app.supports_configure(), tr("c settings")),
-                (app.new_here_dir().is_some(), tr("n new here")),
+                (app.new_here_target().is_some(), tr("n new here")),
+                (app.offers_create(), tr("N new elsewhere")),
                 (subject && app.supports_archive(), tr("a archive")),
                 (
                     (subject || archived) && app.supports_delete(),

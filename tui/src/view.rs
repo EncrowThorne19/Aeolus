@@ -4,12 +4,13 @@ mod archive;
 mod delete;
 mod hints;
 mod inbox;
+mod places;
 mod projects;
 mod quota;
 mod rename;
 mod settings;
 use crate::{
-    shell::{App, Draft, Focus, SendMode, ShortcutMenu, items},
+    shell::{App, Draft, Focus, Place, SendMode, ShortcutMenu, items},
     theme::*,
     transcript::{transcript, work},
 };
@@ -362,11 +363,15 @@ fn cursor_cell(text: &TextArea<'_>, inner: Rect) -> Option<Position> {
 /// Draw one draft. NORMAL paints a block into the cells. INSERT returns the
 /// position instead, because a cell cannot show a bar between two glyphs.
 fn editor(f: &mut Frame, app: &App, draft: &Draft, area: Rect, active: bool) -> Option<Position> {
-    let name = if let Some(cwd) = crate::shell::creation_dir(draft) {
+    let name = if let Some(place) = crate::shell::creation_place(draft) {
         let label = tr("New conversation in");
+        let place = match place {
+            Place::General => tr("General"),
+            Place::Directory(cwd) => cwd,
+        };
         // Panel borders and the spaces around the title take four cells.
         let room = usize::from(area.width.saturating_sub(4)).saturating_sub(label.width() + 1);
-        format!("{label} {}", tail_cells(cwd, room))
+        format!("{label} {}", tail_cells(place, room))
     } else if let Some((path, body)) = draft
         .recipient
         .as_ref()
@@ -673,6 +678,7 @@ fn subject_keys(app: &App) -> String {
             app.offers_create(),
             tr("n new conversation in the same directory"),
         ),
+        (app.offers_create(), tr("N new conversation elsewhere")),
         (app.supports_archive(), tr("a archive or restore")),
         (!app.tree().is_empty(), tr("z fold a group")),
         (app.supports_delete(), tr("d delete conversation")),
@@ -804,11 +810,13 @@ fn draw_frame(f: &mut Frame, app: &App) -> Drawn {
             Layout::horizontal([Constraint::Length(used), Constraint::Min(0)]).areas(status);
         f.render_widget(Line::from(hint.fg(MUTED)).right_aligned(), right);
     }
-    let typed = if app.overlay == crate::shell::RENAME {
-        rename::draw(f, app, middle)
-    } else {
-        menus(f, app, middle);
-        None
+    let typed = match app.overlay.as_str() {
+        crate::shell::RENAME => rename::draw(f, app, middle),
+        crate::shell::PLACES => places::draw(f, app, middle),
+        _ => {
+            menus(f, app, middle);
+            None
+        }
     };
     app.live.settle(f.buffer_mut());
     let uncovered = app.overlay.is_empty()

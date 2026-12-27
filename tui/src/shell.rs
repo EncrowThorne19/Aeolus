@@ -8,6 +8,7 @@ mod drafts;
 mod field;
 mod inbox;
 mod jobs;
+mod places;
 mod projects;
 mod rename;
 mod settings;
@@ -15,8 +16,10 @@ mod usage;
 mod vim;
 use crate::daemon;
 pub(crate) use archive::{GROUP as ARCHIVED, OVERLAY as ARCHIVE};
-pub(crate) use create::creation_dir;
+pub(crate) use create::{Place, creation_place};
 pub(crate) use delete::{OVERLAY as DELETION, Step};
+pub(crate) use places::OVERLAY as PLACES;
+use projects::{GENERAL, project_directory};
 pub(crate) use projects::{Heading, is_heading, last_message};
 use ratatui::crossterm::event::{KeyCode, KeyCode::*, KeyEvent, KeyEventKind, KeyModifiers as M};
 use ratatui_textarea::TextArea;
@@ -145,6 +148,8 @@ pub struct App {
     pub(crate) deletion: delete::Deletion,
     pub(crate) archive: archive::Archive,
     pub(crate) rename: Option<rename::Rename>,
+    pub(crate) places: Option<places::Places>,
+    pub(crate) listings: places::Listings,
     /// The headings of the folded projects. Lives as long as the process.
     pub(crate) folds: std::collections::HashSet<String>,
     pub info: String,
@@ -874,6 +879,8 @@ impl App {
             && let Some(r) = self.rename.as_mut().filter(|r| !r.automatic)
         {
             r.name.paste(s);
+        } else if self.overlay == PLACES {
+            self.edit_place(|input| input.paste(s));
         } else if self.focus == Focus::Input && self.overlay.is_empty() && self.shortcuts.is_none()
         {
             self.edit(|t| {
@@ -1082,6 +1089,10 @@ impl App {
                 self.rename_key(k);
                 return false;
             }
+            if self.overlay == PLACES {
+                self.places_key(k);
+                return false;
+            }
             if self.overlay == ARCHIVE {
                 self.archive_dialog_key(k);
                 return false;
@@ -1268,6 +1279,11 @@ impl App {
             Char('n') if self.focus == Focus::Tree => {
                 if k.modifiers.is_empty() && k.kind == KeyEventKind::Press {
                     self.new_here();
+                }
+            }
+            Char('N') if self.focus == Focus::Tree => {
+                if (k.modifiers - M::SHIFT).is_empty() && k.kind == KeyEventKind::Press {
+                    self.open_places();
                 }
             }
             Char('d') if self.focus == Focus::Tree => {

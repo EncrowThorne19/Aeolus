@@ -592,23 +592,45 @@ same in the transcript. Titles, paths and the user's request stay as they
 are. The deletion question alone has the danger color. All clients share
 these rules through `tests/fixtures/archive.json`.
 
-### New conversation in the same directory
+### New conversation
 
-When the snapshot lists `profiles`, `n` without modifiers on a selected
-subject with a `cwd` in the Subjects panel pins the console draft to
-`projects/create` with that directory, switches to the console and enters
-INSERT. A console draft with text or another recipient stays unchanged
-and the status row asks to send or clear it first. The editor title reads
-**New conversation in** and the directory, shortened from the left to
-fit. Enter sends `projects/create` with exactly `requestId`, `cwd` and
-`text`, also when the console model is disabled, then opens the returned
+When the snapshot lists `profiles`, `n` and `N` in the Subjects panel start a
+conversation. Both pin the console draft to `projects/create` with a place,
+switch to the console and enter INSERT. A console draft with text, or with
+another recipient than a new conversation, stays unchanged and the status row
+asks to send or clear it first.
+
+- `n` without modifiers takes the place from the selected row: the `cwd` of a
+  subject or the directory of a project.
+- General is a place without a directory. Every conversation gets its own
+  folder there, so `n` on General or on one of its subjects sends
+  `general: true` and never the folder of the selected subject.
+- `N` opens the overlay **New conversation** with a line of text and a list.
+  Without a path the list has General and the known projects whose name or
+  path contains the text. General needs `general` in `features.projects`.
+
+Text that starts with `/` or `~` is a path. When `features.projects` contains
+`directories`, read `directories?path=` for the part in front of the last name
+and list the folders that begin with that name. Read a directory once while
+the user types in it, in the background, and ignore the answer for any other
+directory. Tab completes to the only match, to the selected one, or as far as
+all matches agree. On a project Tab continues with its path. The arrows select
+a row. Enter takes the selected row, or asks the daemon for the typed path and
+uses the directory in its answer. A refusal stays in the overlay with the
+text. An older daemon completes nothing and receives the path as typed.
+
+The editor title reads **New conversation in** and the place. A directory is
+shortened from the left to fit. Enter sends `projects/create` with exactly
+`requestId`, `text` and either `cwd` or `general`, also when the console model is disabled, then opens the returned
 `subjectId`. Ignore snapshots older than the creation receipt or the latest
 snapshot on this connection. A current snapshot can still retire the view.
 A rejection or lost response keeps the draft, the recipient
 and the retry identity. Ctrl+X and Ctrl+E do nothing for this recipient
 and it never becomes `mainstage/send`. Emptying the text by editing keeps
 it. Esc on the empty draft in INSERT clears it. A restored draft keeps the
-directory. Ordinary console and subject sends never carry `cwd`.
+place. An earlier terminal does not know a draft for General. It keeps the
+text and refuses to send it. Ordinary console and subject sends never carry
+`cwd` or `general`.
 
 ### Hint bar
 

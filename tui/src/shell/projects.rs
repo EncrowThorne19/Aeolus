@@ -9,7 +9,7 @@ use std::cmp::Reverse;
 
 /// Heads the row of a project. No conversation has such an ID.
 const PROJECT: &str = "project:";
-const GENERAL: &str = "project:general";
+pub(crate) const GENERAL: &str = "project:general";
 
 pub(crate) struct Heading {
     /// Its row in the list.
@@ -22,6 +22,18 @@ pub(crate) struct Project<'a> {
     /// None for conversations whose directory is unknown.
     pub heading: Option<Heading>,
     pub subjects: Vec<&'a Value>,
+}
+
+impl Heading {
+    /// None for General.
+    pub(super) fn directory(&self) -> Option<&str> {
+        project_directory(&self.id)
+    }
+}
+
+/// The directory of the project in this row, if the row heads one.
+pub(super) fn project_directory(row: &str) -> Option<&str> {
+    row.strip_prefix(PROJECT).filter(|_| row != GENERAL)
 }
 
 /// Whether the row folds a group.

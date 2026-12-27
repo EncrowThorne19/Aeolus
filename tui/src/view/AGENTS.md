@@ -9,8 +9,8 @@ state from the selected conversation, current layout and daemon snapshot.
   names what waits, is unread or runs below it.
 - Draw conversation settings and the delegation label of a Subjects row from
   the snapshot in settings.rs. Never show an unconfirmed value. Show a
-  directory in the editor title only for the explicit new-conversation
-  recipient.
+  directory or General in the editor title only for the explicit
+  new-conversation recipient.
 - Draw a deletion in delete.rs from the daemon's preview. Name what stays as
   clearly as what goes.
 - Draw the archived conversations and their panel in archive.rs. Show only
