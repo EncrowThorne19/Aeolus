@@ -313,7 +313,7 @@ async function scenario(options) {
   await back();
   await gone("place-general");
   await item("intro-search").click();
-  await shows("No projects yet");
+  await shows("No conversations yet");
   await back();
   await gone("search");
   await drawer();
@@ -348,7 +348,7 @@ async function scenario(options) {
   await drawer();
   await shows("No conversations yet", item("project-list"));
   await item("search-projects").click();
-  await shows("No projects yet");
+  await shows("No conversations yet");
   await back();
   await gone("search");
 
@@ -990,7 +990,7 @@ async function scenario(options) {
   // The search starts with the projects used last. It finds projects by
   // directory and messages by their text, and shows where.
   await item("search-projects").click();
-  await shows("Recent projects");
+  await shows("Recent conversations");
   const found = page.getByTestId(/^result-/);
   assert.equal(
     await found.first().getAttribute("data-testid"),
@@ -1043,7 +1043,7 @@ async function scenario(options) {
   await item("scope-projects").click();
   await item("result-subject-" + busy).waitFor();
   await item("clear-search").click();
-  await shows("Recent projects");
+  await shows("Recent conversations");
   assert.equal(await focused(), "search");
   await item("search").fill("no such text");
   await page.getByText("“no such text”").waitFor();
@@ -1052,7 +1052,7 @@ async function scenario(options) {
   assert.deepEqual(await dialog.boundingBox(), place);
   await capture("search-none");
   await item("search").fill("");
-  await shows("Recent projects");
+  await shows("Recent conversations");
   await item("search").pressSequentially("neither OF");
   await matches("neither of");
   assert.deepEqual(await dialog.boundingBox(), place);

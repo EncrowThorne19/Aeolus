@@ -53,9 +53,9 @@ Its details can also stop or redirect the work and lead to its conversation.
 The clock at the top of the panel and **Actions → Activity history** open older
 runs. It starts with the latest 20 and adds older ones as you scroll. Use
 Ctrl+K or Command+K to find a title, directory or message. The search begins
-with the projects you used last. After typing, choose **All**, **Projects**
-or **Messages**. The arrow keys move through the results and Enter in the
-field opens the first one. Clear the search to return to recent projects.
+with the conversations you used last. After typing, choose **All**,
+**Conversations** or **Messages**. The arrow keys move through the results and Enter in the
+field opens the first one. Clear the search to return to recent conversations.
 
 The browser's Back and Forward buttons move between the places you opened, and
 a conversation [continues where you left it](#continue-reading). Back closes an

@@ -527,7 +527,7 @@ async function desktop(open) {
   assert.equal(await results.count(), state.subjects.length);
   await shot("search");
   await item("clear-search").click();
-  await item("results").getByText("Recent projects").waitFor();
+  await item("results").getByText("Recent conversations").waitFor();
   assert.equal(await focused(page), "search");
   assert.equal(await item("search").inputValue(), "");
   await item("search").fill("race in");

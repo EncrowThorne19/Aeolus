@@ -265,9 +265,9 @@ archive or delete it without opening it. The results of the search and the cards
 under Activity have the same menu.
 
 Use **New** in the bottom bar to start a conversation. **Search** begins with
-your recent projects. Type to search titles, directories and messages.
-Choose **Projects** or **Messages** to narrow the results. The highlight
-marks the match. Clear the field to return to recent projects. Archived
+your recent conversations. Type to search titles, directories and messages.
+Choose **Conversations** or **Messages** to narrow the results. The highlight
+marks the match. Clear the field to return to recent conversations. Archived
 conversations come last. Only their title and directory are searched.
 
 **New conversation** first asks where to work: in **General**, in one of your

@@ -97,13 +97,13 @@ const tail = (path = "", limit = 38) =>
     : path;
 
 /**
- * Projects by name, then by directory, and messages, the latest first. Below
- * them are archived projects. Their messages are not in the snapshot.
- * Without a query it offers the projects that were used last. `empty` says
+ * Conversations by name, then by directory, and messages, the latest first.
+ * Below them are archived conversations, whose messages are not in the
+ * snapshot. Without a query it offers those that were used last. `empty` says
  * why there is nothing to show.
  * @param {import("./snapshot.js").State} state
  * @param {string} query
- * @param {"all"|"projects"|"messages"} [scope] An empty query always returns recent projects.
+ * @param {"all"|"projects"|"messages"} [scope] An empty query always returns recent conversations.
  * @returns {{ groups: Group[], empty?: { title: string, hint: string } }}
  */
 export function search(state, query, scope = "all") {
@@ -126,10 +126,10 @@ export function search(state, query, scope = "all") {
     const rows = recent(state)
       .slice(0, 8)
       .map((s) => project(s));
-    const groups = group("recent", tr("Recent projects"), rows);
+    const groups = group("recent", tr("Recent conversations"), rows);
     if (groups.length) return { groups };
-    const hint = tr("Start a new project to see it here.");
-    return { groups, empty: { title: tr("No projects yet"), hint } };
+    const hint = tr("Start a conversation to see it here.");
+    return { groups, empty: { title: tr("No conversations yet"), hint } };
   }
 
   const named =
@@ -155,7 +155,7 @@ export function search(state, query, scope = "all") {
   const groups = [
     ...group(
       "projects",
-      tr("Projects"),
+      tr("Conversations"),
       [...named, ...located].map((s) => project(s)),
     ),
     ...group(

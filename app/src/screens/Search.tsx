@@ -70,7 +70,7 @@ export function Search({ close }: { close: () => void }) {
               id="search"
               ref={input}
               label={tr("Search")}
-              placeholder={tr("Search projects and messages")}
+              placeholder={tr("Search conversations and messages")}
               autoCapitalize="none"
               autoCorrect={false}
               returnKeyType="search"
@@ -105,7 +105,7 @@ export function Search({ close }: { close: () => void }) {
               onChange={select}
               options={[
                 { label: tr("All"), value: "all" },
-                { label: tr("Projects"), value: "projects" },
+                { label: tr("Conversations"), value: "projects" },
                 { label: tr("Messages"), value: "messages" },
               ]}
             />
