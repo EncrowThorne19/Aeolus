@@ -329,6 +329,10 @@ try {
   await find("draft", (n) => n.text?.toLowerCase() === "oak");
   step("back hides the keyboard, then closes the composer with its draft");
   shell("input", "keyevent", "123", "67", "67", "67");
+  const { y: above } = await find(
+    "an empty draft",
+    (n) => n["resource-id"] === "draft" && !/oak/i.test(n.text ?? ""),
+  );
   back();
   await keyboard(false);
   await written(false);
@@ -352,6 +356,23 @@ try {
     await gone("search");
   }
   step("the search opens the keyboard, receives its keys and stays in place");
+  // The keyboard of the search is not the page's. The page makes room for its
+  // own one again, also right after the search has gone with its keyboard.
+  const { y: rest } = await field("write");
+  await tap("more");
+  await tap("action-search");
+  await keyboard(true);
+  await tap("close");
+  await gone("search");
+  await keyboard(false);
+  assert.equal((await field("write")).y, rest);
+  await tap("write");
+  await keyboard(true);
+  assert.equal((await field("draft")).y, above);
+  back();
+  await keyboard(false);
+  await written(false);
+  step("the page below keeps its size and its own keyboard moves it");
 
   // The form has almost the height of the screen before the keyboard opens.
   await tap("more");

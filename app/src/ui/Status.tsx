@@ -1,9 +1,10 @@
-import { useSyncExternalStore } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 import { AppState, View } from "react-native";
 import { age, duration } from "../../../client/model.js";
 import { number } from "../../../client/text.js";
-import { useCovered } from "./cover";
+import { useCover, useCovered } from "./cover";
 import { useReducedMotion } from "./motion";
+import { nativeDriver } from "./platform";
 import { Spin } from "./Spin";
 import { Text, type TextProps } from "./Text";
 import { themed, useColors, type Tone } from "./theme";
@@ -84,6 +85,8 @@ function subscribe(clock: () => void) {
  * A running time that repaints only itself. `since` is when the clock
  * started and `elapsed` what earlier intervals add, both in milliseconds.
  * Without `since` it stands still. With `ago` it tells how long that was ago.
+ * In the app it rests below a sheet too. The page there is one picture, and a
+ * single clock that goes on would have all of it drawn again while a sheet moves.
  */
 export function Elapsed(
   props: { since?: number; elapsed?: number; ago?: boolean } & Pick<
@@ -93,13 +96,25 @@ export function Elapsed(
 ) {
   const styles = useStyles();
   const { since, elapsed = 0, kind = "small", tone } = props;
+  const cover = useCover();
+  const run = useCallback(
+    (tell: () => void) => {
+      if (!nativeDriver) return subscribe(tell);
+      const tick = () => {
+        if (!cover.get()) tell();
+      };
+      const offs = [subscribe(tick), cover.subscribe(tick)];
+      return () => offs.forEach((off) => off());
+    },
+    [cover],
+  );
   const read = () =>
     (props.ago ? age : duration)(
       elapsed + (since ? Math.max(0, Date.now() - since) : 0),
     );
   return (
     <Text kind={kind} tone={tone} style={styles.clock}>
-      {useSyncExternalStore(since ? subscribe : still, read, read)}
+      {useSyncExternalStore(since ? run : still, read, read)}
     </Text>
   );
 }

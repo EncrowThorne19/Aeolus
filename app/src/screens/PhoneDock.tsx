@@ -30,6 +30,7 @@ import {
   tabStop,
   Text,
   themed,
+  useCover,
   useDock,
   useKeyboard,
 } from "../ui";
@@ -92,11 +93,13 @@ export function PhoneDock() {
   const projects = useSession((s) => panelButton(s.state));
 
   const away = keyboard || (!page && !tab && !!writer?.open);
-  // It comes back from below. Whatever took its place is there at once.
+  // It comes back from below, unless something hides that. Whatever took its
+  // place is there at once.
+  const cover = useCover();
   const sunk = useRef(new Animated.Value(0)).current;
   const was = useRef(away);
   useLayoutEffect(() => {
-    if (was.current && !away) {
+    if (was.current && !away && !cover.get()) {
       sunk.setValue(top);
       travel(sunk, 0);
     }

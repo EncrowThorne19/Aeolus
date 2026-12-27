@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { KeyboardAvoidingView, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import {
   initialWindowMetrics,
   SafeAreaProvider,
@@ -78,17 +78,14 @@ function Window(props: { theme: Theme; children: ReactNode }) {
   useSystemTheme(props.theme, useDark());
   useBackAction();
   return (
-    <KeyboardAvoidingView
-      behavior="padding"
-      style={[styles.fill, colored.window]}
-    >
+    <View style={[styles.fill, colored.window]}>
       <View style={styles.fill}>
         <Sky />
         <Guard>
           <Overlays>{props.children}</Overlays>
         </Guard>
       </View>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 

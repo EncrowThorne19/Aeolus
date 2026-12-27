@@ -250,9 +250,15 @@ Android differs from a browser where no scenario in Chromium shows it:
   the touch area after loading. The accessibility tree alone can contain
   the whole document even when the sheet shows only the first lines.
 - A movement above a page draws the whole window in each frame. The overlay
-  keeps the page behind as one picture for that time, and its glass rests. A
-  `boxShadow` on a view whose corners differ is blurred anew in every frame, in
+  keeps the page behind as one picture until the sheet is gone, and its glass
+  rests. Any change there has all of it drawn again, so nothing may change by
+  itself below something. Ask `useCover()`, as the clocks of `Elapsed` do. A
+  browser wakes the page as soon as the sheet was seen to go.
+- A `boxShadow` on a view whose corners differ is blurred anew in every frame, in
   its full size, so a sheet from below has none.
+- `KeyboardRoom` ends above the keyboard, once for the page and once for what
+  lies above it. The keyboard of a sheet changes neither the size of the page
+  below nor what `useKeyboard()` says there.
 - While a sheet still moves, mount nothing large and open no keyboard. Both
   wait for `arrival`. A field with `autoFocus` in a sheet does so by itself.
 - An `Intl` formatter takes milliseconds to create there, and `toLocaleString()`

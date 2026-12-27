@@ -108,6 +108,35 @@ export function travel(
 }
 
 /**
+ * Takes a surface below the edge of the window, in about 210 ms. It sets off as
+ * gently as travel() does, or with the `speed` of the finger that threw it, in
+ * units for each second. It passes the edge instead of coming to rest there, so
+ * that nothing waits for a movement that is out of sight.
+ */
+export function drop(
+  value: Animated.Value,
+  toValue: number,
+  speed: number,
+  done: () => void,
+) {
+  if (reduced.get()) {
+    value.setValue(toValue);
+    return done();
+  }
+  Animated.spring(value, {
+    toValue,
+    velocity: speed,
+    stiffness: 380,
+    damping: 2 * 0.8 * Math.sqrt(380),
+    mass: 1,
+    overshootClamping: true,
+    useNativeDriver: nativeDriver,
+  }).start(({ finished }) => {
+    if (finished) done();
+  });
+}
+
+/**
  * Move at once under reduced motion, except for a mere "fade". `done` runs
  * unless a later move takes over.
  */

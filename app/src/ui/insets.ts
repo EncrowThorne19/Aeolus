@@ -1,6 +1,7 @@
-import { useSyncExternalStore } from "react";
+import { useCallback, useRef, useSyncExternalStore } from "react";
 import { Keyboard, Platform, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useCover } from "./cover";
 import { store } from "./store";
 
 const keyboard = store(false);
@@ -13,8 +14,24 @@ const [shown, hidden] =
 Keyboard.addListener(shown, () => keyboard.set(true));
 Keyboard.addListener(hidden, () => keyboard.set(false));
 
-export const useKeyboard = () =>
-  useSyncExternalStore(keyboard.subscribe, keyboard.get, keyboard.get);
+/**
+ * Whether the keyboard is there for the part that asks. One that comes while
+ * something covers that part belongs to what is above.
+ */
+export function useKeyboard() {
+  const cover = useCover();
+  const own = useRef(false);
+  const read = () =>
+    (own.current = keyboard.get() && (own.current || !cover.get()));
+  const subscribe = useCallback(
+    (tell: () => void) => {
+      const offs = [keyboard.subscribe(tell), cover.subscribe(tell)];
+      return () => offs.forEach((off) => off());
+    },
+    [cover],
+  );
+  return useSyncExternalStore(subscribe, read, read);
+}
 
 /**
  * Where the bar of a phone stands above the lower edge, how high it is, up to

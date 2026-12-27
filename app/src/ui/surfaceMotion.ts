@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Animated, PanResponder } from "react-native";
 import type { Genie } from "./genie";
-import { move, stands, travel } from "./motion";
+import { drop, move, stands, travel } from "./motion";
 import { nativeDriver, touched } from "./platform";
 
 /**
@@ -43,9 +43,14 @@ export function useSurfaceMotion(props: {
   /** Where one in the middle of a wide window comes from. */
   genie: Genie;
 }) {
-  const { stand, range, ready, leaving, yielded, genie } = props;
+  const { stand, ready, leaving, yielded, genie } = props;
   const now = useRef(props);
   now.current = props;
+  // A keyboard takes room from a sheet and gives it back while both go. So it
+  // goes as far as it ever was high, and the veil with it.
+  const far = useRef(props.range);
+  if (!leaving) far.current = Math.max(far.current, props.range);
+  const range = leaving ? far.current : props.range;
   const floats = stand === "float" || stand === "window";
   const slides = stand === "sheet" || floats;
   /** The distance from its place, in points. */
@@ -57,6 +62,8 @@ export function useSurfaceMotion(props: {
   const seen = useRef(new Animated.Value(stand === "window" ? 0 : 1)).current;
   /** The surface together with its veil. */
   const whole = useRef(new Animated.Value(1)).current;
+  /** How fast a finger threw it down, in points for each second. */
+  const thrown = useRef(0);
 
   // One that floats has its size from the start. In a browser it is seen in its
   // first frame and comes only a part of the way, since drawing its content can
@@ -87,6 +94,8 @@ export function useSurfaceMotion(props: {
     const gone = () => now.current.onGone();
     // What is behind a floating one shows the same by then.
     if (yielded) return void yielded.then(() => move(whole, 0, "appear", gone));
+    // As it came. At full speed from the first frame it would seem to leap.
+    if (nativeDriver && slides) return drop(way, range, thrown.current, gone);
     if (stand !== "window")
       return move(way, range, stand === "menu" ? "appear" : "close", gone);
     move(veil, 0, "fade");
@@ -97,10 +106,15 @@ export function useSurfaceMotion(props: {
   const pan = useMemo(() => {
     const settle = (dy: number, vy: number) => {
       const { range, onClose } = now.current;
-      if (dy > Math.min(110, range / 3) || (vy > 0.6 && dy > 12)) onClose();
+      if (dy > Math.min(110, range / 3) || (vy > 0.6 && dy > 12)) {
+        thrown.current = Math.max(0, vy) * 1000;
+        onClose();
+      }
       // The owner may keep it open, and unmounting it takes a moment.
       setTimeout(() => {
-        if (now.current.open()) move(way, 0, "settle");
+        if (!now.current.open()) return;
+        thrown.current = 0;
+        move(way, 0, "settle");
       }, 40);
     };
     return PanResponder.create({
