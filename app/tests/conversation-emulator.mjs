@@ -217,8 +217,14 @@ const fast = await router();
 const f = await setup({
   models: fast.models,
   web: { enabled: true, listen },
+  // Nothing is delegated to it. It lets a conversation switch that off.
+  executors: { worker: { command: process.execPath, args: ["-e", ""] } },
   architect: { adapter: "claude", enabled: ["claude"] },
 });
+writeFileSync(
+  f.dir + "/config/delegation.yaml",
+  "assignments:\n  code: {scope: Execute fixture, executor: worker}\n",
+);
 const token = readFileSync(f.dir + "/state/web.token", "utf8").trim();
 const data = database(f);
 if (linked) {
@@ -957,6 +963,133 @@ const cases = {
     await project("reads");
     await draft("For the console");
     ok("the draft of a conversation survives the end of the process");
+  },
+
+  /** A finger that stays on a conversation of the list opens its menu. */
+  async holding() {
+    const { subjectId: id } = await f.api("projects/create", {
+      cwd: f.cwd,
+      title: "Parser review",
+      text: "Check the parser",
+    });
+    const own = (s) => s.subjects.find((s) => s.id === id);
+    await f.until((s) =>
+      s.runs.some((r) => r.subject === id && r.status === "completed"),
+    );
+    await projects();
+    const row = () => byId("subject-" + id);
+    const listed = async () => {
+      await row();
+      assert(!seen((n) => n.id === "action-open"), "The menu is open");
+      assert.equal(floating().length, 0, "The conversation is open");
+    };
+    const finger = (action, { x, y }) =>
+      shell("input", "motionevent", action, x, y);
+    // One that scrolls and then rests is no such finger.
+    for (const by of [-60, 60]) {
+      const { x, y } = await row();
+      const to = { x, y: Math.round(y + by * density) };
+      finger("DOWN", { x, y });
+      for (const part of [0.25, 0.5, 0.75])
+        finger("MOVE", { x, y: Math.round(y + (to.y - y) * part) });
+      finger("MOVE", to);
+      await wait(900);
+      finger("UP", to);
+      await wait(700);
+      await listed();
+    }
+    ok("a scroll that begins on a conversation opens nothing");
+
+    const hold = async () => {
+      const at = await row();
+      finger("DOWN", at);
+      await byId("action-open");
+      // Lifting it chooses nothing and does not open the conversation.
+      finger("UP", at);
+      await wait(700);
+      await byId("action-open");
+    };
+    const closed = () => gone("the menu", (n) => n.id === "action-open");
+    await hold();
+    capture("menu");
+    assert.equal(floating().length, 0, "The conversation is open");
+    back();
+    await closed();
+    await listed();
+    ok("a finger that stays opens the menu, and back closes only that");
+
+    await hold();
+    await tap("action-delegation");
+    await f.until((s) => own(s).delegation === "off");
+    const off = () =>
+      seen((n) => n.id === "action-delegation" && /Off/.test(n.label + n.text));
+    await until("the switch", () => off() || seen((n) => n.text === "Off"));
+    back();
+    await closed();
+    await byText("No delegation");
+    await hold();
+    await tap("action-delegation");
+    await f.until((s) => (own(s).delegation ?? "inherit") === "inherit");
+    back();
+    await closed();
+
+    await hold();
+    await tap("action-rename");
+    await until("the keyboard", keyboard);
+    await find("the title", (n) => n.id === "rename-title" && n.focused);
+    // The first letter replaces the title, which is selected.
+    await typeText("Parser notes");
+    await find(
+      "the typed title",
+      (n) => n.id === "rename-title" && n.text === "Parser notes",
+    );
+    capture("rename");
+    await tap("rename-save");
+    await f.until((s) => own(s).title === "Parser notes");
+    await gone("the sheet", (n) => n.id === "rename-title");
+    await listed();
+    await byText("Parser notes");
+    ok("the menu switches the delegation and renames");
+
+    // The form begins in the project of the row, and of the heading.
+    const chosen = () =>
+      find("the place", (n) => n.id === "place-detail" && n.text === f.cwd);
+    await hold();
+    await tap("action-new");
+    await chosen();
+    capture("new-conversation");
+    await tap("place-other");
+    // It begins in the home directory. Look at one that is the same anywhere.
+    await tap("crumb-/");
+    await find("the root", (n) => n.id === "here" && n.text === "/");
+    capture("folders");
+    await tap("folder-etc");
+    await find("the folder", (n) => n.id === "here" && n.text === "etc");
+    await tap("folder-use");
+    await gone("the folders", (n) => n.id === "folder-use");
+    await find("its path", (n) => n.id === "project-cwd" && n.text === "/etc");
+    await tap("browse");
+    await find("the same folder", (n) => n.id === "here" && n.text === "etc");
+    back();
+    await gone("the folders", (n) => n.id === "folder-use");
+    await byId("project-cwd");
+    back();
+    await gone("the form", (n) => n.id === "create");
+    await tap("new-in-" + f.cwd);
+    await chosen();
+    back();
+    await gone("the form", (n) => n.id === "create");
+    await listed();
+    ok("a new conversation begins in the project that was pressed");
+
+    await hold();
+    await tap("action-archive");
+    await f.until((s) => !own(s));
+    await gone("the conversation", (n) => n.id === "subject-" + id);
+    await byId("project-list");
+    capture("list");
+    await home();
+    ok("the menu archives a conversation without opening it");
   },
 
   async sending() {

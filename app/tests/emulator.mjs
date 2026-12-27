@@ -377,6 +377,12 @@ try {
   // The form has almost the height of the screen before the keyboard opens.
   await tap("more");
   await tap("action-new");
+  // Whoever leaves the browser of folders types the directory.
+  await tap("place-other");
+  await field("folder-use");
+  back();
+  await gone("folder-use");
+  await field("project-cwd");
   const { y: low } = await field("create");
   await tap("create");
   await keyboard(true);

@@ -662,6 +662,11 @@ project above the console, presses two keys on the software keyboard, lets a
 draft grow above it and closes the project with the back action and a swipe.
 The `paging` case drags and flings over the beginning of a page
 and compares how far the text moves with the finger.
+The `holding` case keeps a finger on a conversation of the project list. It
+requires the menu without the conversation, nothing after a scroll that rests
+on a row, and the back action closing only the menu. It then delegates,
+renames, archives and begins a new conversation from there, also in a folder
+that it finds in the folder browser.
 The `license` case opens About, checks the start of the served license and
 scrolls to its last paragraph. Inspect both screenshots. The `liveReading` case
 in both conversation scripts holds a native client open after its public reply.

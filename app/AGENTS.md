@@ -500,7 +500,8 @@ a browser that signs in, moves around and reads what it stores.
 `tests/conversation.mjs` measures every painted frame of a conversation, and
 `tests/conversation-emulator.mjs` repeats the scrolling, reading and writing
 with a release build. Its `floating` case opens a project above the console
-and types on the software keyboard.
+and types on the software keyboard. Its `holding` case opens the menu of a
+conversation with a finger that stays on its row.
 Check gestures, the keyboard and the system bars on a device. The optional
 [linkedReading case](../docs/development/testing.md#mobile-client) checks read
 receipts with a browser and the TUI on the same fixture daemon. Run it alone on
