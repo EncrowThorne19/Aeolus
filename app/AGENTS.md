@@ -5,7 +5,9 @@ installs it. Read the [native client contract](../docs/specs/17-native-client.md
 and the [client rules](../client/AGENTS.md) first. The daemon serves the web
 export to [browsers](#browser).
 
-- Draw React Native components only. Never add a WebView, a DOM component
+- Draw React Native components, and a local native view only for what they
+  cannot do. Its Kotlin lives in `modules/`, which Expo links by itself, and
+  so far that is the [glass](modules/aeolus-glass/AGENTS.md). Never add a WebView, a DOM component
   or a web container. `@expo/dom-webview` and `@expo/log-box` come with Expo
   and stay excluded from native linking in `package.json`.
 - Keep decisions another client would repeat in `client/`. This directory
@@ -32,7 +34,9 @@ export to [browsers](#browser).
   types.
 - Every screen also runs in a browser through react-native-web. Put what
   differs into a `.web.ts` or `.web.tsx` file beside the native one, such as
-  `src/ui/platform`, `src/storage`, `src/access` or `src/screens/Setup`. Never
+  `src/ui/platform`, `src/storage`, `src/access` or `src/screens/Setup`. A
+  component with a local native view has an `.android.tsx` file beside the
+  plain one, as `src/ui/Glass` does. The plain file holds the types. Never
   branch on `Platform.OS` in a screen. Style with React Native properties only.
 - A browser asks for the token and never for an address. Its form for an
   address exists only in an export with `EXPO_PUBLIC_AEOLUS_ADDRESS=1`, which
@@ -75,6 +79,7 @@ Check the build with `tests/build.mjs`.
 | Path | Owns |
 | --- | --- |
 | `src/ui/` | Components, sizes and motion. No Aeolus state. |
+| `modules/aeolus-glass/` | The [native glass](modules/aeolus-glass/AGENTS.md) behind `src/ui/Glass.android.tsx` |
 | `src/session.tsx` | The connection, its state, sending, drafts, preferences and what is open |
 | `src/access.ts`, `src/access.web.ts` | Signing in, staying signed in and signing out, on a phone and in a browser |
 | `src/usage.ts` | The one reader of the usage for the bars in the header and the sheet |
@@ -177,6 +182,13 @@ Import them from `src/ui`. The comments there describe the properties.
   that does the same. Only the tip shows it. Take it from `useHint()`.
 - An `IconButton` with `keepsFocus` leaves the focus in a field, for a press
   after which the user goes on writing.
+- `GlassTabs` is a bar of equal tabs above scrolling content and `GlassPane`
+  a single action beside it. Only the gallery shows them so far, from
+  `src/ui/Glass.web.tsx`. Give each tab a `Press` with its role and name and
+  draw it as if it was selected. The bar adds `onPress`, dims the others and
+  calls `onSelect` once for each tap, key or release. Keep a pane out of lists
+  and out of a parent with an opacity, a filter or a mask.
+  `scripts/glass.mjs` draws the pictures in `public/`.
 - `PhoneDock` belongs to the phone layout of `usePanels()`. Keep the same
   three tabs and their positions in both panels and the folded composer.
   Keep one live `Field`, its hint and text metrics through focus changes.

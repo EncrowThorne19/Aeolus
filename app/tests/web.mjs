@@ -376,6 +376,164 @@ async function motion(address) {
   );
 }
 
+/** The bar of a phone: what selects, what gives up and what a finger sees. */
+async function glass(address) {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+    hasTouch: true,
+  });
+  page.setDefaultTimeout(5000);
+  page.on("console", (message) => {
+    if (["error", "warning"].includes(message.type()))
+      problems.push(`glass: ${message.text()}`);
+  });
+  page.on("pageerror", (error) => problems.push(`glass: ${error}`));
+  const driver = await page.context().newCDPSession(page);
+  const item = (id) => page.getByTestId(id);
+  await page.goto(address);
+  await item("bar").click();
+  const names = ["projects", "console", "activity"];
+  const tab = (name) => item("bar-" + name);
+  const bar = tab("projects").locator("..");
+  const mark = tab("projects").locator("xpath=preceding-sibling::div[1]/div");
+  const middle = async (name) => {
+    const { x, y, width, height } = await tab(name).boundingBox();
+    return [x + width / 2, y + height / 2];
+  };
+  const opacity = (node) =>
+    node.evaluate((node) => Number(getComputedStyle(node).opacity));
+  const looksChosen = async (name) => {
+    const all = await Promise.all(names.map((name) => opacity(tab(name))));
+    assert.deepEqual(
+      all.map((value) => value === 1),
+      names.map((other) => other === name),
+    );
+  };
+  /** Everything selected so far, and the bed under the last one */
+  const rests = (picks, name) =>
+    soon(async () => {
+      assert.equal(await item("bar-picks").textContent(), picks);
+      assert.equal(await tab(name).getAttribute("aria-current"), "page");
+      const { x, width } = await mark.first().boundingBox();
+      assert(near(x + width / 2, (await middle(name))[0]), name);
+      assert.equal(await opacity(mark.last()), 0, "The lens is still there");
+      await looksChosen(name);
+    });
+  await rests("", "projects");
+
+  // The filter has the size of its pane, also after that has changed.
+  const bends = async () =>
+    assert.deepEqual(
+      await page.locator("filter").evaluateAll((all) =>
+        all.map((filter) => {
+          const pane = filter.closest("div");
+          const body = getComputedStyle(pane.querySelector("svg + div"));
+          return (
+            filter.width.baseVal.value === pane.offsetWidth &&
+            filter.height.baseVal.value === pane.offsetHeight &&
+            body.backdropFilter.includes(filter.id)
+          );
+        }),
+      ),
+      [true, true],
+    );
+  await bends();
+  await page.setViewportSize({ width: 700, height: 390 });
+  await soon(async () => {
+    assert((await bar.boundingBox()).width > 500);
+    await bends();
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await soon(async () => {
+    assert((await bar.boundingBox()).width < 300);
+    await bends();
+  });
+
+  await page.touchscreen.tap(...(await middle("activity")));
+  await rests("2", "activity");
+  // A mouse slides to another tab and leaves the bar by less than it may.
+  const [x, y] = await middle("projects");
+  const { y: top } = await bar.boundingBox();
+  await page.mouse.move(...(await middle("activity")));
+  await page.mouse.down();
+  await page.mouse.move(x, y, { steps: 6 });
+  await soon(async () => {
+    assert.equal(await opacity(mark.last()), 1);
+    await looksChosen("projects");
+  });
+  assert.equal(await item("bar-picks").textContent(), "2");
+  // A lens that is held still draws nothing.
+  const changes = () =>
+    bar.evaluate(async (node) => {
+      const observer = new MutationObserver(() => {});
+      observer.observe(node, { attributes: true, subtree: true });
+      await new Promise((done) => setTimeout(done, 100));
+      return observer.takeRecords().length;
+    });
+  await page.waitForTimeout(500);
+  assert.equal(await changes(), 0, "A lens at rest is drawn again");
+  await page.screenshot({ path: `${screenshots}/glass.png` });
+  await page.mouse.move(x, top - 40);
+  await page.mouse.up();
+  await rests("2,0", "projects");
+  // A finger starts at the edge that belongs to a drawer.
+  const finger = (type, ...touchPoints) =>
+    driver.send("Input.dispatchTouchEvent", { type, touchPoints });
+  const [to] = await middle("console");
+  await finger("touchStart", { x, y });
+  for (let i = 1; i <= 6; i++)
+    await finger("touchMove", { x: x + ((to - x) * i) / 6, y });
+  await finger("touchEnd");
+  await rests("2,0,1", "console");
+  assert(!(await item("panel-left").isVisible()), "The slide opened a drawer");
+  // Far above the bar nothing is selected.
+  await page.mouse.move(...(await middle("console")));
+  await page.mouse.down();
+  await page.mouse.move(...(await middle("activity")), { steps: 4 });
+  await page.mouse.move(x, top - 70, { steps: 4 });
+  await page.mouse.up();
+  await page.waitForTimeout(100);
+  await rests("2,0,1", "console");
+  // The click that follows a held finger must not select a second time.
+  await finger("touchStart", { x, y });
+  await page.waitForTimeout(300);
+  await finger("touchEnd");
+  await page.waitForTimeout(100);
+  await rests("2,0,1,0", "projects");
+  await tab("activity").focus();
+  await page.keyboard.press("Enter");
+  await rests("2,0,1,0,2", "activity");
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Space");
+  await rests("2,0,1,0,2,1", "console");
+
+  const moves = (name) =>
+    tab(name).evaluate(async (node) => {
+      node.click();
+      await new Promise(requestAnimationFrame);
+      return node.parentElement.getAnimations({ subtree: true }).length > 0;
+    });
+  assert.equal(await moves("activity"), true);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await rests("2,0,1,0,2,1,2", "activity");
+  assert.equal(await moves("projects"), false);
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(to, y);
+  await looksChosen("console");
+  assert.equal(await bar.evaluate((node) => node.style.transform), "");
+  assert.equal(
+    await mark.last().evaluate((node) => node.style.transform),
+    "scale(1, 1)",
+  );
+  await page.mouse.up();
+  await rests("2,0,1,0,2,1,2,0,1", "console");
+  await transparency(item("bar-action"), driver, "light");
+  await page.close();
+  console.log("ok the glass bar selects once and gives up away from it");
+}
+
 /** What a mouse finds on every control and every text. */
 async function mouse(page, item) {
   const controls = page.locator(
@@ -727,6 +885,7 @@ try {
     console.log("ok", name);
   }
   await motion("http://" + served.listen + "/");
+  await glass("http://" + served.listen + "/");
   assert.deepEqual(problems, []);
   const { raw, gzip } = served.size;
   console.log(`ok no violation, warning or error, ${raw} bytes, ${gzip} gzip`);
