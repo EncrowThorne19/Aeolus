@@ -36,11 +36,13 @@ import { Icon } from "./Icon";
 import { Covered } from "./cover";
 import { genie } from "./genie";
 import { useBottom } from "./insets";
+import { KeyboardRoom } from "./KeyboardRoom";
 import { arrival, move, stands, usePainted } from "./motion";
 import {
   dialog,
   fixedTop,
   inert,
+  nativeDriver,
   rowKeys,
   sheetFrame,
   sheetShadow,
@@ -324,9 +326,14 @@ export function Overlays({ children }: { children: ReactNode }) {
   }, [layers]);
   const list = useSyncExternalStore(layers.subscribe, layers.get, layers.get);
   const painted = usePainted(list);
-  /** It no longer covers anything: it is handed over, or was seen to go. */
+  /**
+   * It no longer covers anything: it is handed over, or was seen to go. The app
+   * moves it beside JavaScript, so there the page sleeps until it is gone. It
+   * would be drawn anew on the way, and with it each frame of its spinners.
+   */
   const parted = (layer: Layer) =>
-    !!layer.leaving && (!!layer.yielded || painted.includes(layer));
+    !!layer.leaving &&
+    (!!layer.yielded || (!nativeDriver && painted.includes(layer)));
   const covers = (layers: Layer[]) => !layers.every(parted);
   const hidden = covers(list);
   const wide = useWide();
@@ -341,28 +348,37 @@ export function Overlays({ children }: { children: ReactNode }) {
           style={styles.fill}
           {...useSurface(hidden)}
         >
-          <Covered by={hidden}>{children}</Covered>
+          <Covered by={hidden}>
+            <KeyboardRoom style={styles.fill}>{children}</KeyboardRoom>
+          </Covered>
         </View>
-        <Within.Provider value={true}>
-          {list.map((layer, i) => {
-            const hidden = covers(list.slice(i + 1));
-            return (
-              <Covered key={layer.id} by={hidden || parted(layer)}>
-                <Arriving>
-                  <LayerView
-                    layer={layer}
-                    hidden={hidden}
-                    parted={parted(layer)}
-                    relieves={list
-                      .slice(0, i)
-                      .some((l) => !!l.leaving && !(l.menu && wide))}
-                  />
-                </Arriving>
-              </Covered>
-            );
-          })}
-        </Within.Provider>
-        <Toast front={list.filter((layer) => !layer.leaving).at(-1)} />
+        <KeyboardRoom style={StyleSheet.absoluteFill}>
+          <Within.Provider value={true}>
+            {list.map((layer, i) => {
+              const hidden = covers(list.slice(i + 1));
+              return (
+                <Covered
+                  key={layer.id}
+                  by={
+                    hidden || (nativeDriver ? !!layer.leaving : parted(layer))
+                  }
+                >
+                  <Arriving>
+                    <LayerView
+                      layer={layer}
+                      hidden={hidden}
+                      parted={parted(layer)}
+                      relieves={list
+                        .slice(0, i)
+                        .some((l) => !!l.leaving && !(l.menu && wide))}
+                    />
+                  </Arriving>
+                </Covered>
+              );
+            })}
+          </Within.Provider>
+          <Toast front={list.filter((layer) => !layer.leaving).at(-1)} />
+        </KeyboardRoom>
       </View>
     </Above.Provider>
   );
@@ -561,6 +577,8 @@ const LayerView = memo(function LayerView(props: {
         <Animated.View
           style={[
             StyleSheet.absoluteFill,
+            // The keyboard can go before it, and the page shows below.
+            nativeDriver && { bottom: -window.height },
             !menu && themedStyles.veil,
             motion.veil,
           ]}
