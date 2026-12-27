@@ -1,19 +1,10 @@
 import type { Store, Subject } from "../../core/db.ts";
 import type { ModelSettings } from "../../core/models.ts";
+import { setTitle, validTitle } from "../../core/title.ts";
 import { excerpt } from "../../contracts/work.ts";
 import type { ModelService } from "../models/index.ts";
 import { estimate } from "./context.ts";
 import { nativeFraming } from "./inference.ts";
-
-export function validTitle(title: string) {
-  return (
-    title.length > 0 &&
-    title.length <= 80 &&
-    title === title.trim() &&
-    !/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(title) &&
-    excerpt(title) === title
-  );
-}
 
 function sample(db: Store, subject: string) {
   // Read only top-level user requests and visible reports. Adopted entries
@@ -108,17 +99,16 @@ export class Titles {
     const { db } = this;
     if (this.signal.aborted || !db.db.isOpen) return;
     db.tx(() => {
-      // Update only this field. An intervening rename, detach or deletion
-      // wins, and a later run may already have changed the binding.
-      const update = db.db
-        .prepare(
-          `UPDATE subjects SET body=json_set(body,
-        '$.naming',?,'$.title',coalesce(?,json_extract(body,'$.title')))
-        WHERE id=? AND json_extract(body,'$.naming')='running'`,
-        )
-        .run(title ? "generated" : "failed", title ?? null, key);
-      if (update.changes)
-        db.event(title ? "subject.renamed" : "subject.title_failed", key);
+      const row = db.db
+        .prepare("SELECT body FROM subjects WHERE id=?")
+        .get(key);
+      const s: Subject | undefined = row && JSON.parse(String(row.body));
+      // An intervening rename, archive or deletion wins, and a later run may
+      // already have changed the binding.
+      if (s?.naming !== "running") return;
+      if (title) return void setTitle(db, s, title, "automatic");
+      db.put("subjects", { ...s, naming: "failed" });
+      db.event("subject.title_failed", key);
     });
   }
 }

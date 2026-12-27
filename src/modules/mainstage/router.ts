@@ -22,7 +22,6 @@ import {
   search as searchArchive,
 } from "./archive.ts";
 import { chooseSubject } from "./management.ts";
-import { validTitle } from "./titles.ts";
 import type { Lookup, Attachment } from "../sessions/external.ts";
 import { excerpt } from "../../contracts/work.ts";
 import { parseQuestion, type Form } from "../../contracts/question.ts";
@@ -34,6 +33,7 @@ import {
   isDeleted,
   projectQuestion,
 } from "../../core/deleted.ts";
+import { validTitle } from "../../core/title.ts";
 import {
   directoryReply,
   pathEvidence,

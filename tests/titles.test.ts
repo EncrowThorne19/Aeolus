@@ -6,8 +6,8 @@ import type { Subject } from "../src/core/db.ts";
 import type { Inference } from "../src/contracts/model.ts";
 
 const { finish } = await import("../src/modules/sessions/index.ts");
-const { readTitle, validTitle } =
-  await import("../src/modules/mainstage/titles.ts");
+const { validTitle } = await import("../src/core/title.ts");
+const { readTitle } = await import("../src/modules/mainstage/titles.ts");
 const { prompt } = await import("../src/modules/models/native/protocol.ts");
 
 function subject(title = "Provisional"): Subject {

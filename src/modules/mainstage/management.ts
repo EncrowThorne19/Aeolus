@@ -1,6 +1,5 @@
 import { createHash } from "node:crypto";
 import type { Exchange, Subject, Store } from "../../core/db.ts";
-import { id } from "../../core/config.ts";
 import type {
   Adoption,
   Candidate,
@@ -13,6 +12,7 @@ import type {
 } from "../../contracts/session.ts";
 import type { Notice } from "../../core/inbox.ts";
 import { deletedTarget, isDeleted } from "../../core/deleted.ts";
+import { setTitle } from "../../core/title.ts";
 import type { Conversations } from "./archive.ts";
 import type { Plan } from "./router.ts";
 import { answerText } from "../../contracts/question.ts";
@@ -206,12 +206,9 @@ export function rename(db: Store, job: Management, suggestion?: string) {
     (change.operation !== "rename" && change.operation !== "regenerate")
   )
     throw Error("Cannot rename this conversation.");
-  s.title = change.operation === "rename" ? change.title : suggestion!;
-  s.naming = change.operation === "rename" ? "manual" : "generated";
-  s.titleRevision = id();
-  db.put("subjects", s);
-  db.event("subject.renamed", s.id);
-  return s;
+  return change.operation === "rename"
+    ? setTitle(db, s, change.title, "manual")
+    : setTitle(db, s, suggestion!, "requested");
 }
 
 export function stamp(db: Store, s: Subject, operation: Operation) {
