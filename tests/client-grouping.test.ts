@@ -2,6 +2,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { inChinese } from "./client-language.ts";
 // @ts-expect-error Shared modules run directly without a compilation step.
+import { brief } from "../client/archive.js";
+// @ts-expect-error Shared modules run directly without a compilation step.
+import { inbox } from "../client/decision.js";
+// @ts-expect-error Shared modules run directly without a compilation step.
 import { labels } from "../client/delegation.js";
 import {
   folding,
@@ -13,7 +17,15 @@ import {
   // @ts-expect-error Shared modules run directly without a compilation step.
 } from "../client/grouping.js";
 // @ts-expect-error Shared modules run directly without a compilation step.
+import { conversationMenu } from "../client/menu.js";
+// @ts-expect-error Shared modules run directly without a compilation step.
 import { since } from "../client/model.js";
+// @ts-expect-error Shared modules run directly without a compilation step.
+import { header, menu } from "../client/navigation.js";
+// @ts-expect-error Shared modules run directly without a compilation step.
+import { search } from "../client/search.js";
+// @ts-expect-error Shared modules run directly without a compilation step.
+import { transcript } from "../client/transcript.js";
 
 type Change = Record<string, unknown>;
 const subject = (id: string, key?: string, at?: number, change?: Change) => ({
@@ -66,6 +78,50 @@ test("projects follow the user's last message, and General comes after them", ()
     "d",
     "a",
   ]);
+});
+
+test("no line about a conversation in General shows the name of its folder", () => {
+  const cwd = "/data/general/2026-03-12-aaaaaaaa";
+  const talk = subject("talk", cwd, 10, { title: "A talk", general: true });
+  const old = { ...talk, id: "old", title: "An old talk" };
+  const all = state([talk], {
+    inputs: [],
+    profiles: [],
+    features: { subjects: ["archive", "restore"] },
+    archived: [old],
+    exchanges: [],
+    entries: [
+      { id: "ask", subject: "talk", run: "r", role: "You", text: "Go", at: 1 },
+    ],
+    inbox: [
+      { id: "n", source: "r", subject: "talk", kind: "unread", text: "Yes" },
+    ],
+    timeline: [{ target: 0, entries: [0] }],
+  });
+  const lines = () => [
+    header(all, "chat", "talk").crumb,
+    menu(all, "chat", "talk").find((g: any) => g.title).detail,
+    conversationMenu(all, "talk", { enabled: true, label: "On" }).place,
+    transcript().view(all, "main").rows[0].source.label,
+    inbox(all)[0].rows[0].source.text,
+    brief(old, 0),
+    search(all, "").groups[0].rows[0].text.before,
+    search(all, "old talk").groups[0].rows[0].text.before,
+  ];
+  assert.deepEqual(lines(), [
+    "General",
+    "General · Claude",
+    "General",
+    "General · A talk",
+    "Claude · General",
+    "General",
+    "General",
+    "General",
+  ]);
+  assert.equal(inChinese(lines)[0], "通用");
+  // The directory itself stays at hand.
+  assert.equal(header(all, "chat", "talk").hint, cwd);
+  assert.equal(search(all, "03-12").groups[0].rows[0].text.match, "03-12");
 });
 
 test("what waits for the user comes first in its project, then other work", () => {

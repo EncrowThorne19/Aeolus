@@ -12,7 +12,7 @@ import {
   attention,
   backgroundCommands,
   command,
-  folder,
+  place,
   inputClosed,
   jobs,
   reasoningLevel,
@@ -200,7 +200,7 @@ export function header(state, page, id) {
         : tr("Settings");
   return {
     title: name,
-    crumb: folder(subject?.cwd),
+    crumb: place(subject),
     peers: workspaceLabel(subject?.workspacePeers),
     hint: subject?.cwd || name,
     configurable: !!subject && supported(state),
@@ -549,7 +549,7 @@ export function menu(state, page, id) {
     {
       key: "conversation",
       title: subject.title,
-      detail: join(folder(cwd), agentName(adapter), model),
+      detail: join(place(subject), agentName(adapter), model),
       hint: join(cwd, agentName(adapter), model),
       rows: [
         ...(supported(state)

@@ -2,7 +2,7 @@
 // one there and back, and the daemon's fixed texts about them. The terminal
 // follows the same rules in tui/src/view/archive.rs and tui/src/archive.rs.
 import { refusal } from "./commands.js";
-import { age, folder } from "./model.js";
+import { age, place } from "./model.js";
 import { date, number, tr } from "./text.js";
 
 /**
@@ -39,11 +39,11 @@ const days = (n, one, many) =>
   tr(n === 1 ? one : many).replace("{days}", number(n));
 
 /** The second line of its row. @param {Archived} s @param {number} now */
-export const brief = ({ cwd, lastActivity, unread }, now) =>
+export const brief = (s, now) =>
   [
-    folder(cwd),
-    !!lastActivity && age(now - lastActivity),
-    !!unread && number(unread) + " " + tr("unread"),
+    place(s),
+    !!s.lastActivity && age(now - s.lastActivity),
+    !!s.unread && number(s.unread) + " " + tr("unread"),
   ]
     .filter(Boolean)
     .join(" · ");

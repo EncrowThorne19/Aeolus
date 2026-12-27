@@ -7,7 +7,7 @@ import {
   unread,
   type Anchor,
 } from "../../../client/menu.js";
-import { active, folder } from "../../../client/model.js";
+import { active } from "../../../client/model.js";
 import { stop } from "../../../client/run.js";
 import { tr } from "../../../client/text.js";
 import { read } from "../../../client/transcript.js";
@@ -70,7 +70,7 @@ export function ConversationMenu(props: {
     archive: () => void archive(subject),
     delete: () => show("DeleteConversation", { subject }),
   };
-  const { directory, groups, title } = view;
+  const { directory, groups, place, title } = view;
   const [first, ...others] = groups;
   return (
     <Sheet menu at={props.at} title={title} onClose={close}>
@@ -78,10 +78,7 @@ export function ConversationMenu(props: {
         // A sheet has the title in its heading.
         groups={
           docked
-            ? [
-                { ...first, title, detail: folder(directory), hint: directory },
-                ...others,
-              ]
+            ? [{ ...first, title, detail: place, hint: directory }, ...others]
             : groups
         }
         onChoose={({ key }) => {

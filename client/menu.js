@@ -5,7 +5,7 @@ import { archivable, resting } from "./archive.js";
 import { supported, view } from "./delegation.js";
 import { deletable } from "./deletion.js";
 import { home } from "./grouping.js";
-import { active, attention } from "./model.js";
+import { active, attention, place } from "./model.js";
 import { startable } from "./project.js";
 import { renamable } from "./rename.js";
 import { stop } from "./run.js";
@@ -36,7 +36,7 @@ export const unread = (state, id) =>
  * @param {string} id
  * @param {{ enabled: boolean, label: string, note?: string }} delegation
  *   What describe() of its switch says.
- * @returns {{ title: string, directory: string, groups: MenuGroup[] } | undefined}
+ * @returns {{ title: string, place: string, directory: string, groups: MenuGroup[] } | undefined}
  */
 export function conversationMenu(state, id, delegation) {
   const subject = state.subjects.find((s) => s.id === id);
@@ -99,6 +99,7 @@ export function conversationMenu(state, id, delegation) {
   ];
   return {
     title: subject.title,
+    place: place(subject) ?? "",
     directory: subject.cwd ?? "",
     groups: groups
       .map((rows, i) => ({

@@ -1,6 +1,6 @@
 import { archived } from "./archive.js";
 import { summary } from "./markdown.js";
-import { title } from "./model.js";
+import { place, title } from "./model.js";
 import { tr } from "./text.js";
 
 /**
@@ -111,12 +111,15 @@ export function search(state, query, scope = "all") {
   const wanted = text.toLowerCase();
   /** @param {string} [value] */
   const matches = (value) => !!value?.toLowerCase().includes(wanted);
-  /** @param {{ id: string, title: string, cwd?: string }} s @param {Result["kind"]} [kind] @returns {Result} */
+  /** @param {{ general?: boolean, cwd?: string }} s */
+  const where = (s) =>
+    matches(s.cwd) && wanted ? s.cwd : s.general ? place(s) : tail(s.cwd);
+  /** @param {{ id: string, title: string, general?: boolean, cwd?: string }} s @param {Result["kind"]} [kind] @returns {Result} */
   const project = (s, kind = "project") => ({
     key: (kind === "project" ? "subject-" : "archived-") + s.id,
     kind,
     title: excerpt(s.title, text, 12),
-    text: excerpt(matches(s.cwd) && wanted ? s.cwd : tail(s.cwd), text, 20),
+    text: excerpt(where(s), text, 20),
     open: { id: s.id },
   });
   /** @param {string} key @param {string} label @param {Result[]} rows */

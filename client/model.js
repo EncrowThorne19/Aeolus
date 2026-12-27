@@ -65,6 +65,13 @@ export function folder(cwd) {
   return cwd?.split("/").filter(Boolean).at(-1);
 }
 /**
+ * Where a conversation works, in a word or two. One in General has a folder of
+ * its own, whose name is a date and a number.
+ * @param {{ general?: boolean, cwd?: string }} [subject]
+ */
+export const place = (subject) =>
+  subject?.general ? tr("General") : folder(subject?.cwd);
+/**
  * The selected level for this architect. A preference for a previous
  * architect does not follow a handoff to a different one.
  * @param {State} state
