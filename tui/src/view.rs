@@ -4,6 +4,7 @@ mod archive;
 mod delete;
 mod hints;
 mod inbox;
+mod menu;
 mod places;
 mod projects;
 mod quota;
@@ -515,8 +516,17 @@ fn menus(f: &mut Frame, app: &App, middle: Rect) {
                 if app.can_close_tab() {
                     lines.push(tr(" b   Tabs").into());
                 }
+                let tree = app.focus == Focus::Tree;
+                if tree && app.selected_row().is_some() {
+                    lines.push(tr(" m   Menu").into());
+                }
                 if app.uncertain().is_some() {
                     lines.push(tr(" r   Review interrupted run").into());
+                } else if app.can_rename() {
+                    lines.push(tr(" r   Rename").into());
+                }
+                if tree && app.offers_create() {
+                    lines.push(tr(" N   New conversation").into());
                 }
                 lines.push(tr(" n   Inbox").into());
                 if app.quota_enabled() {
@@ -672,6 +682,7 @@ fn menus(f: &mut Frame, app: &App, middle: Rect) {
 /// What the daemon offers for the selected conversation in Subjects.
 fn subject_keys(app: &App) -> String {
     let keys: Vec<_> = [
+        (!app.tree().is_empty(), tr("m menu")),
         (app.supports_rename(), tr("r rename")),
         (app.supports_configure(), tr("c conversation settings")),
         (
@@ -811,6 +822,10 @@ fn draw_frame(f: &mut Frame, app: &App) -> Drawn {
         f.render_widget(Line::from(hint.fg(MUTED)).right_aligned(), right);
     }
     let typed = match app.overlay.as_str() {
+        crate::shell::MENU => {
+            menu::draw(f, app, middle);
+            None
+        }
         crate::shell::RENAME => rename::draw(f, app, middle),
         crate::shell::PLACES => places::draw(f, app, middle),
         _ => {

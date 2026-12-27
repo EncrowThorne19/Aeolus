@@ -351,6 +351,7 @@ See [recovery](maintenance.md#session-removal) for details.
 | `p` / Esc | Pin a preview as a tab or dismiss it. |
 | `H` / `L` | Move between pinned tabs and the main console. |
 | `Space b d` | Close the current pinned tab. Its work continues. |
+| `m` in Subjects | Open the [menu](#read-the-subjects-panel) of the selected row. |
 | `r` in Subjects (daemon offers it) | [Rename the selected conversation](#rename-a-conversation-yourself). |
 | `c` in Subjects (daemon offers it) | [Configure the selected conversation](#configure-a-conversation). |
 | `n` in Subjects (daemon offers it) | [Start another conversation in the same directory](#start-another-conversation-in-the-same-directory). |
@@ -391,6 +392,10 @@ Without any of these you see the time since your last message. The second line
 says what the conversation waits for or does, or how its last answer ended.
 **Can delegate**, **No delegation** and **Finishing jobs** tell whether its
 architect can [hand work to executors](#configure-a-conversation).
+
+Press `m` for everything the selected row can do now. Choose with the arrows
+or `j` and `k` and press Enter, or press the key shown behind an entry. The
+same key works in the panel without the menu. Stopping and deleting still ask.
 
 In a project, conversations that wait for you come first, then those at work.
 A folded project still shows its decisions, unread messages and running work.

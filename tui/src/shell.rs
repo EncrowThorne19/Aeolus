@@ -8,6 +8,7 @@ mod drafts;
 mod field;
 mod inbox;
 mod jobs;
+mod menu;
 mod places;
 mod projects;
 mod rename;
@@ -18,6 +19,7 @@ use crate::daemon;
 pub(crate) use archive::{GROUP as ARCHIVED, OVERLAY as ARCHIVE};
 pub(crate) use create::{Place, creation_place};
 pub(crate) use delete::{OVERLAY as DELETION, Step};
+pub(crate) use menu::{Action, OVERLAY as MENU};
 pub(crate) use places::OVERLAY as PLACES;
 use projects::{GENERAL, project_directory};
 pub(crate) use projects::{Heading, is_heading, last_message};
@@ -147,6 +149,7 @@ pub struct App {
     pub(crate) settings: Option<settings::Settings>,
     pub(crate) deletion: delete::Deletion,
     pub(crate) archive: archive::Archive,
+    pub(crate) menu: Option<menu::Menu>,
     pub(crate) rename: Option<rename::Rename>,
     pub(crate) places: Option<places::Places>,
     pub(crate) listings: places::Listings,
@@ -323,6 +326,7 @@ impl App {
         self.check_deletion();
         self.check_archive();
         self.check_rename();
+        self.check_menu();
     }
     pub fn draft(&self) -> &Draft {
         self.preview
@@ -1085,6 +1089,10 @@ impl App {
                 self.deletion_key(k);
                 return false;
             }
+            if self.overlay == MENU {
+                self.menu_key(k);
+                return false;
+            }
             if self.overlay == RENAME {
                 self.rename_key(k);
                 return false;
@@ -1118,7 +1126,8 @@ impl App {
             return false;
         }
         if let Some(menu) = self.shortcuts {
-            if !k.modifiers.is_empty() {
+            // A terminal can report Shift with a capital letter.
+            if !k.modifiers.is_empty() && (k.modifiers, k.code) != (M::SHIFT, Char('N')) {
                 return false;
             }
             match (menu, k.code) {
@@ -1169,6 +1178,13 @@ impl App {
                         r["attempt"].clone(),
                     ));
                     self.overlay = "Review interrupted run".into();
+                }
+                (ShortcutMenu::Root, Char('m')) if self.focus == Focus::Tree => self.open_menu(),
+                (ShortcutMenu::Root, Char('r')) if self.can_rename() => self.open_rename(),
+                (ShortcutMenu::Root, Char('N'))
+                    if self.focus == Focus::Tree && self.offers_create() =>
+                {
+                    self.open_places()
                 }
                 (ShortcutMenu::Root, Char('u')) if self.quota_enabled() => {
                     self.quota_scroll.set(0);
@@ -1269,6 +1285,11 @@ impl App {
             Char('c') if self.focus == Focus::Tree => {
                 if k.modifiers.is_empty() && k.kind == KeyEventKind::Press {
                     self.open_settings();
+                }
+            }
+            Char('m') if self.focus == Focus::Tree => {
+                if k.modifiers.is_empty() && k.kind == KeyEventKind::Press {
+                    self.open_menu();
                 }
             }
             Char('r') if self.focus == Focus::Tree => {

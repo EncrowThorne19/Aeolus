@@ -33,6 +33,7 @@ For example, pressing `Space e` together draws the new panel layout directly.
 | `Space f` | Toggle activity on the right |
 | `Space n` | Open individual [inbox items](12-session-management.md) |
 | `Space u` (usage available) | Open [Usage](../guide/cli.md#inspect-architect-quota). Select a frame with `j/k`. Press `r` for the selected source or `R` for all. |
+| `Space m`, `Space r`, `Space N` in Subjects | Open the [menu](#menu-of-a-row), [rename](#rename-a-conversation) the subject or start a [conversation](#new-conversation) somewhere else |
 | `Space h` | Show help |
 | Enter on a subject | Open a preview |
 | `p` in a preview | Pin the subject |
@@ -446,6 +447,30 @@ twice, add a short ID to both.
 Bind the selection to the row and keep it when a snapshot moves the row to
 another place or group. If the row disappears, take the next one that is
 left. Opening the panel selects a conversation, not the heading above it.
+
+### Menu of a row
+
+`m` without modifiers in the Subjects panel opens the menu of the selected
+row. An entry does exactly what its key does in the panel, with the same
+confirmation. List an entry only while it applies and the daemon offers it.
+
+| Row | Entries in this order, with their keys |
+| --- | --- |
+| Conversation | Open `Enter` · Rename `r` · Delegation on/off · Conversation settings `c` · Mark as read `i`, only with an unread message · Stop `x`, only while it can be stopped · New conversation in this project `n` · Archive `a` · Delete `d` |
+| Archived conversation | Open `Enter` · Restore `a` · Delete `d` |
+| Project and General | New conversation here `n` · Fold or Unfold `z` |
+| Archived | Fold or Unfold `z` |
+| Console | Open `Enter` · Mark as read `i` |
+
+**Delegation on/off** has no key. It shows the current value, opens the
+settings and changes the switch there, where the result appears. Leave it out
+when there is nothing to turn on. Delete has the danger color.
+
+The arrows or `j` and `k` select an entry, Enter or its key runs it. Esc or
+`q` closes the menu. Every other key does nothing. The menu belongs to its
+row. Keep the selected entry when others come and go, and return to the first
+one when it is gone. Close the menu when the row leaves the list, so that no
+other row receives the action.
 
 ### Conversation settings
 

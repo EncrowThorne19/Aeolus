@@ -207,7 +207,9 @@ requires tmux. Rebuild the debug binary before running them.
   Against a snapshot with two projects and General it reads the rows of the
   Subjects panel, then renames a conversation after a refusal and gives its
   naming back to Aeolus. With `N` it creates one conversation in General and
-  one in a path that it completes with Tab, after a refused path.
+  one in a path that it completes with Tab, after a refused path. It opens the
+  menu of a row, stops a turn from it with a second `x`, folds General and
+  turns delegation off.
   The same keys then run against the real daemon in a disposable home,
   with fixture architects, a loopback router and a fixture executor.
   It reads the hint bar in Subjects, the conversation view and INSERT.

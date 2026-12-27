@@ -2,7 +2,7 @@
 //! title. Enter sends `subjects/{id}/rename` with that name, or gives the
 //! naming of a name from the user back to Aeolus. The row changes only with a
 //! snapshot.
-use super::{App, field::Field, is_heading, items};
+use super::{App, Focus, field::Field, is_heading, items};
 use crate::{
     daemon::{self, Failure},
     i18n::tr,
@@ -31,6 +31,15 @@ impl App {
         items(&self.data["features"]["subjects"])
             .iter()
             .any(|v| v == "rename")
+    }
+
+    /// Whether `r` in Subjects opens the dialog for the selected row.
+    pub(crate) fn can_rename(&self) -> bool {
+        self.focus == Focus::Tree
+            && self.supports_rename()
+            && self
+                .selected_row()
+                .is_some_and(|id| items(&self.data["subjects"]).iter().any(|s| s["id"] == id))
     }
 
     /// Whether the user gave the name in the dialog. Any other one belongs to

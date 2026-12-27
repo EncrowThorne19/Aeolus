@@ -555,6 +555,38 @@ def test_places():
         dict(text="Plan", general=True), dict(text="Next", cwd="/work/parser old")], writes
 
 
+def test_menu():
+    """The menu of a row runs the actions of the keys, with their questions."""
+    with loopback_pane("aeolus-menu-", projects()) as (screen, writes):
+        screen("Enter open · m menu · r rename", keys=["Space", "e"], last=True)
+        shown = screen("Delegation on/off", "Enter choose · Esc close", keys=["m"])
+        show("menu: a conversation at rest", shown)
+        rows = shown.splitlines()
+        top = next(i for i, row in enumerate(rows) if "╭ Pause and stop ─" in row)
+        left = rows[top].index("╭ Pause")
+        entries = [" ".join(row[left + 1:left + 43].split()) for row in rows[top + 1:top + 8]]
+        assert entries == [
+            "Open Enter", "Rename r", "Delegation on/off On", "Conversation settings c",
+            "New conversation in this project n", "Archive a", "Delete d"], shown
+        # Moving away and Esc change nothing. A key of the menu acts at once.
+        screen("m menu", keys=["j", "j", "Down", "k", "Escape"], last=True)
+        screen("Use an automatic name", keys=["m", "r"])
+        screen("m menu", keys=["Escape"], last=True)
+        # Stop asks for a second x, as without the menu.
+        screen("Mark as read", "Stop", keys=["j", "j", "m"])
+        screen("Press x again to stop", keys=["x"], absent=("Mark as read",))
+        assert writes == [], writes
+        screen("Stopping", keys=["x"])
+        screen("Unread 1", keys=["j", "m"], absent=("Mark as read",))
+        screen("▸ General 1", keys=["z"], absent=("Shopping list",))
+        screen("▾ General 1", "Shopping list", keys=["Space", "m", "j", "Enter"])
+        # The switch opens the settings, which show what became of it.
+        screen("Conversation settings", "Saving…", keys=["j", "m", "j", "j", "Enter"])
+    assert [path for path, _ in writes] == \
+        ["/v1/runs/r1/cancel", "/v1/subjects/notes/configure"], writes
+    assert writes[1][1]["delegation"] == "off", writes
+
+
 def claude_fixture():
     """The scripted Claude architect of tests/fixture.ts, as an executable.
     Its one interpolation is the path of the assignment submitter."""
@@ -729,7 +761,8 @@ def test_daemon_routes():
         screen("NORMAL  Draft", "●")
 
         # a. The hint row follows focus.
-        tree = bottom("Enter open", "c settings · n new here · a archive · d delete · q close", keys=["Space", "e"])
+        tree = bottom("Enter open · m menu", "c settings · n new here · N new elsewhere · a archive",
+                      keys=["Space", "e"])
         show("a: Subjects panel hint row", tree)
         # The generated title may arrive here.
         reader = select("Enter", "Enter details", last=True, absent=("c settings",))
@@ -981,7 +1014,7 @@ def test_deletion():
         screen("Delete conversation", "Y delete")
         assert names() == {"Parser", "Notes", "Kept", "Broken"}
         for key in ("N", "Escape", "q"):
-            screen("d delete", keys=[key], last=True)
+            screen("m menu", keys=[key], last=True)
             screen("Y delete", keys=["d"])
 
         # b. A change after the preview deletes nothing and shows the new state.
@@ -1015,7 +1048,7 @@ def test_deletion():
         time.sleep(0.3)
         screen("r check again", keys=[])
         assert "Broken" in names()
-        screen("d delete", keys=["Escape"], last=True)
+        screen("m menu", keys=["Escape"], last=True)
 
         # d. The other session goes only after its own key, also in 80 columns.
         d["run"]("resize-window", "-t", d["pane"], "-x", "80", "-y", "24")
@@ -1145,13 +1178,13 @@ def test_archive():
 
         # e. a in the group restores, and the draft is there again.
         d["run"]("resize-window", "-t", d["pane"], "-x", "120", "-y", "30")
-        screen("NORMAL  Subjects", "q close", keys=["Escape"], last=True)
+        screen("NORMAL  Subjects", "m menu", keys=["Escape"], last=True)
         choose("Notes")
         screen("Restored · Notes", "▾ Archived 1", keys=["a"])
         assert "notes" in listed()
         choose("Notes")
         screen("Reply of notes", "unsent words", keys=["Enter"])
-        screen("NORMAL  Subjects", "q close", keys=["Escape"], last=True)
+        screen("NORMAL  Subjects", "m menu", keys=["Escape"], last=True)
 
         # f. The panel leads to the same deletion as everywhere.
         choose("Parser rewrite")
@@ -1179,7 +1212,7 @@ def test_stop_hints():
 
         bottom("NORMAL  Draft", "●", "i insert · Space menu")
         bottom("Reader", "i insert · Space menu · q quit", keys=["C-k"])
-        print(bottom("Subjects", "Enter open · x stop · q close · Space menu",
+        print(bottom("Subjects", "Enter open · x stop · m menu · q close · Space menu",
                      keys=["Space", "e"]))
         print(bottom("Press x again to stop Build", "x again to stop · Esc cancel",
                      keys=["x"]))
@@ -1268,7 +1301,7 @@ def test_settings_hints():
         "runs": [],
     }
     with loopback_pane("aeolus-settings-", snapshot) as (screen, writes):
-        row = screen("Subjects", "Enter open · c settings · n new here · N new elsewhere · q close",
+        row = screen("Subjects", "Enter open · m menu · c settings · n new here · N new elsewhere · q close",
                      keys=["Space", "e"], last=True)
         print(row)
         overlay = screen("Conversation settings", "Delegation   On",
@@ -1395,6 +1428,7 @@ if __name__ == "__main__":
     test_settings_hints()
     test_rename()
     test_places()
+    test_menu()
     test_caret()
     test_deletion()
     test_archive()

@@ -14,6 +14,7 @@ use ratatui::{
 use serde_json::{Value, json};
 use std::time::Duration;
 
+mod menu;
 mod places;
 mod projects;
 mod rename;
@@ -7234,7 +7235,7 @@ fn hint_bar_follows_focus_and_stop_state() {
     let row = bottom(&a, 120);
     assert!(
         row.trim_end()
-            .ends_with("Enter open · x stop · q close · Space menu"),
+            .ends_with("Enter open · x stop · m menu · q close · Space menu"),
         "{row}"
     );
     // i ignore acts only when the selected subject has a notice.
@@ -7242,13 +7243,13 @@ fn hint_bar_follows_focus_and_stop_state() {
     let row = bottom(&a, 120);
     assert!(
         row.trim_end()
-            .ends_with("Enter open · x stop · i ignore · q close · Space menu"),
+            .ends_with("Enter open · x stop · m menu · i ignore · q close · Space menu"),
         "{row}"
     );
     assert!(row.starts_with(" NORMAL  Subjects"));
     let narrow = bottom(&a, 50);
     assert!(
-        narrow.trim_end().ends_with("Enter open · x stop"),
+        narrow.trim_end().ends_with("Enter open · x stop · m menu"),
         "{narrow}"
     );
     select_subject(&mut a, "idle");
@@ -7369,9 +7370,9 @@ fn hint_bar_follows_focus_and_stop_state() {
     let narrow = bottom(&a, 44).replace(' ', "");
     let wide = bottom(&a, 120).replace(' ', "");
     crate::i18n::select(None);
-    assert!(narrow.ends_with("●Enter打开·x停止·i忽略"), "{narrow}");
+    assert!(narrow.ends_with("●Enter打开·x停止·m菜单"), "{narrow}");
     assert!(
-        wide.ends_with("Enter打开·x停止·i忽略·q关闭·Space菜单"),
+        wide.ends_with("Enter打开·x停止·m菜单·i忽略·q关闭·Space菜单"),
         "{wide}"
     );
 }
@@ -8340,7 +8341,10 @@ fn archived_conversations_are_a_folded_group_below_the_others() {
     assert!(!folded.contains("Mine") && !folded.contains("/work/mine"));
     select_subject(&mut a, "archived");
     let hint = bottom(&a, 160);
-    assert!(hint.contains("Enter fold/expand · q close"), "{hint}");
+    assert!(
+        hint.contains("Enter fold/expand · m menu · q close"),
+        "{hint}"
+    );
     // Nothing else acts on the heading.
     for key in ['a', 'd', 'c', 'n', 'x', 'i'] {
         press(&mut a, Char(key));
@@ -8373,7 +8377,7 @@ fn archived_conversations_are_a_folded_group_below_the_others() {
     select_subject(&mut a, "hidden");
     let hint = bottom(&a, 160);
     assert!(
-        hint.contains("Enter details · a restore · z fold · d delete · q close"),
+        hint.contains("Enter details · a restore · z fold · m menu · d delete · q close"),
         "{hint}"
     );
     press(&mut a, Char('z'));
@@ -9072,7 +9076,8 @@ fn new_here_creates_in_the_selected_directory_without_console_routing() {
 
     select_subject(&mut a, "idle");
     let row = bottom(&a, 160);
-    let hints = "Enter open · c settings · n new here · N new elsewhere · q close · Space menu";
+    let hints =
+        "Enter open · m menu · c settings · n new here · N new elsewhere · q close · Space menu";
     assert!(row.trim_end().ends_with(hints), "{row}");
     // A console draft with text or another recipient stays untouched.
     a.tabs[0].text.insert_str("keep");
@@ -9272,7 +9277,7 @@ fn new_here_is_hidden_without_the_offer_and_titles_fit_in_cells() {
     a.overlay = "Help".into();
     let help = rows(&a, 160);
     assert!(
-        help.contains("Subjects   c conversation settings"),
+        help.contains("Subjects   m menu   c conversation settings"),
         "{help}"
     );
     assert!(!help.contains("new conversation in the same directory"));

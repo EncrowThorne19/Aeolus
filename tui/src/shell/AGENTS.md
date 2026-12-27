@@ -34,6 +34,9 @@ Own key transitions, focus, tab identity and per-editor draft storage.
 - Choose the place of a new conversation in places.rs. Number each read of a
   directory and drop every answer but the newest. Never take the folder of a
   conversation in General for another one.
+- Keep the menu of a row in menu.rs. It decides which entries apply and calls
+  the function of the key. Never give an entry an action of its own, and close
+  the menu when its row leaves the list.
 - Keep renaming in rename.rs. A failed request leaves the typed name in its
   line. An overlay that takes text uses field.rs and receives pasted text in
   `App::paste`, never the draft below it.

@@ -189,7 +189,7 @@ impl App {
         }
     }
 
-    fn toggle_delegation(&mut self) {
+    pub(super) fn toggle_delegation(&mut self) {
         let Some(mut s) = self.settings.take() else {
             return;
         };
