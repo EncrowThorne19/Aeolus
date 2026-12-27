@@ -14,6 +14,7 @@ import type {
   TextInputInstance,
   TextProps,
   TextStyle,
+  ViewInstance,
   ViewProps,
   ViewStyle,
 } from "react-native";
@@ -205,6 +206,12 @@ export const useNear = (): [near: boolean, around: ViewProps] => [false, {}];
 export const useSurface = (covered: boolean, _above = false): ViewProps => ({
   "aria-hidden": covered,
 });
+
+/**
+ * Focus the first button in a view, or only if the focus is `lost`, because
+ * what had it is gone.
+ */
+export const focusFirst = (_view: ViewInstance | null, _lost = false) => {};
 
 /** The focus in a row that `leaves` its list goes to the next one. */
 export const useHeir = (_leaves: boolean): ViewProps => ({});

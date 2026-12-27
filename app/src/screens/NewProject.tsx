@@ -1,12 +1,18 @@
 import { useEffect, useRef, useState } from "react";
-import { Keyboard, View, type TextInputInstance } from "react-native";
+import {
+  Keyboard,
+  View,
+  type TextInputInstance,
+  type ViewInstance,
+} from "react-native";
+import { home } from "../../../client/grouping.js";
 import {
   createProject,
-  directories,
+  OTHER,
+  places,
   projectForm,
   projectValues,
   refusedProject,
-  suggestions,
   type Values,
 } from "../../../client/project.js";
 import { tr } from "../../../client/text.js";
@@ -14,32 +20,41 @@ import { useActions, useSession } from "../session";
 import {
   AgentMark,
   Button,
-  CompactButton,
   Field,
   Segments,
   Sheet,
   Text,
   themed,
-  touch,
   usePanels,
 } from "../ui";
+import { focusFirst } from "../ui/platform";
+import { ProjectPlace } from "./ProjectPlace";
 
 const kept = "aeolus.project";
 
-/** Start a project with its first message. */
-export function NewProject({ close }: { close: () => void }) {
+/** Start a conversation with its first message. */
+export function NewProject(props: {
+  /** The project that is chosen already, as home() in grouping.js has it. */
+  place?: string;
+  close: () => void;
+}) {
+  const { close } = props;
   const styles = useStyles();
-  const { drafts, peek, state, submit } = useActions();
+  const { drafts, foldProject, peek, state, submit } = useActions();
   const { docked } = usePanels().left;
-  const [known] = useState(() => directories(state()));
+  // Nothing moves under a finger because another conversation goes on.
+  const [offer] = useState(() => places(state()));
   const form = useSession((s) => projectForm(s.state));
   const stored = (): Partial<Values> | null =>
     JSON.parse(drafts.get(kept) ?? "null");
-  const [typed, setTyped] = useState(stored);
+  const [typed, setTyped] = useState(() =>
+    props.place ? { ...stored(), place: props.place } : stored(),
+  );
   useEffect(() => drafts.watch(kept, () => setTyped(stored())), [drafts]);
   const [refused, setRefused] = useState<ReturnType<typeof refusedProject>>();
   const [sending, setSending] = useState(false);
   const [pressed, setPressed] = useState(false);
+  const choice = useRef<ViewInstance>(null);
   const fields = {
     cwd: useRef<TextInputInstance>(null),
     text: useRef<TextInputInstance>(null),
@@ -47,9 +62,8 @@ export function NewProject({ close }: { close: () => void }) {
   useEffect(() => {
     if (refused?.cwd) fields.cwd.current?.focus();
   }, [refused]);
-  const values = projectValues(form, typed);
+  const values = projectValues(form, offer, typed);
   const made = createProject(values);
-  const offered = suggestions(known, values.cwd);
   if (form.notice)
     return (
       <Sheet title={form.title} onClose={close}>
@@ -63,19 +77,21 @@ export function NewProject({ close }: { close: () => void }) {
     drafts.set(kept, JSON.stringify(next));
     setTyped(next);
     // It was about what the field held before.
-    if ("cwd" in part) setRefused(undefined);
+    if ("cwd" in part || "place" in part) setRefused(undefined);
   }
-  const text = (key: "cwd" | "title" | "text") => ({
+  // What is missing, from the first attempt until it is there.
+  const missing = pressed ? made.missing : undefined;
+  const text = (key: "title" | "text") => ({
     id: "project-" + key,
     value: values[key],
-    // What is missing, from the first attempt until it is there.
-    error:
-      (pressed && key !== "title" && made.missing?.[key]) ||
-      (key === "cwd" && refused?.cwd) ||
-      undefined,
+    error: key === "text" ? missing?.text : undefined,
     busy: sending,
     onChangeText: (value: string) => change({ [key]: value }),
   });
+  // Only a typed directory has a field that can say what is wrong with it.
+  const other = values.place === OTHER;
+  const note =
+    missing?.place ?? refused?.form ?? (other ? undefined : refused?.cwd);
   async function create() {
     // Android's back action can leave the focus in a field without a keyboard,
     // and then the same field would not open it again.
@@ -83,8 +99,9 @@ export function NewProject({ close }: { close: () => void }) {
     setPressed(true);
     setRefused(undefined);
     if (made.missing) {
-      const { cwd, text } = fields;
-      return (made.missing.cwd ? cwd : text).current?.focus();
+      const { place, cwd } = made.missing;
+      if (place) return focusFirst(choice.current);
+      return fields[cwd ? "cwd" : "text"].current?.focus();
     }
     setSending(true);
     const { path, body } = made.request;
@@ -96,6 +113,9 @@ export function NewProject({ close }: { close: () => void }) {
     setRefused(reason);
     if (!receipt?.subjectId) return;
     drafts.remove(kept);
+    const begun = state().subjects.find((s) => s.id === receipt.subjectId);
+    // It would stand out of sight in a folded one.
+    if (begun) foldProject(home(begun), false);
     close();
     peek(receipt.subjectId);
   }
@@ -106,14 +126,14 @@ export function NewProject({ close }: { close: () => void }) {
       onClose={close}
       footer={
         <View style={[styles.footer, docked && styles.line]}>
-          {!!refused?.form && (
+          {!!note && (
             <Text
               kind="small"
               tone="red"
               accessibilityRole="alert"
               style={docked && styles.note}
             >
-              {refused.form}
+              {note}
             </Text>
           )}
           <Button
@@ -129,36 +149,22 @@ export function NewProject({ close }: { close: () => void }) {
         </View>
       }
     >
-      <View>
-        <Field
-          {...text("cwd")}
-          ref={fields.cwd}
-          icon="project"
-          label={tr("Directory")}
-          placeholder="~/project"
-          autoCapitalize="none"
-          autoCorrect={false}
-          spellCheck={false}
-        />
-        {known.length > 0 && (
-          <View style={styles.known}>
-            {offered.map(({ cwd, label, chosen }) => (
-              <CompactButton
-                key={cwd}
-                id={"directory-" + cwd}
-                label={label}
-                hint={cwd}
-                pressed={chosen}
-                disabled={sending}
-                onPress={() => change({ cwd })}
-              />
-            ))}
-            {!offered.length && !refused?.cwd && (
-              <Text kind="small">{tr("No project in this directory yet")}</Text>
-            )}
-          </View>
-        )}
-      </View>
+      <ProjectPlace
+        places={offer}
+        values={values}
+        error={missing?.cwd ?? refused?.cwd}
+        busy={sending}
+        choice={choice}
+        field={fields.cwd}
+        onChange={change}
+      />
+      <Field
+        {...text("text")}
+        ref={fields.text}
+        multiline
+        minLines={4}
+        label={tr("First message")}
+      />
       <Field {...text("title")} large label={tr("Title (optional)")} />
       <View style={styles.group}>
         <Text kind="label">{tr("Architect")}</Text>
@@ -200,13 +206,6 @@ export function NewProject({ close }: { close: () => void }) {
           onChange={(level) => change({ level })}
         />
       </View>
-      <Field
-        {...text("text")}
-        ref={fields.text}
-        multiline
-        minLines={4}
-        label={tr("First message")}
-      />
     </Sheet>
   );
 }
@@ -227,13 +226,4 @@ const useStyles = themed(() => ({
     gap: 8,
   },
   detail: { flexShrink: 1 },
-  // It keeps one line while nothing matches, so that the form stands still.
-  known: {
-    minHeight: touch,
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "center",
-    rowGap: 2,
-    columnGap: 6,
-  },
 }));

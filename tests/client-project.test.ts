@@ -1,19 +1,23 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { inChinese } from "./client-language.ts";
+// @ts-expect-error Shared modules run directly without a compilation step.
+import { GENERAL } from "../client/grouping.js";
 import {
   createProject,
-  directories,
+  offered,
+  OTHER,
+  places,
   projectForm,
   projectValues,
   refusedProject,
-  suggestions,
+  startable,
   // @ts-expect-error Shared modules run directly without a compilation step.
 } from "../client/project.js";
 
 const features = { environment: ["requiresConsole"] };
 
-test("a new project offers each architect's own effort levels", () => {
+test("a new conversation offers each architect's own effort levels", () => {
   const profiles = [
     { adapter: "codex", model: null, levels: [] },
     {
@@ -47,38 +51,43 @@ test("a new project offers each architect's own effort levels", () => {
   const closed = projectForm({ profiles, mainstage: false, features });
   assert.equal(closed.title, "Setup required");
   assert.equal(closed.notice, "Console disabled · Run aeolus setup console");
-  // An older daemon starts projects without a console.
+  // An older daemon starts conversations without a console.
   assert.equal(projectForm({ profiles, mainstage: false }).notice, undefined);
   assert.equal(
     inChinese(() => projectForm({ profiles }).title),
-    "新建项目",
+    "新建会话",
   );
 });
 
-test("a project needs a directory and a message", () => {
+test("a conversation needs a place and a message", () => {
   const values = {
+    place: OTHER,
     cwd: " ~/shop ",
     title: "",
     text: " Fix it\n",
     architect: "claude",
     level: "",
   };
-  assert.deepEqual(createProject(values), {
-    request: {
-      path: "projects/create",
-      body: {
-        cwd: "~/shop",
-        text: " Fix it\n",
-        title: "",
-        profile: "claude",
-        level: undefined,
-      },
-    },
-  });
+  const body = {
+    text: " Fix it\n",
+    title: "",
+    profile: "claude",
+    level: undefined,
+  };
+  for (const [change, place] of [
+    [{}, { cwd: "~/shop" }],
+    // What was typed before another choice stays out of the request.
+    [{ place: "/work/api" }, { cwd: "/work/api" }],
+    [{ place: GENERAL }, { general: true }],
+  ])
+    assert.deepEqual(createProject({ ...values, ...change }), {
+      request: { path: "projects/create", body: { ...place, ...body } },
+    });
   assert.equal(
     createProject({ ...values, level: "low" }).request.body.level,
     "low",
   );
+  const place = "Choose a project or a folder";
   const cwd = "Enter a directory";
   const text = "Enter a message";
   for (const [change, missing] of [
@@ -88,39 +97,92 @@ test("a project needs a directory and a message", () => {
       { cwd: "", text: "" },
       { cwd, text },
     ],
+    [{ place: "" }, { place }],
+    [
+      { place: "", text: "" },
+      { place, text },
+    ],
   ])
     assert.deepEqual(createProject({ ...values, ...change }), { missing });
 });
 
-test("the directories in use are offered, the last one first", () => {
-  const folders = ["shop", "web/api", "shop", "lab/api", "docs", "tools", "x"];
-  const known = directories({
-    subjects: [
-      ...folders.map((folder, i) => ({ id: "p" + i, cwd: "/w/" + folder })),
-      { id: "older" },
-    ],
-    entries: folders.map((_, i) => ({ subject: "p" + i, at: i + 1 })),
-    runs: [{ subject: "p0", started: 100 }],
-  });
-  const all = ["shop", "x", "tools", "docs", "lab/api", "web/api"];
-  assert.deepEqual(
-    known,
-    all.map((folder) => "/w/" + folder),
-  );
-  const offered = (typed: string) =>
-    suggestions(known, typed).map((s: any) => s.label + (s.chosen ? "!" : ""));
-  assert.deepEqual(offered(""), ["shop", "x", "tools", "docs", "api"]);
-  // The same name twice needs more of the path.
-  assert.deepEqual(offered("API"), ["lab/api", "web/api"]);
-  assert.deepEqual(offered(" ~/shop/ "), ["shop"]);
-  assert.deepEqual(offered("/elsewhere"), []);
-  // A chosen one leaves the others where they are.
-  assert.deepEqual(offered("/w/tools"), ["shop", "x", "tools!", "docs", "api"]);
-  assert.deepEqual(offered("/w/web/api"), ["api!"]);
-  assert.deepEqual(suggestions(known, "docs"), [
-    { cwd: "/w/docs", label: "docs", chosen: false },
+const daemon = (count: number, ...offers: string[]) => ({
+  features: { projects: offers },
+  runs: [],
+  inbox: [],
+  subjects: [
+    { id: "note", title: "Note", general: true, key: "/g/1", cwd: "/g/1" },
+    ...Array.from({ length: count }, (_, i) => ({
+      id: "p" + i,
+      title: "Task " + i,
+      key: "/work/p" + i,
+      cwd: `/work/p${i}/src`,
+      last: { at: i + 1 },
+    })),
+  ],
+});
+
+test("the form offers General, and the last projects", () => {
+  const labels = (state: object, chosen = "", all = false) => {
+    const { options, more } = offered(places(state), chosen, all);
+    return [options.map((o: any) => o.label).join(" "), more];
+  };
+  const all = ["general", "directories"];
+  assert.deepEqual(labels(daemon(2, ...all)), ["General p1 p0", undefined]);
+  assert.deepEqual(labels(daemon(0, ...all)), ["General", undefined]);
+  assert.deepEqual(labels(daemon(7, ...all)), ["General p6 p5 p4 p3 p2", 7]);
+  // The one that is chosen is not hidden behind "Show all".
+  assert.deepEqual(labels(daemon(7, ...all), "/work/p0"), [
+    "General p6 p5 p4 p3 p2 p0",
+    7,
   ]);
-  assert.deepEqual(suggestions([], ""), []);
+  assert.deepEqual(labels(daemon(7, ...all), "", true), [
+    "General p6 p5 p4 p3 p2 p1 p0",
+    undefined,
+  ]);
+  const { known, browses, general } = places(daemon(1, ...all));
+  assert.deepEqual(known, [{ value: "/work/p0", label: "p0" }]);
+  assert.deepEqual([browses, general], [true, true]);
+});
+
+test("an older daemon takes a known project or a typed directory", () => {
+  const old = places(daemon(1));
+  assert.deepEqual([old.browses, old.general], [false, false]);
+  assert.deepEqual(
+    offered(old, "", false).options.map((o: any) => o.value),
+    ["/work/p0"],
+  );
+  // Without a project there is only the directory, and nothing to choose.
+  const empty = places(daemon(0));
+  assert.deepEqual(offered(empty, "", false).options, []);
+  assert.equal(projectValues(projectForm({}), empty).place, OTHER);
+  assert.equal(startable(daemon(0), GENERAL), false);
+  assert.equal(startable(daemon(0, "general"), GENERAL), true);
+  assert.equal(startable(daemon(0), "/work/p0"), true);
+  // Nothing is known of its directory.
+  assert.equal(startable(daemon(0, "general"), ""), false);
+});
+
+test("a kept place is still where it was", () => {
+  const all = places(daemon(1, "general"));
+  const place = (kept: object | null, offer = all) => {
+    const values = projectValues(projectForm({}), offer, kept);
+    return [values.place, values.cwd];
+  };
+  assert.deepEqual(place(null), ["", ""]);
+  assert.deepEqual(place({ place: GENERAL, cwd: "~/a" }), [GENERAL, "~/a"]);
+  assert.deepEqual(place({ place: "/work/p0" }), ["/work/p0", ""]);
+  assert.deepEqual(place({ place: OTHER }), [OTHER, ""]);
+  // Its last conversation is gone, and the directory is not.
+  assert.deepEqual(place({ place: "/work/gone", cwd: "~/a" }), [
+    OTHER,
+    "/work/gone",
+  ]);
+  // An older app kept only a directory.
+  assert.deepEqual(place({ cwd: "~/a" }), [OTHER, "~/a"]);
+  const old = places(daemon(1));
+  assert.deepEqual(place({ place: GENERAL }, old), ["", ""]);
+  assert.deepEqual(place({ place: GENERAL, cwd: "~/a" }, old), [OTHER, "~/a"]);
 });
 
 test("a kept form returns with what is still offered", () => {
@@ -134,15 +196,18 @@ test("a kept form returns with what is still offered", () => {
     offer("codex", ["low"]),
     offer("claude", ["low", "high"], { preferred: true }),
   );
+  const nowhere = places(daemon(0, "general"));
   const kept = {
+    place: OTHER,
     cwd: "~/shop",
     title: "Shop",
     text: "Fix it",
     architect: "codex",
     level: "low",
   };
-  assert.deepEqual(projectValues(both, kept), kept);
-  assert.deepEqual(projectValues(both), {
+  assert.deepEqual(projectValues(both, nowhere, kept), kept);
+  assert.deepEqual(projectValues(both, nowhere), {
+    place: "",
     cwd: "",
     title: "",
     text: "",
@@ -150,13 +215,16 @@ test("a kept form returns with what is still offered", () => {
     level: "",
   });
   // The typed text stays when the choice beside it is gone.
-  assert.deepEqual(projectValues(form(offer("claude", ["high"])), kept), {
-    ...kept,
-    architect: "claude",
-    level: "",
-  });
-  assert.equal(projectValues(form(), kept).architect, "");
-  assert.equal(projectValues(form(), kept).text, "Fix it");
+  assert.deepEqual(
+    projectValues(form(offer("claude", ["high"])), nowhere, kept),
+    {
+      ...kept,
+      architect: "claude",
+      level: "",
+    },
+  );
+  assert.equal(projectValues(form(), nowhere, kept).architect, "");
+  assert.equal(projectValues(form(), nowhere, kept).text, "Fix it");
 });
 
 test("a refusal is explained at the directory if that is the reason", () => {
@@ -171,6 +239,10 @@ test("a refusal is explained at the directory if that is the reason", () => {
       "The daemon cannot open this directory",
     ],
     ["Error: Specify an absolute working directory", "Start with / or ~/"],
+    [
+      "Error: Cannot read this directory (EACCES)",
+      "The daemon cannot open this directory",
+    ],
     [
       "Error: Cannot run in an application data directory",
       "Aeolus keeps its own data in this directory",

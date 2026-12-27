@@ -1,12 +1,12 @@
 // Operate the project screens of the app's web export against a fixture
-// daemon: the project drawer, a new project, the inbox, questions, the
+// daemon: the project drawer, a new conversation, the inbox, questions, the
 // settings of a conversation, the search and the Actions menu. Only lost,
 // late and refused responses are injected between the two.
 // Usage from the checkout root, with the daemon's dependencies installed:
 //   CHROME_BIN=/usr/bin/chromium \
 //     node app/tests/projects.mjs EXPORT SCREENSHOTS [view,…]
 import assert from "node:assert/strict";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmdirSync, writeFileSync } from "node:fs";
 import { createServer, request } from "node:http";
 import { once } from "node:events";
 import { chromium } from "playwright-core";
@@ -256,11 +256,12 @@ async function scenario(options) {
           !phone &&
           (node.closest("[data-testid=panel-left]") ||
             node.dataset.testid?.startsWith("action-"));
-        // So is the button for the menu of a row.
-        const more = !phone && node.dataset.testid?.startsWith("more-");
-        const small = more
-          ? width < 28 || height < 28
-          : width < 44 || height < (line ? 36 : 44);
+        // So are the buttons in a row and in a heading of the list.
+        const [least] = Object.entries({ "more-": 28, "new-in-": 36 })
+          .filter(([id]) => !phone && node.dataset.testid?.startsWith(id))
+          .map(([, size]) => size);
+        const small =
+          width < (least ?? 44) || height < (least ?? (line ? 36 : 44));
         if (!row && width && small)
           faults.push(`${node.dataset.testid} is ${width} by ${height}`);
         if (!node.ariaLabel && !node.textContent)
@@ -308,9 +309,9 @@ async function scenario(options) {
   await item("console-intro").waitFor();
   await capture("first-console");
   await item("intro-new").click();
-  await item("project-cwd").waitFor();
+  await item("place-general").waitFor();
   await back();
-  await gone("project-cwd");
+  await gone("place-general");
   await item("intro-search").click();
   await shows("No projects yet");
   await back();
@@ -351,17 +352,26 @@ async function scenario(options) {
   await back();
   await gone("search");
 
-  // A new project. What is missing is marked, and the first of it has the
+  // A new conversation. What is missing is marked, and the first of it has the
   // focus. Nothing that was typed is lost before its receipt.
   await drawer();
   await item("new-project").click();
-  assert.equal(await page.getByTestId(/^directory-/).count(), 0);
+  const offers = page.locator('[data-testid^="place-"][aria-pressed]');
+  assert.equal(await offers.count(), 2);
   await item("create").click();
   // Room for four lines before the first one is typed.
   assert((await box("project-text")).height > 100);
   const alerts = page.getByRole("alert");
-  await shows("Enter a directory", alerts);
+  await shows("Choose a project or a folder", alerts);
   await shows("Enter a message", alerts);
+  assert.equal(await focused(), "place-general");
+  // Whoever leaves the folder browser can type the directory.
+  await item("place-other").click();
+  await item("folder-use").waitFor();
+  await back();
+  await gone("folder-use");
+  await shows("Enter a directory", alerts);
+  await item("create").click();
   assert.equal(await focused(), "project-cwd");
   assert.deepEqual(sent(), []);
   await item("project-cwd").fill(f.dir + "/missing");
@@ -408,6 +418,71 @@ async function scenario(options) {
   ])
     assert.equal(await item("project-" + field).inputValue(), value);
   assert.equal(await item("level-high").getAttribute("aria-checked"), "true");
+
+  // The browser begins at what was typed. It makes a new folder there, and
+  // says why if it cannot. A lost answer does not make two of them.
+  mkdirSync(f.dir + "/library/shelf", { recursive: true });
+  await item("project-cwd").fill(f.dir + "/library");
+  await item("browse").click();
+  const here = (name) =>
+    item("here").getByText(name, { exact: true }).waitFor();
+  await here("library");
+  await item("folder-shelf").waitFor();
+  await item("folder-new").click();
+  await item("folder-create").click();
+  await shows("Type a name.", alerts);
+  for (const [name, why] of [
+    [
+      "a/b",
+      "Use a folder name of 1 to 100 characters without a slash or a leading dot",
+    ],
+    ["shelf", "A file or folder with this name exists already"],
+  ]) {
+    await item("folder-name").fill(name);
+    await item("folder-create").click();
+    await shows(why, alerts);
+    assert.equal(await item("folder-name").inputValue(), name);
+  }
+  await capture("folder-refused");
+  sent();
+  await item("folder-name").fill("reader");
+  answer = lost;
+  await page.keyboard.press("Enter");
+  await shows("Not confirmed. Press again to send the same request.", alerts);
+  await item("folder-create").click();
+  await here("reader");
+  await shows("No folders here");
+  await gone("folder-name");
+  const [folder, again] = sent();
+  assert.partialDeepStrictEqual(folder, {
+    path: "projects/directory",
+    parent: f.dir + "/library",
+    name: "reader",
+  });
+  assert.deepEqual(again, folder);
+  // A step above, and a folder that goes meanwhile.
+  await page.getByTestId("crumb-" + f.dir).click();
+  // The focus of a key follows into the folder that it opens.
+  await item("folder-library").focus();
+  await page.keyboard.press("Enter");
+  await here("library");
+  assert.equal(await focused(), "folder-reader");
+  rmdirSync(f.dir + "/library/shelf");
+  await item("folder-shelf").click();
+  await shows("This directory does not exist", alerts);
+  await here("library");
+  // The arrow keys go through the folders.
+  await item("folder-reader").focus();
+  await page.keyboard.press("ArrowDown");
+  assert.equal(await focused(), "folder-shelf");
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("Enter");
+  await here("reader");
+  await item("folder-use").click();
+  await gone("folder-use");
+  const shelf = f.dir + "/library/reader";
+  assert.equal(await item("project-cwd").inputValue(), shelf);
+
   mkdirSync(f.dir + "/reader");
   await item("project-cwd").fill(" " + f.dir + "/reader ");
   answer = lost;
@@ -432,17 +507,19 @@ async function scenario(options) {
   assert.equal((await f.api()).subjects.length, 1);
   await menu();
   await item("action-new").click();
-  assert.equal(await item("project-cwd").inputValue(), "");
-  // One press repeats a directory. Another one than those is no mistake.
-  const known = item(`directory-${f.dir}/reader`);
+  // Nothing is chosen in the next form, and the project is among the places.
+  const known = item(`place-${f.dir}/reader`);
   assert.equal(await known.innerText(), "reader");
-  await item("project-cwd").fill("~/elsewhere");
-  await known.waitFor({ state: "detached" });
-  await shows("No project in this directory yet");
-  await item("project-cwd").fill("READ");
+  assert.equal(
+    await offers.and(page.locator("[aria-pressed=true]")).count(),
+    0,
+  );
+  assert.equal(await item("project-cwd").count(), 0);
   await known.click();
-  assert.equal(await item("project-cwd").inputValue(), f.dir + "/reader");
   assert.equal(await known.getAttribute("aria-pressed"), "true");
+  await item("place-detail")
+    .getByText(f.dir + "/reader", { exact: true })
+    .waitFor();
   for (const adapter of ["codex", "claude"]) {
     const option = item("architect-" + adapter);
     assert.equal(
@@ -465,7 +542,7 @@ async function scenario(options) {
   await gone("create");
   receive();
   await heading("Second");
-  sent();
+  assert.equal(sent()[0].cwd, f.dir + "/reader");
 
   // A question with several answers opens from the drawer.
   const several = await notice(reader, "question");
@@ -1178,6 +1255,37 @@ async function scenario(options) {
   await back();
   await gone("usage");
 
+  // A conversation that needs no project. General stands after the projects,
+  // and its heading begins the next one there.
+  await drawer();
+  await item("new-project").click();
+  await item("place-general").click();
+  await shows("For work that needs no project files");
+  await item("project-title").fill("Trip plan");
+  await item("project-text").fill("check");
+  await item("create").click();
+  await heading("Trip plan");
+  const [{ general, cwd: none }] = sent();
+  assert.deepEqual([general, none], [true, undefined]);
+  const { subjects: listedNow } = await f.api();
+  const plan = listedNow.find((s) => s.title === "Trip plan");
+  assert.equal(plan.general, true);
+  await drawer();
+  await row(plan.id).waitFor();
+  const last = item("project-list")
+    .getByTestId(/^group-/)
+    .last();
+  assert.equal(await last.getAttribute("data-testid"), "group-general");
+  await item("new-in-general").click();
+  await item("place-general")
+    .and(page.locator("[aria-pressed=true]"))
+    .waitFor();
+  await back();
+  await gone("create");
+  // The next step begins at the console again.
+  if (phone) await item("to-console").click();
+  else await item("main-link").click();
+
   // Without a connection the switch waits, and a failed answer stays.
   if (name === "phone") {
     await visit(reader);
@@ -1241,10 +1349,10 @@ async function scenario(options) {
     await menu();
     await item("action-new").waitFor();
     await page.waitForTimeout(500);
-    const replaced = await record("action-new", tr("New project"));
+    const replaced = await record("action-new", tr("New conversation"));
     const dark = Math.min(...replaced.map((f) => f.light));
     assert(dark > 0.6, "both veils at once let through " + dark);
-    const marked = await record("create", tr("New project"));
+    const marked = await record("create", tr("New conversation"));
     const tops = marked.map((f) => f.top);
     const whole = tops[0] - tops.at(-1);
     assert(whole > 15, "the sheet grew by " + whole);

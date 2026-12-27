@@ -4,6 +4,8 @@ import { readFileSync } from "node:fs";
 import { setTitle, validTitle } from "../src/core/title.ts";
 // @ts-expect-error Browser modules run directly without a compilation step.
 import * as web from "../client/rename.js";
+// @ts-expect-error Browser modules run directly without a compilation step.
+import { problem } from "../client/commands.js";
 
 const daemon = (change = {}): any => ({
   features: { subjects: ["rename"] },
@@ -60,16 +62,13 @@ test("the reason of the daemon has a translation, and a lost answer says what a 
     () => setTitle({} as any, {} as any, "x".repeat(web.LONGEST + 1), "manual"),
     (error: Error) => {
       assert.equal(
-        web.problem({ note: String(error), refused: true }),
+        problem({ note: String(error), refused: true }),
         error.message,
       );
       return !!chinese[error.message];
     },
   );
   assert.equal(validTitle("x".repeat(web.LONGEST)), true);
-  assert.match(
-    web.problem({ note: "Response not confirmed" }),
-    /^Not confirmed/,
-  );
-  assert.equal(web.problem({ result: {} }), undefined);
+  assert.match(problem({ note: "Response not confirmed" }), /^Not confirmed/);
+  assert.equal(problem({ result: {} }), undefined);
 });

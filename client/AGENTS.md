@@ -42,6 +42,10 @@ them without a build step. The app's `tsc` checks their JSDoc types.
   beside a row. The terminal lists the same entries in the same order in
   `tui/src/shell/menu.rs`. Build it for the ID and the present state, never for
   what a row showed.
+- `project.js` decides where a new conversation can work, and which part of its
+  form is missing or refused. The list and the menu ask it with `startable()`.
+  `folders.js` is the browser for the daemon's folders. It ignores an answer that
+  is late and words what the daemon says about a directory for both.
 - `rename.js` is the form for the title of a conversation, by the same rules as
   `tui/src/shell/rename.rs`. The daemon decides whether a name is valid.
 - `moves.js` names the rows of a list whose order changes, so that a browser

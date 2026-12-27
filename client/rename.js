@@ -41,13 +41,6 @@ export function renaming(state, id, typed) {
   };
 }
 
-/** Why it did not happen. An unanswered request keeps its ID. @param {import("./commands.js").Outcome} outcome */
-export const problem = ({ note, refused }) =>
-  note &&
-  (refused
-    ? tr(note.replace(/^Error: /, ""))
-    : tr("Not confirmed. Press again to send the same request."));
-
 /**
  * Give it a name, or leave the naming to Aeolus again without one. `done` says
  * that it happened.

@@ -123,7 +123,7 @@ phone's light or dark mode and the daemon's language until you choose.
 
 ## Use the console
 
-On an empty console, start with **New project**, look for previous work
+On an empty console, start with **New conversation**, look for previous work
 with **Search** or tap **Write**. A disabled console shows its setup
 instructions instead.
 
@@ -244,7 +244,7 @@ on the computer.
 | --- | --- |
 | **Inbox** | Tap **Needs you** or **Unread** to expand that group. A count of 0 has nothing to expand. Select the heading for the [whole list](#work-through-the-inbox). |
 | **Running** | The number of conversations at work. Tap it to open Activity. |
-| Your projects | The one with the latest activity first. Tap the name to fold or unfold it. The phone remembers that. |
+| Your projects | The one with the latest activity first. Tap the name to fold or unfold it. The phone remembers that. Tap the plus to start a conversation there. |
 | **General** | Conversations without a project |
 | **Archived** | [Archived conversations](#archive-a-conversation). Press the heading to show or hide them. The group appears only when there are some. |
 
@@ -260,20 +260,23 @@ have to finish.
 Keep your finger on a conversation for its menu. There you can
 [rename](web.md#rename-a-conversation) it, open its
 [settings](#settings-of-a-conversation), turn its delegation on or off, mark its
-replies as read, stop its task, archive or delete it without opening it. The
-results of the search and the cards under Activity have the same menu.
+replies as read, stop its task, start another conversation in the same project,
+archive or delete it without opening it. The results of the search and the cards
+under Activity have the same menu.
 
-Use **New** in the bottom bar to start a project. **Search** begins with
+Use **New** in the bottom bar to start a conversation. **Search** begins with
 your recent projects. Type to search titles, directories and messages.
 Choose **Projects** or **Messages** to narrow the results. The highlight
 marks the match. Clear the field to return to recent projects. Archived
 conversations come last. Only their title and directory are searched.
 
-**New project** asks for a directory on the computer, not on the phone, and
-for a first message. Below the field you can select a directory that already
-has a project. If the daemon cannot use the directory, the field says why.
-The app keeps the form until the daemon has accepted it, also when you close
-the form or the app.
+**New conversation** first asks where to work: in **General**, in one of your
+projects or in **Another folder**. That one shows the folders of the computer,
+not of the phone. Tap a folder to look into it and **Use this folder** to take
+it, or go back and type the path. See [start a
+conversation](web.md#start-a-conversation). If the daemon cannot use the
+directory, the form says why. The app keeps the form until the daemon has
+accepted it, also when you close the form or the app.
 
 ### Answer a question
 

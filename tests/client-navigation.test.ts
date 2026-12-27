@@ -171,6 +171,22 @@ test("a folded project hides its rows and tells what is among them", () => {
   assert.deepEqual([open.folded, open.data.length], [false, 3]);
 });
 
+test("the headings where a conversation can begin offer one", () => {
+  const starts = (projects?: string[]) => {
+    const state = snapshot({ features: { projects } });
+    state.subjects[0].general = true;
+    delete state.subjects[1].cwd;
+    return web
+      .sidebar(state, "chat", "main")
+      .filter((group: any) => group.starts)
+      .map((group: any) => group.key);
+  };
+  const project = snapshot().subjects[2].cwd;
+  assert.deepEqual(starts(["general"]), [project, "general"]);
+  // An older daemon has no General, and nobody knows a missing directory.
+  assert.deepEqual(starts(), [project]);
+});
+
 test("one row at most is current, and never outside the chat", () => {
   const state = snapshot({
     runs: [run("one")],

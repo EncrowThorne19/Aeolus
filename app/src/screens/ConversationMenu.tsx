@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { type GestureResponderEvent, type ViewProps } from "react-native";
+import { home } from "../../../client/grouping.js";
 import {
   conversationMenu,
   left,
@@ -60,6 +61,10 @@ export function ConversationMenu(props: {
     open: () => peek(subject, props.entry),
     rename: () => show("Rename", { subject }),
     configure: () => show("ConversationSettings", { subject }),
+    new: () => {
+      const now = state().subjects.find((s) => s.id === subject);
+      if (now) show("NewProject", { place: home(now) });
+    },
     read: () => void markRead(),
     stop: end,
     archive: () => void archive(subject),

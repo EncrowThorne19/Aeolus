@@ -152,7 +152,7 @@ export function PhoneDock() {
       id: "new-project",
       icon: "add",
       name: tr("New"),
-      label: tr("New project"),
+      label: tr("New conversation"),
       onPress: () => show("NewProject"),
     },
     {

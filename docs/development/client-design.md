@@ -84,7 +84,11 @@ inside its frame, even when the keyboard changes the space available.
 
 Start conversation settings with the title and directory. Keep the
 architect and current work distinct from the controls that change them.
-For a new project show the selected architect's model next to the choice.
+Begin the form for a new conversation with its place, as short buttons that wrap,
+and keep one line below them for what the chosen one means. The browser of
+folders keeps its height from one folder to the next, its path stands above the
+list and its buttons stay at the lower edge.
+For a new conversation show the selected architect's model next to the choice.
 Keep the first message through a failed request. Disable the controls
 while waiting for its receipt.
 
@@ -147,6 +151,10 @@ The button for the menu of a row takes the place of the time while a mouse is on
 the row. A mark beside it stays, and the row keeps its height. The menu begins
 with the title on a wide window, because it can cover the row. A switch in a menu
 names its value at the end of its line and leaves the menu open.
+
+The plus in the heading of a project is always there, quieter than the name and in
+line with the marks and times below it. A count or a mark of a folded project
+stands before it.
 
 ## Run details
 

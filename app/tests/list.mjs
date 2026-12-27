@@ -258,7 +258,7 @@ async function open(name, options = {}) {
     end: () => context.close(),
   };
   ui.publish = await simulate(page, state, async (path, request) => {
-    if (request.method() !== "POST") return {};
+    if (request.method() !== "POST") return options.read?.(path) ?? {};
     posts.push({ path, body: request.postDataJSON() });
     // Without an answer the request is lost.
     const { answer = () => ({}) } = options;
@@ -614,6 +614,7 @@ const cases = {
         t("Rename"),
         t("Delegation on/off"),
         t("Conversation settings"),
+        t("New conversation in this project"),
         t("Archive"),
         t("Delete"),
       ]);
@@ -701,6 +702,7 @@ const cases = {
         t("Rename"),
         t("Delegation on/off"),
         t("Conversation settings"),
+        t("New conversation in this project"),
         t("Archive"),
         t("Delete"),
       ]);
@@ -988,6 +990,192 @@ const cases = {
     }
   },
 
+  /** A new conversation begins with its place, from a heading or a menu. */
+  async create() {
+    const tree = {
+      "/home/demo": ["archive", "notes", "projects"],
+      "/home/demo/projects": ["handbook", "lab", "pipeline", "shop", "site"],
+      "/home/demo/projects/site": [],
+    };
+    const site = work + "site";
+    for (const [width, dark, locale] of [
+      [1440, false, "en"],
+      [1440, true, "zh-CN"],
+      [820, false, "zh-CN"],
+      [700, false, "en"],
+      [390, true, "en"],
+      [390, false, "zh-CN"],
+    ]) {
+      const state = invented();
+      for (const [i, folder] of ["billing", "docs", "tools"].entries())
+        state.subjects.push({
+          id: folder,
+          title: "Task " + folder,
+          adapter: "claude",
+          cwd: work + folder,
+          key: work + folder,
+          last: { at: Date.now() - (4000 + i) * minute, text: "Done" },
+        });
+      const read = [];
+      const name = [width, dark ? "dark" : "light", locale].join("-");
+      const ui = await open("create-" + name, {
+        width,
+        dark,
+        locale,
+        state,
+        read(path) {
+          if (!path.startsWith("directories")) return;
+          const at =
+            new URL(path, "http://demo.test").searchParams.get("path") ??
+            "/home/demo";
+          read.push(at);
+          return { path: at, folders: tree[at] };
+        },
+        answer(path, { requestId, ...body }) {
+          assert.equal(path, "projects/create");
+          state.throughSeq++;
+          const key = body.cwd ?? general + "2026-05-06-cccccccc";
+          state.subjects.push({
+            id: "begun",
+            title: "Begun",
+            adapter: "claude",
+            cwd: key,
+            key,
+            ...(body.general && { general: true }),
+            last: { at: Date.now() },
+          });
+          return { subjectId: "begun" };
+        },
+      });
+      const { item, t, posts } = ui;
+      const place = (key) => item("place-" + key);
+      const chosen = async () =>
+        page.locator('[data-testid^="place-"][aria-pressed="true"]');
+      const { page } = ui;
+      // The button of a heading does not fold it.
+      const pipeline = work + "pipeline";
+      const add = item("new-in-" + pipeline);
+      assert.equal(
+        await add.getAttribute("aria-label"),
+        t("New conversation") + " · pipeline",
+      );
+      await add.click();
+      await ui.menu(t("New conversation")).waitFor();
+      assert.deepEqual(await (await chosen()).allInnerTexts(), ["pipeline"]);
+      assert.equal(await item("place-detail").innerText(), pipeline);
+      const labels = () =>
+        page.locator('[data-testid^="place-"][aria-pressed]').allInnerTexts();
+      const five = ["shop/web", "lab/web", "pipeline", "handbook", "billing"];
+      assert.deepEqual(await labels(), [
+        t("General"),
+        ...five,
+        t("Another folder"),
+      ]);
+      await ui.shot("chosen");
+      await item("place-all").click();
+      assert.deepEqual(await labels(), [
+        t("General"),
+        ...five,
+        "docs",
+        "tools",
+        t("Another folder"),
+      ]);
+      await item("place-all").waitFor({ state: "detached" });
+      await place("general").click();
+      await item("place-detail")
+        .getByText(t("For work that needs no project files"))
+        .waitFor();
+      await ui.shot("general");
+
+      // The browser begins at home and gives its folder to the form.
+      await place("other").click();
+      await item("folder-projects").waitFor();
+      await ui.shot("folders");
+      await item("folder-projects").click();
+      await item("folder-site").click();
+      await item("here").getByText("site", { exact: true }).waitFor();
+      await page.getByText(t("No folders here"), { exact: true }).waitFor();
+      await item("crumb-/home/demo/projects").click();
+      await item("folder-shop").waitFor();
+      await ui.shot("deeper");
+      await item("folder-site").click();
+      await item("here").getByText("site", { exact: true }).waitFor();
+      assert.deepEqual(read.slice(0, 3), [
+        "/home/demo",
+        "/home/demo/projects",
+        site,
+      ]);
+      await item("folder-use").click();
+      await ui.gone("folder-use");
+      assert.equal(await item("project-cwd").inputValue(), site);
+      assert.deepEqual(await (await chosen()).allInnerTexts(), [
+        t("Another folder"),
+      ]);
+      await ui.shot("typed");
+
+      // Closing keeps the form. The button of another project only moves it.
+      await item("project-text").fill("Check the links");
+      await page.keyboard.press("Escape");
+      await ui.gone("create");
+      await ui.show();
+      await item("group-" + work + "handbook").click();
+      await ui.gone("subject-notes");
+      await item("new-in-" + work + "handbook").click();
+      assert.equal(await item("project-text").inputValue(), "Check the links");
+      assert.deepEqual(await (await chosen()).allInnerTexts(), ["handbook"]);
+      assert.deepEqual(posts, []);
+      await item("create").click();
+      await ui.gone("create");
+      assert.equal(posts.length, 1);
+      assert.partialDeepStrictEqual(posts[0].body, {
+        cwd: work + "handbook",
+        text: "Check the links",
+      });
+      // What has begun is not hidden in a folded project.
+      await page
+        .getByTestId(width < 1000 ? "float-title" : /^(float-)?title$/)
+        .first()
+        .waitFor();
+      await page.keyboard.press("Escape");
+      await ui.show();
+      await item("subject-begun").waitFor();
+      await item("subject-notes").waitFor();
+      await ui.end();
+      console.log("ok create-" + name);
+    }
+
+    // The menu of a row leads to its own project, and so for General.
+    const ui = await open("create-menu", { width: 1440 });
+    await ui.item("subject-aaaaaaaa").click({ button: "right" });
+    await ui.item("action-new").click();
+    await ui.gone("action-new");
+    assert.equal(
+      await ui.item("place-general").getAttribute("aria-pressed"),
+      "true",
+    );
+    await ui.end();
+
+    // An older daemon has neither General nor folders to show.
+    const state = invented();
+    delete state.features.projects;
+    const older = await open("create-older", { width: 1440, state });
+    assert.equal(await older.item("new-in-general").count(), 0);
+    await older.item("new-project").click();
+    assert.equal(await older.item("place-general").count(), 0);
+    await older.item("place-other").click();
+    await older.item("project-cwd").waitFor();
+    assert.equal(await older.item("browse").count(), 0);
+    assert.equal(await older.item("folder-use").count(), 0);
+    await older.item("create").click();
+    await older.page
+      .getByRole("alert")
+      .getByText("Enter a directory", { exact: true })
+      .waitFor();
+    await older.shot("missing");
+    await older.end();
+    console.log("ok create");
+  },
+
   /** The same menu for a result of the search and for running work. */
   async elsewhere() {
     for (const width of [390, 1440]) {
@@ -1032,7 +1220,10 @@ const cases = {
           .boundingBox();
         assert(x + across <= width - 7, "inside the window");
       }
-      assert.match(await steps(), /^Open,.*,Stop,Archive,Delete$/);
+      assert.match(
+        await steps(),
+        /^Open,.*,Stop,New conversation in this project,Archive,Delete$/,
+      );
       await ui.shot("activity-menu");
       await page.keyboard.press("Escape");
       await ui.gone("action-open");

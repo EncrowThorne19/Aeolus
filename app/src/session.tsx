@@ -63,7 +63,10 @@ export type Sheets = {
   ConversationMenu: { subject: string; entry?: string; at?: Anchor };
   ConversationSettings: { subject: string };
   DeleteConversation: { subject: string };
-  NewProject: {};
+  /** `choose` gets the folder. `at` is where the browser begins. */
+  Folders: { at?: string; choose: (path: string) => void };
+  /** `place` is the key of the project that it begins in. */
+  NewProject: { place?: string };
   Rename: { subject: string };
   Search: {};
   Usage: {};

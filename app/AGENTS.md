@@ -316,6 +316,8 @@ Android differs from a browser where no scenario in Chromium shows it:
   screen reader. Give it to each new list of conversations. It shows the menu
   with `over()`, which leaves a drawer below it open. So does `show()` from a
   sheet, so open the next sheet before you close the menu.
+- `focusFirst()` brings the focus back into a list whose pressed row is gone, as
+  in the browser of folders. The app has no focus to bring back.
 - `useDelegation()` is the only way to the switch of a conversation. The session
   keeps one for each, so two views never send the same change twice.
 - `Shell` is split into parts that each select one thing, and passes on

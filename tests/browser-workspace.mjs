@@ -885,10 +885,10 @@ async function drawers(open) {
   assert.equal(await inert(), false);
   await item("projects").click();
   await item("new-project").click();
-  await item("project-cwd").waitFor();
+  await item("project-text").waitFor();
   await shot("drawer-new-project");
   await press("Escape");
-  await item("project-cwd").waitFor({ state: "detached" });
+  await item("project-text").waitFor({ state: "detached" });
   await navigate(page, "usage-link");
   await hidden("left");
   await item("usage").waitFor();
@@ -914,9 +914,9 @@ async function drawers(open) {
   await shot("phone-projects");
   // A form that is closed gives the keyboard back to the button.
   await item("new-project").click();
-  await item("project-cwd").waitFor();
+  await item("project-text").waitFor();
   await press("Escape");
-  await item("project-cwd").waitFor({ state: "detached" });
+  await item("project-text").waitFor({ state: "detached" });
   assert.equal(await focused(page), "new-project");
   assert.deepEqual(writes, []);
   await t.close();

@@ -399,6 +399,10 @@ const cases = {
       const { item } = ui;
       await ui.projects();
       await item("new-project").click();
+      // Leave the folder browser and type the directory.
+      await item("place-other").click();
+      await item("folder-use").waitFor();
+      await ui.page.keyboard.press("Escape");
       await item("project-cwd").fill(f.cwd);
       await item("project-text").fill("Check the parser");
       await item("create").click();

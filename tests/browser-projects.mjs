@@ -235,6 +235,10 @@ async function workers(browser, f, listen, width) {
     readFileSync(f.dir + "/state/web.token", "utf8").trim(),
   );
   await go("new-project");
+  // Leave the folder browser and type the directory.
+  await item("place-other").click();
+  await item("folder-use").waitFor();
+  await page.keyboard.press("Escape");
   await item("project-cwd").fill(f.cwd);
   await item("project-title").fill("Reader " + width);
   await item("project-text").fill("select");

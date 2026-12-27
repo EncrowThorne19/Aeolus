@@ -15,6 +15,7 @@ import type {
   TextInputInstance,
   TextProps,
   TextStyle,
+  ViewInstance,
   ViewProps,
   ViewStyle,
 } from "react-native";
@@ -376,6 +377,12 @@ export function useSurface(covered: boolean, above = false) {
 }
 
 export const inert = true;
+
+export function focusFirst(view: ViewInstance | null, lost = false) {
+  if (lost && !unfocused()) return;
+  const node = view as unknown as HTMLElement | null;
+  node?.querySelector("button")?.focus({ preventScroll: lost });
+}
 
 // The rows of every LiveRows on the page.
 const rows = new Set<HTMLElement>();

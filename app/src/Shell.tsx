@@ -27,6 +27,7 @@ import { ConversationSettings } from "./screens/ConversationSettings";
 import { Decision } from "./screens/Decision";
 import { DeleteConversation } from "./screens/DeleteConversation";
 import { Float } from "./screens/Float";
+import { Folders } from "./screens/Folders";
 import { History } from "./screens/History";
 import { Offline } from "./screens/Offline";
 import { Inbox } from "./screens/Inbox";
@@ -84,6 +85,7 @@ const sheets: {
   ConversationMenu,
   DeleteConversation,
   ConversationSettings,
+  Folders,
   NewProject,
   Rename,
   Search,

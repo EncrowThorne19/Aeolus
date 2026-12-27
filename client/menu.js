@@ -4,7 +4,9 @@
 import { archivable, resting } from "./archive.js";
 import { supported, view } from "./delegation.js";
 import { deletable } from "./deletion.js";
+import { home } from "./grouping.js";
 import { active, attention } from "./model.js";
+import { startable } from "./project.js";
 import { renamable } from "./rename.js";
 import { stop } from "./run.js";
 import { tr } from "./text.js";
@@ -75,6 +77,13 @@ export function conversationMenu(state, id, delegation) {
       },
     ],
     [
+      startable(state, home(subject)) && {
+        key: "new",
+        label: tr("New conversation in this project"),
+        icon: "new",
+      },
+    ],
+    [
       archivable(state, id) && {
         key: "archive",
         label: tr("Archive"),
@@ -93,7 +102,7 @@ export function conversationMenu(state, id, delegation) {
     directory: subject.cwd ?? "",
     groups: groups
       .map((rows, i) => ({
-        key: ["conversation", "end"][i],
+        key: ["conversation", "project", "end"][i],
         rows: rows.filter((row) => !!row),
       }))
       .filter(({ rows }) => rows.length),

@@ -29,6 +29,7 @@ import {
   currentAction,
   period,
 } from "./progress.js";
+import { startable } from "./project.js";
 import { mark, reason, status } from "./run.js";
 import { date, divider, number, stamp, tr } from "./text.js";
 
@@ -69,6 +70,7 @@ import { date, divider, number, stamp, tr } from "./text.js";
  * @property {{ key: "needs"|"unread"|"running", label: string, count: string, opens: boolean }[]} [counts]
  *   One that `opens` has something to show. The other one is only a figure.
  * @property {boolean} [current] It has the open conversation.
+ * @property {boolean} [starts] Its heading offers a new conversation in it.
  * @property {{ key: "question" | "alert" | "unread" | "running", label: string }} [mark]
  *   What matters most of its rows, for a heading that folds them away.
  * @property {Session[]} rows
@@ -334,6 +336,7 @@ export function sidebar(state, page, id, now = Date.now()) {
       hint: key === GENERAL ? undefined : key || undefined,
       count: number(rows.length),
       current: rows.some((row) => row.current),
+      starts: startable(state, key),
       mark: foremost(rows),
       rows,
     };
@@ -506,7 +509,7 @@ export function menu(state, page, id) {
     icon: "history",
   };
   const general = [
-    { key: "new", label: tr("New project"), icon: "new" },
+    { key: "new", label: tr("New conversation"), icon: "new" },
     { key: "search", label: tr("Search"), icon: "search" },
     { key: "inbox", label: tr("Inbox"), icon: "inbox" },
     ...(subject ? [] : [history]),

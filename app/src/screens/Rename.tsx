@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
+import { problem } from "../../../client/commands.js";
 import { left } from "../../../client/menu.js";
-import { LONGEST, problem, rename, renaming } from "../../../client/rename.js";
+import { LONGEST, rename, renaming } from "../../../client/rename.js";
 import { tr } from "../../../client/text.js";
 import { useActions, useSession } from "../session";
 import { Button, Field, Sheet } from "../ui";

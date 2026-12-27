@@ -51,6 +51,7 @@ const rows = (state: any, id?: string, online?: boolean) =>
 test("the menu has the same order and only what is possible now", () => {
   assert.deepEqual(rows(daemon()), [
     ["open", "rename", "delegation", "configure"],
+    ["new"],
     ["archive", "delete"],
   ]);
   const busy = daemon({
@@ -59,10 +60,12 @@ test("the menu has the same order and only what is possible now", () => {
   });
   assert.deepEqual(rows(busy), [
     ["open", "rename", "delegation", "configure", "read", "stop"],
+    ["new"],
     ["archive", "delete"],
   ]);
   assert.deepEqual(rows(busy, "t"), [
     ["open", "rename", "delegation", "configure", "read"],
+    ["new"],
     ["archive", "delete"],
   ]);
   const { title, directory, groups } = menu(busy);
@@ -76,11 +79,18 @@ test("the menu has the same order and only what is possible now", () => {
 });
 
 test("an older daemon and a turn that already stops offer less", () => {
-  assert.deepEqual(rows(daemon({ features: {} })), [["open"]]);
+  assert.deepEqual(rows(daemon({ features: {} })), [["open"], ["new"]]);
   assert.deepEqual(rows(daemon({ delegationAvailable: false })), [
     ["open", "rename", "configure"],
+    ["new"],
     ["archive", "delete"],
   ]);
+  // General takes another one only from a daemon that knows it.
+  const general = { id: "s", title: "Notes", cwd: "/g/1", general: true };
+  const offers = (projects?: string[]) =>
+    rows(daemon({ features: { projects }, subjects: [general] }));
+  assert.deepEqual(offers(), [["open"]]);
+  assert.deepEqual(offers(["general"]), [["open"], ["new"]]);
   for (const change of [{ cancel: true }, { status: "uncertain" }])
     assert.equal(
       rows(daemon({ runs: [{ ...run, ...change }] }))

@@ -34,8 +34,9 @@ const panel = () => document.getElementById("panel-left");
 const find = (id: string) =>
   panel()?.querySelector<HTMLElement>(`[data-testid="${CSS.escape(id)}"]`);
 
-/** The button for the menu of a row belongs to the row. See ConversationMenu.tsx. */
-const rowOf = (id?: string) => id?.replace(/^more-/, "");
+/** The buttons in a row and in a heading belong to it. */
+const rowOf = (id?: string) =>
+  id?.replace(/^more-/, "").replace(/^new-in-/, "group-");
 
 /** The row that has the focus where it can be seen. */
 function held() {

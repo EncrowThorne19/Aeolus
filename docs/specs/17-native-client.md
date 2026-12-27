@@ -220,7 +220,7 @@ The console is where the user works. Looking at a project does not leave it: the
 project floats above the console, which stays where it is. `floats` in
 [one module](../../client/trail.js) decides this for every press that leads to a
 project. Those are the card of a turn, a folded turn, the name at a request, the
-activity panel, the list on the left, the inbox, the search, a new project,
+activity panel, the list on the left, the inbox, the search, a new conversation,
 **Open conversation**, **Restore and open** and the **Undo** of an archived one.
 
 - A project floats above the console, the inbox and the settings. Inside a
@@ -660,9 +660,9 @@ two equal names apart, by the same rules as the terminal.
 The row of a conversation has a menu in the project list, in the search and in
 Activity. [One module](../../client/menu.js) decides its entries, which have the
 same names and order in the terminal: Open, Rename, Delegation on/off,
-Conversation settings, Mark as read, Stop, Archive and Delete. It leaves out what
-an older daemon cannot do and what does not apply now, such as Stop without a
-running turn.
+Conversation settings, Mark as read, Stop, New conversation in this project,
+Archive and Delete. It leaves out what an older daemon cannot do and what does
+not apply now, such as Stop without a running turn.
 
 - A finger that stays on a row opens it, and one that begins to scroll does not.
   With a mouse the right button opens it, and so does a button that shows on the
@@ -710,6 +710,39 @@ menu and the settings of a conversation open a small sheet with its title.
   the list, the header and the settings comes from the snapshot only.
 - If the conversation is archived or deleted meanwhile, the sheet closes and says
   so.
+
+### New conversation
+
+One form starts a conversation, whether it opens from the header, the bar of a
+phone, an empty console, the menu of a conversation or the heading of a project.
+The last two begin with that project. [One
+module](../../client/project.js) decides what it offers and what is missing.
+
+- The place comes first: General, the known projects and another folder. The
+  projects stand in the order of the list. Five of them and the chosen one show
+  at first, then all. The order stays while the form is open. Nothing is chosen
+  by itself.
+- General and a project's directory go to the daemon as they are in the
+  snapshot. What was typed for another folder stays in the form and out of the
+  request.
+- Another folder opens a browser for the [folders of the
+  daemon's computer](07-event-delivery.md#choose-a-directory). It begins at the
+  typed path, or in the home directory if there is none. Leaving it keeps the
+  field for the path.
+- [The browser](../../client/folders.js) shows only what the daemon has
+  answered. A listing stays until the next one is there, and only the last press
+  counts. A folder that cannot be opened leaves the present one with the reason.
+  A new folder opens once the daemon has made it. A lost answer keeps the name,
+  and the same press repeats the request with the same ID.
+- What is missing or refused is named at its field, and what has no field beside
+  the button. The first missing part takes the focus.
+- The device keeps the form under `aeolus.project` until the daemon has accepted
+  it. A place that is no longer in the list becomes a typed directory. So does
+  the directory that an older app has kept.
+- A project that is folded unfolds for the conversation that begins in it.
+- Without `general` in `features.projects` the form and the list offer nothing
+  for General. Without `directories` another folder is only a field. If there is
+  nothing to choose between, only that field shows.
 
 ## Messages on their way
 

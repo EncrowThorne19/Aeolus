@@ -48,6 +48,19 @@ const END = 16;
 type Shown = ReturnType<typeof withInbox>[number] & { id: string };
 type Mark = NonNullable<Group["mark"]>["key"];
 
+/** The lowest control beside the list, where a mouse can be. */
+const small = Math.max(36, line);
+/** The icon for a new conversation, and its button around it. */
+const ADD = 16;
+const round = (width: number) =>
+  ({
+    width,
+    right: 11 - (width - ADD) / 2,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: width / 2,
+  }) as const;
+
 /** The left panel: the console, every project with its conversations, pages. */
 export function Navigator() {
   const styles = useStyles();
@@ -207,7 +220,7 @@ export function Navigator() {
             <IconButton
               glass
               id="new-project"
-              label={tr("New project")}
+              label={tr("New conversation")}
               icon="new"
               onPress={() => show("NewProject")}
             />
@@ -423,7 +436,10 @@ function Counter(props: {
   );
 }
 
-/** The heading of the inbox opens its page. The others fold their rows. */
+/**
+ * The heading of the inbox opens its page. The others fold their rows, and a
+ * project also takes a new conversation there.
+ */
 function Heading(props: {
   section: Shown;
   /** Whether that page is open. */
@@ -433,44 +449,65 @@ function Heading(props: {
   onPress: () => void;
 }) {
   const styles = useStyles();
+  const { show } = useActions();
   const { section, low, onPress } = props;
-  const { id, kind, label, count, folded, mark } = section;
+  const { id, kind, label, count, folded, mark, starts } = section;
   const inbox = kind === "inbox";
   const shortcut = useHint("inbox");
   const hint = inbox && shortcut ? `${label} (${shortcut})` : section.hint;
   // It stands for the open conversation while that is folded away.
   const current = inbox ? props.open : folded && !!section.current;
+  const create = tr("New conversation") + " · " + label;
   return (
-    <Press
-      id={"group-" + id}
-      tip={hint}
-      accessibilityRole="button"
-      accessibilityLabel={[label + " " + count, folded && mark?.label]
-        .filter(Boolean)
-        .join(" · ")}
-      {...currentRow(current)}
-      aria-expanded={inbox ? undefined : !folded}
-      onPress={onPress}
-      onLayout={({ nativeEvent: { layout } }) => {
-        if (kind === "archived" && folded) props.onHeight(layout.height);
-      }}
-      fill={current ? "selected" : "none"}
-      style={[styles.heading, low && styles.low, current && styles.active]}
-    >
-      <Text
-        kind="small"
-        tone={current ? "ink" : "muted"}
-        lines={1}
-        style={styles.label}
+    <View style={styles.above}>
+      <Press
+        id={"group-" + id}
+        tip={hint}
+        accessibilityRole="button"
+        accessibilityLabel={[label + " " + count, folded && mark?.label]
+          .filter(Boolean)
+          .join(" · ")}
+        {...currentRow(current)}
+        aria-expanded={inbox ? undefined : !folded}
+        onPress={onPress}
+        onLayout={({ nativeEvent: { layout } }) => {
+          if (kind === "archived" && folded) props.onHeight(layout.height);
+        }}
+        fill={current ? "selected" : "none"}
+        style={[
+          styles.heading,
+          low && styles.low,
+          starts && styles.clear,
+          current && styles.active,
+        ]}
       >
-        {label}
-      </Text>
-      {!inbox && <Chevron open={!folded} size={14} />}
-      <View style={styles.grow} />
-      {(folded || kind === "archived") && <Text kind="small">{count}</Text>}
-      {folded && mark && <Sign mark={mark.key} />}
-      {inbox && <Icon name="right" size={14} tone="muted" />}
-    </Press>
+        <Text
+          kind="small"
+          tone={current ? "ink" : "muted"}
+          lines={1}
+          style={styles.label}
+        >
+          {label}
+        </Text>
+        {!inbox && <Chevron open={!folded} size={14} />}
+        <View style={styles.grow} />
+        {(folded || kind === "archived") && <Text kind="small">{count}</Text>}
+        {folded && mark && <Sign mark={mark.key} />}
+        {inbox && <Icon name="right" size={14} tone="muted" />}
+      </Press>
+      {starts && (
+        <Press
+          id={"new-in-" + id}
+          tip={create}
+          accessibilityRole="button"
+          accessibilityLabel={create}
+          onPress={() => show("NewProject", { place: id })}
+          style={[styles.start, low && styles.smaller]}
+        >
+          <Icon name="add" size={ADD} tone="muted" />
+        </Press>
+      )}
+    </View>
   );
 }
 
@@ -656,16 +693,21 @@ const useStyles = themed((c) => ({
   },
   shrink: { flexShrink: 1 },
   list: { flex: 1, marginTop: 5 },
+  above: { marginTop: 8 },
   heading: {
     minHeight: touch,
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    marginTop: 8,
     paddingHorizontal: 11,
     borderRadius: radius.control,
   },
-  low: { minHeight: Math.max(36, line) },
+  low: { minHeight: small },
+  // What stands at the end of the heading leaves this for its button.
+  clear: { paddingRight: 11 + ADD + 12 },
+  // The icon is in line with the ends of the rows.
+  start: { ...round(touch), position: "absolute", top: 0, bottom: 0 },
+  smaller: round(small),
   label: { fontWeight: "600" },
   active: { backgroundColor: c.selected },
   empty: { paddingHorizontal: 11, paddingVertical: 6 },

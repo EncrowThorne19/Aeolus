@@ -4,7 +4,7 @@ The desktop and phone views share the terminal's daemon. Closing a browser
 leaves work running. Open **Projects** on a phone to find a conversation,
 or pick one from the sidebar on a desktop.
 
-An empty console offers **New project** and **Search**. You can also
+An empty console offers **New conversation** and **Search**. You can also
 type your first message directly. A connection indicator stays in the
 activity panel or beside the conversation. If the connection drops,
 the browser keeps trying. Choose **Reconnect** to try sooner. It checks
@@ -20,7 +20,8 @@ select it to open that.
 Your conversations stand under their projects. A project is a directory on the
 daemon host, and the one with the latest activity comes first. Conversations
 without a project stand under **General** below them. Select the name of a
-project to fold it. The browser remembers that. Inside a project the
+project to fold it. The browser remembers that. The plus beside the name
+[starts a conversation](#start-a-conversation) there. Inside a project the
 conversations that wait for you come first, then the ones at work, then the
 latest. Each shows its title with the time since its last activity, and below
 that the current step or the last message. **Can delegate** or **No
@@ -33,9 +34,10 @@ A new reply and work in progress can belong to the same conversation.
 Right-click a conversation for its menu, or select the three dots that show on
 its row. From there you can [rename](#rename-a-conversation) it, turn its
 [delegation](#configure-a-conversation) on or off, open its settings, mark its
-replies as read, stop its task, archive or delete it, all without opening it. With the keyboard press the menu key or
-Shift+F10, and on a touchscreen keep your finger on the row. The results of the
-search and the cards under Activity have the same menu.
+replies as read, stop its task, start another conversation in the same project,
+archive or delete it, all without opening it. With the keyboard press the menu
+key or Shift+F10, and on a touchscreen keep your finger on the row. The results
+of the search and the cards under Activity have the same menu.
 
 On short screens, **Usage**, **Settings** and the light or dark mode switch
 share a row. When only their icons fit, hover to see their names.
@@ -288,10 +290,8 @@ settings.
   Existing console
   management operations, such as renaming or archiving a conversation,
   still follow the daemon's confirmation rules.
-- **New project** requires a directory on the daemon host and an initial
-  message. Below the field it offers directories that already have a
-  project. Select an architect to see its configured model. Choose a
-  supported reasoning level or keep the configured default. Later sends
+- **New conversation** asks where to work and for a first message. See
+  [start a conversation](#start-a-conversation). Later sends
   cannot override the model. The editor shows the running model or
   the [next configured model](configuration.md#per-architect-models) when
   idle. The actions menu shows it too and can request session rotation.
@@ -623,6 +623,31 @@ session** starts a new native session at the next idle point and asks first.
 In the sidebar **No delegation** means executor jobs are off for that
 conversation. **Finishing jobs** means earlier jobs are finishing. With an older
 daemon that has no such setting, the button and the menu entry are hidden.
+
+## Start a conversation
+
+Select **New conversation** at the top of the sidebar, the plus beside a project
+or **New conversation in this project** in the menu of a conversation. The last
+two choose the project for you. Otherwise choose where the agent works:
+
+- **General** is for work that needs no project files, such as a question or a
+  plan. The conversation gets a [folder of its
+  own](configuration.md#conversations-without-a-project).
+- One of your projects. The five with the latest activity are there at once, and
+  **Show all** adds the others.
+- **Another folder** lists the folders on the daemon host, beginning in your home
+  directory. Select a folder to look into it, or a part of the path to go back
+  up. **New folder** makes one there. **Use this folder** takes the open one. You
+  can also close the list and type the path. Hidden folders are not listed, and
+  a typed path reaches them.
+
+Then write the first message. The title is optional. Select an architect to see
+its configured model. Choose a supported reasoning level or keep the configured
+default.
+
+The browser keeps the form until the daemon has accepted it, also when you close
+it. If the daemon cannot use the directory, the form says why. An older daemon
+offers your projects and the field for a path, but no folders and no General.
 
 ## Rename a conversation
 
