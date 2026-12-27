@@ -51,7 +51,10 @@ function example(now) {
       { adapter: "agy", levels: [] },
     ],
     subjects: [
-      subject("kit", "SDK quickstart"),
+      {
+        ...subject("kit", "SDK quickstart"),
+        last: { at: now - 300000, text: "Every example runs" },
+      },
       subject("links", "Deep links"),
       subject("keys", "Keyboard navigation"),
       subject("dark", "Dark mode tokens", "agy", "Gemini"),
@@ -347,7 +350,7 @@ async function desktop(open) {
   const press = (key) => page.keyboard.press(key);
   assert.match(
     await item("project-list").innerText(),
-    /^Inbox\s+Needs you\s+1\s+Unread\s+2\s+Running\s+2\s[^]*\sIdle\s+6\s/,
+    /^Inbox\s+Needs you\s+1\s+Unread\s+2\s+Running\s+2\s+atlas-web\s+Offline cache\s+Clear cache on sign-out\?\s/,
   );
   const cards = page.locator('[data-testid^="work-"]');
   const steps = page.locator('[data-testid^="step-"]');
@@ -384,9 +387,12 @@ async function desktop(open) {
   assert.equal(await item("notice-webhook").count(), 1);
 
   const height = async (id) => (await item(id).boundingBox()).height;
-  for (const id of ["main-link", "summary-needs", "subject-kit", "usage-link"])
+  for (const id of ["main-link", "subject-links", "usage-link"])
     assert((await height(id)) >= 44 && (await height(id)) <= 48, id);
-  assert.equal(await height("group-inbox"), 36);
+  // One with a second line.
+  assert((await height("subject-kit")) >= 50);
+  for (const id of ["group-inbox", "summary-needs", "group-/work/atlas-web"])
+    assert.equal(await height(id), 36, id);
 
   // A row that cannot show everything tells it to a resting mouse.
   const row = item("notice-offline-prompt");

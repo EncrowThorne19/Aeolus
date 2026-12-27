@@ -206,7 +206,7 @@ const cases = {
     const button = () => item("back").click();
     const close = () => item("close").click();
     await ui.drawer();
-    await list.evaluate((n) => (n.scrollTop = 150));
+    await list.evaluate((n) => (n.scrollTop = 100));
     for (const [id, opened, leave] of [
       ["usage-link", "usage", close],
       ["usage-link", "usage", ui.back],
@@ -223,7 +223,7 @@ const cases = {
       await leave();
       await ui.gone(opened);
       await projects.waitFor();
-      assert.equal(await list.evaluate((n) => n.scrollTop), 150, id);
+      assert.equal(await list.evaluate((n) => n.scrollTop), 100, id);
       assert.equal(await ui.hash(), "");
       await page.waitForFunction(() => history.state?.cover);
     }

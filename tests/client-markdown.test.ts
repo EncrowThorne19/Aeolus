@@ -232,7 +232,14 @@ test("every place with one line of a message shows it without the marks", () => 
     mainstage: true,
     features: {},
     profiles: [],
-    subjects: [{ id: "p", title: "Parser", cwd: "/work/parser" }],
+    subjects: [
+      {
+        id: "p",
+        title: "Parser",
+        cwd: "/work/parser",
+        last: { at: 1, text: table },
+      },
+    ],
     runs: [run],
     inbox: [{ id: "e", subject: "p", kind: "unread", text: table }],
     inputs: [],
@@ -250,10 +257,11 @@ test("every place with one line of a message shows it without the marks", () => 
     [own, line],
   );
   assert.equal(inbox(state)[0].rows[0].text, line);
-  const notices = sidebar(state, "chat", "main")
+  const notices = sidebar({ ...state, runs: [] }, "chat", "main")
     .flatMap((group: any) => group.rows)
-    .flatMap((row: any) => row.notice?.text ?? []);
-  assert.deepEqual(notices, [line]);
+    .map((row: any) => row.text);
+  // The item of the inbox, and the last turn below the title of its project.
+  assert.deepEqual(notices, [line, line]);
   assert.equal(stopping("Parser", false, table).text, own);
   const found = search(state, "测试").groups.at(-1).rows[0].text;
   assert.equal(found.before + found.match + found.after, line);

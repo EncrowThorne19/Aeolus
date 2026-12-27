@@ -134,6 +134,15 @@ card, whatever the state, so that all names form one column. A state stands
 behind the name. Only the inbox, which is a list of states, puts it in front,
 in a column of one width.
 
+The project list has two lines for a conversation. Keep the title, the mark and
+the time on the first, and the text and the delegation label on the second.
+The marks form one column and the times end at one edge. The title and the text
+give way with an ellipsis, never the time or the label. Use the short forms of
+`since` for the time. Set the second line in the size and color of metadata, and
+only the reason of a wait in amber. A heading is quieter than the titles below
+it, and folding it leaves its height as it was. Compare the list in Chinese at
+390, 700 and 1440, because the labels there have other widths.
+
 ## Run details
 
 Put the title and agent beside a way back to the source.

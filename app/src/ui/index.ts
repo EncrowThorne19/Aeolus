@@ -32,7 +32,7 @@ export { currentRow, fold, tabKeys, tabStop, useTip } from "./platform";
 export { Press, useFeedback } from "./Press";
 export { Fact, Row, Rows } from "./Row";
 export { bar, column, headerHeight, radius, side, touch, type } from "./sizes";
-export { Badge, Dot, Elapsed, Spinner } from "./Status";
+export { Badge, Dot, Elapsed, Spinner, useSince } from "./Status";
 export { store } from "./store";
 export { Span, Text, type TextProps } from "./Text";
 export {

@@ -3,7 +3,8 @@
 // settings of a conversation, the search and the Actions menu. Only lost,
 // late and refused responses are injected between the two.
 // Usage from the checkout root, with the daemon's dependencies installed:
-//   CHROME_BIN=/usr/bin/chromium node app/tests/projects.mjs EXPORT SCREENSHOTS
+//   CHROME_BIN=/usr/bin/chromium \
+//     node app/tests/projects.mjs EXPORT SCREENSHOTS [view,…]
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer, request } from "node:http";
@@ -21,8 +22,14 @@ import {
 } from "../../tests/browser-client.mjs";
 import { serveExport } from "./serve.mjs";
 
-const [dir, screenshots] = process.argv.slice(2);
+const [dir, screenshots, only] = process.argv.slice(2);
 assert(dir && screenshots, "usage: projects.mjs EXPORT SCREENSHOTS");
+const views = [
+  ["phone", 390, 844, "light", "en"],
+  ["phone-dark", 390, 844, "dark", "zh-CN"],
+  ["desktop", 1360, 852, "light", "en"],
+].filter(([name]) => !only || only.split(",").includes(name));
+assert(views.length, "no such view: " + only);
 translations(JSON.parse(readFileSync("ui/zh-CN.json", "utf8")));
 
 // An executor that works until its project directory has a file "release".
@@ -67,11 +74,7 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROME_BIN ?? "/usr/bin/chromium",
 });
 try {
-  for (const [name, width, height, scheme, locale] of [
-    ["phone", 390, 844, "light", "en"],
-    ["phone-dark", 390, 844, "dark", "zh-CN"],
-    ["desktop", 1360, 852, "light", "en"],
-  ]) {
+  for (const [name, width, height, scheme, locale] of views) {
     language(locale);
     const listen = await freeAddress();
     const f = await setup({
@@ -315,6 +318,7 @@ async function scenario(options) {
   for (const [kind, label] of [
     ["needs", "Needs you"],
     ["unread", "Unread"],
+    ["running", "Running"],
   ]) {
     assert.equal(
       await summary(kind).getAttribute("aria-label"),
@@ -336,7 +340,7 @@ async function scenario(options) {
   await item(phone ? "back" : "main-link").click();
   await gone("inbox");
   await drawer();
-  await shows("No idle sessions", item("project-list"));
+  await shows("No conversations yet", item("project-list"));
   await item("search-projects").click();
   await shows("No projects yet");
   await back();
@@ -829,8 +833,7 @@ async function scenario(options) {
   await drawer();
   await row(busy).getByTestId("finishing-mark").waitFor();
   const label = await row(busy).getAttribute("aria-label");
-  for (const part of ["Delegation off", "Finishing executor jobs"])
-    assert(label.includes(tr(part)), label);
+  assert(label.includes(tr("Finishing jobs")), label);
   await row(reader).click();
   await heading("Reader");
   await drawer();

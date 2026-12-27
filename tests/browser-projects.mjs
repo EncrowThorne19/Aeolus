@@ -551,12 +551,11 @@ async function workers(browser, f, listen, width) {
     s.runs.some((r) => r.parent === solo.runId && r.slotWait === "account"),
   );
   assert(!held.runs.find((r) => r.parent === solo.runId).attempt);
-  // The same directory can have several sessions, including one
-  // currently visible only as a notification in the navigation list.
+  // The same directory can have several sessions, and it has a heading.
   const choose = async (path, title = "") => {
     if (narrow) await openDrawer(page);
     await item("project-list")
-      .locator(`[role=button][title*="${path}"]`)
+      .locator(`[data-testid^="subject-"][title*="${path}"]`)
       .filter({ hasText: title })
       .first()
       .click();
@@ -568,10 +567,7 @@ async function workers(browser, f, listen, width) {
     .waitFor();
   await sidebar(async (list) =>
     assert.equal(
-      await list
-        .getByText("Running", { exact: true })
-        .locator("..")
-        .innerText(),
+      await list.getByTestId("summary-running").innerText(),
       "Running\n1",
     ),
   );

@@ -149,10 +149,13 @@ The project panel shows separate counts for decisions and unread replies.
 Opening a group lists the notices inline. A count of 0 keeps its row, which is
 then text and not a control: it takes no press and no focus. A group closes when
 its count falls to 0 and stays closed when the count grows again. The Inbox
-heading opens the page at any count. Each project keeps its place under Running,
-Waiting or Idle, with a separate target for the first notice. A question takes
-precedence over an unread reply. Both the inline entry and the shortcut verify
-the question identity again at the time of a press.
+heading opens the page at any count. One more row counts the running work and
+opens Activity, unless that is beside the list.
+
+The conversations follow in the groups of the [project list](#project-list),
+each with a separate target for its first notice. A question takes precedence
+over an unread reply. Both the inline entry and the shortcut verify the question
+identity again at the time of a press.
 
 A project in a window with drawers has a back arrow in the header. Dialogs are
 sheets and the composer stays above the keyboard. Pressing the recipient
@@ -524,8 +527,8 @@ no screen has to.
   browser keeps the choice for its next visit. The content follows the panel,
   and the focus moves to the button that brings it back. The app has no such
   choice, and a hidden panel is still a drawer in a narrow window.
-- Project rows keep a 44-point hit area with a mouse too. Compact menu
-  controls may use a lower line with a fine pointer.
+- The rows of conversations keep a 44-point hit area with a mouse too. Compact
+  menu controls may use a lower line with a fine pointer.
 - A resting mouse shows the name of an icon and the whole of a cut text, and
   nothing for a text that is complete.
 - Text of messages can be selected.
@@ -533,8 +536,8 @@ no screen has to.
   nothing else. An input method keeps its own Escape. In the composer the first
   one [leaves the field](#keys-of-a-browser).
 - What one of them covers cannot take the focus. Closing it returns the focus
-  to where it was, also to a button that was busy meanwhile. A project that
-  moves to another group takes the focus along.
+  to where it was, also to a button that was busy meanwhile. A row that moves
+  to another place takes the focus along.
 
 ### Keys of a browser
 
@@ -587,7 +590,8 @@ the terminal. The app on a phone has none of them.
   at once. The row of the console has the focus until then.
 - While the list has visible focus, move between its rows. Begin with
   Console. Continue through the Inbox heading, counts above 0 and expanded
-  entries, then the projects with their adjacent notices. Follow with the archive
+  entries, then each project with its heading, its conversations and their
+  adjacent notices. Follow with the archive
   heading and any visible archive rows, then Usage when enabled and finally
   Settings. On a phone the bar and the heading of the list hold Console, Usage
   and Settings, so the keys move through the rest. Tab reaches every control in
@@ -617,6 +621,39 @@ the terminal. The app on a phone has none of them.
   out.
 - Settings offer the preference where there is a fine pointer, or once a key was
   pressed outside of a field.
+
+## Project list
+
+The list holds every conversation under the project that it belongs to. [One
+module](../../client/grouping.js) decides the groups, their order and what tells
+two equal names apart, by the same rules as the terminal.
+
+- A project is a real directory. The snapshot's `key` groups the conversations,
+  and with an older daemon `cwd` does. Its name is the last part of the
+  directory. Two projects of the same name show the parent directory too.
+- [General](09-workspaces.md#general) is one group, whatever folders its
+  conversations have. It stands after all projects, and the
+  [archive](#archive-and-restore) stands last.
+- The project with the latest activity comes first. Inside a project a
+  conversation that waits for the user comes before running and waiting work,
+  and the rest follows by its latest activity. That is `last.at` of the
+  snapshot, so nothing that an architect writes on its way moves a row. Without
+  the field the order of the snapshot counts.
+- A row has two lines. The first has the title, the mark of the state and the
+  time since the last activity. The second has the reason of a wait, the
+  current step or the last message, on one line without its Markdown marks. At
+  its end it says whether the conversation can delegate, if the daemon can.
+- Two conversations of one project with the same title show the day when they
+  began, or their short ID if nobody knows it.
+- A press on a heading folds a project. It then shows the number of its
+  conversations and the most urgent mark among them, and stands for the open
+  one. A device keeps that under `aeolus.folded` until the project is gone from
+  the snapshot.
+- The time in a row moves on by itself, without drawing the list.
+- A row or a project that goes to another place leaves the visible rows where
+  they are, also while it has the focus. React would move all others instead,
+  and a browser then loses the row that it holds in place.
+  [One module](../../client/moves.js) gives whatever has moved a new key.
 
 ## Messages on their way
 

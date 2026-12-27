@@ -174,9 +174,9 @@ export function useListKeys(links: Link[], sections: Section[]) {
   const chat = page === "chat";
   const rows = useMemo<Listed[]>(() => {
     const [main, ...others] = links.map(({ key }) => ({ id: key + "-link" }));
-    const projects = sections.flatMap(({ key, counts, data }) => [
-      // The other headings are no buttons, and neither is a count of 0.
-      ...(["inbox", "archived"].includes(key) ? [{ id: "group-" + key }] : []),
+    const projects = sections.flatMap(({ key, label, counts, data }) => [
+      ...(label ? [{ id: "group-" + key }] : []),
+      // The others only say how many there are.
       ...(counts ?? [])
         .filter(({ opens }) => opens)
         .map(({ key }) => ({ id: "summary-" + key })),
@@ -189,12 +189,14 @@ export function useListKeys(links: Link[], sections: Section[]) {
     return phone ? projects : [main, ...projects, ...others];
   }, [links, phone, sections]);
   const link = phone ? undefined : links.find(({ current }) => current);
+  // The heading stands for a row that is folded away.
+  const within = sections.find(({ current }) => current);
   const open = link
     ? link.key + "-link"
     : page === "inbox"
       ? "group-inbox"
-      : sections.flatMap(({ data }) => data).find(({ current }) => current)
-          ?.key;
+      : (within?.data.find(({ current }) => current)?.key ??
+        (within && "group-" + within.key));
   const at = useRef(open);
   const drawn = useRef(rows);
   useHeirs((id) => heirs(drawn.current, rows, id));

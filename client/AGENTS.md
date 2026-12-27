@@ -38,6 +38,8 @@ them without a build step. The app's `tsc` checks their JSDoc types.
   sends neither `key` nor `last`. Then the directory and the order of the
   snapshot count. Nothing that a model writes may move a row. The same module
   keeps the folded projects of a device.
+- `moves.js` names the rows of a list whose order changes, so that a browser
+  holds the others in place. Take the keys of such a list from it.
 - `usage.js` reduces every limit to one share for each architect and account
   and to an average for each role. It also decides when to ask again, with the
   timer of the caller.

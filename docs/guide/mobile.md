@@ -237,21 +237,25 @@ text you send answers it.
 
 ## Projects, inbox and questions
 
-**Projects** holds every conversation.
+**Projects** holds every conversation under its project, which is a directory
+on the computer.
 
 | Group | What it lists |
 | --- | --- |
 | **Inbox** | Tap **Needs you** or **Unread** to expand that group. A count of 0 has nothing to expand. Select the heading for the [whole list](#work-through-the-inbox). |
-| **Running** | Work in progress |
-| **Waiting** | Queued or blocked work. The group appears only when there is some. |
-| **Idle** | Everything else, the latest first |
+| **Running** | The number of conversations at work. Tap it to open Activity. |
+| Your projects | The one with the latest activity first. Tap the name to fold or unfold it. The phone remembers that. |
+| **General** | Conversations without a project |
 | **Archived** | [Archived conversations](#archive-a-conversation). Press the heading to show or hide them. The group appears only when there are some. |
 
-Select a project by name to open its conversation. Select the question
-mark beside it to answer a question, or the blue dot to go to a reply.
-These shortcuts keep the project in its group while a notice is pending.
-A minus sign means that [delegation is off](delegation.md#turn-delegation-off-for-one-conversation).
-A half-filled circle means that executor jobs still have to finish.
+Inside a project the conversations that wait for you come first, then the
+ones at work, then the latest. Each shows its title with the time since its
+last activity, and below that the current step or the last message. Select one
+to open it. Select the question mark beside it to answer a question, or the
+blue dot to go to a reply. At the end of the second line you see whether the
+architect may [delegate work](delegation.md#turn-delegation-off-for-one-conversation).
+**Finishing jobs** means that it no longer may and that executor jobs still
+have to finish.
 
 Use **New** in the bottom bar to start a project. **Search** begins with
 your recent projects. Type to search titles, directories and messages.

@@ -14,9 +14,20 @@ The sidebar counts **Needs you** and **Unread** separately. Select either
 count to expand its notices in place or **Inbox** for the full list,
 including ignored decisions. A count of 0 has nothing to expand. A group
 closes with its last notice and stays closed when a new one arrives.
-Beside a project, select the question mark to answer a question or the
-blue dot to visit an unread reply. A project keeps its place in
-**Running**, **Waiting** or **Idle** while it has notices.
+**Running** counts the work in progress. While the Activity panel is closed,
+select it to open that.
+
+Your conversations stand under their projects. A project is a directory on the
+daemon host, and the one with the latest activity comes first. Conversations
+without a project stand under **General** below them. Select the name of a
+project to fold it. The browser remembers that. Inside a project the
+conversations that wait for you come first, then the ones at work, then the
+latest. Each shows its title with the time since its last activity, and below
+that the current step or the last message. **Can delegate** or **No
+delegation** says whether [its architect may start
+jobs](delegation.md#turn-delegation-off-for-one-conversation). Beside a
+conversation, select the question mark to answer a question or the
+blue dot to visit an unread reply.
 A new reply and work in progress can belong to the same conversation.
 On short screens, **Usage**, **Settings** and the light or dark mode switch
 share a row. When only their icons fit, hover to see their names.
@@ -476,7 +487,8 @@ dialog or a question is open, only its own keys and buttons work.
   open page. If a project is open above the console, it closes.
 - While a row of that list has a frame, `j` and `k` move through the list, from
   **Console** to **Settings**. On a phone these two are not in the list. You
-  can stop on an Inbox count above 0 and on the notice beside a project. The
+  can stop on an Inbox count above 0, on the heading of a project and on the
+  notice beside a conversation. Enter on a heading folds the project. The
   arrow keys work even with the single keys off. Press `i` to write. Escape
   closes the list on a narrow window or returns to the messages beside an open
   panel.
@@ -484,9 +496,9 @@ dialog or a question is open, only its own keys and buttons work.
   the open project it goes back to the messages. `e` leads to the list again.
   After a project above the console, you are back on its row. With the single
   keys off, the frame stays on the row.
-- A project keeps the focus as it moves from Running to Idle. A new
+- A conversation keeps the focus as it moves to another place. A new
   notice appears beside it. When a focused notice disappears, the frame
-  goes to another row of the same project or to a neighboring row.
+  goes to another row of the same conversation or to a neighboring row.
 
 **Settings → General → Single-key shortcuts** turns off every key without Ctrl.
 The browser remembers the choice, also after you sign out. Turn the keys off if
@@ -598,9 +610,9 @@ it reads **Not configured** and cannot be turned on.
 Below it, **Activity history** lists the runs of this conversation. **Rotate
 session** starts a new native session at the next idle point and asks first.
 
-In the sidebar an amber **−** means executor jobs are off for that
-conversation. **◒** means earlier jobs are finishing. With an older daemon
-that has no such setting, the button and the menu entry are hidden.
+In the sidebar **No delegation** means executor jobs are off for that
+conversation. **Finishing jobs** means earlier jobs are finishing. With an older
+daemon that has no such setting, the button and the menu entry are hidden.
 
 ## Archive a conversation
 

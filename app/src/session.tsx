@@ -14,6 +14,7 @@ import { commands, type Outcome as Result } from "../../client/commands.js";
 import type { Request } from "../../client/compose.js";
 import { connection, ConnectionError } from "../../client/connection.js";
 import { drafts, type Sent } from "../../client/draft.js";
+import { folding } from "../../client/grouping.js";
 import type { problems } from "../../client/labels.js";
 import { liveTurns } from "../../client/live.js";
 import { title } from "../../client/model.js";
@@ -90,6 +91,8 @@ export type View = {
   sent: Record<string, Sent>;
   /** How Usage lists its sources, on every client of the daemon. */
   usageLayout: UsageLayout;
+  /** The projects of this daemon that show only their heading here. */
+  folded: string[];
   /** The language of tr(). Changing it draws every screen again. */
   language: string;
   preferences: { theme: Theme; language: Language; keys: boolean };
@@ -155,6 +158,7 @@ function createSession() {
     online: false,
     sent: {},
     usageLayout: "overview",
+    folded: [],
     language: "en",
     preferences: {
       theme: preference("theme", ["system", "light", "dark"]),
@@ -208,6 +212,7 @@ function createSession() {
     drafts: ReturnType<typeof drafts>;
     places: ReturnType<typeof positions>;
     layout: ReturnType<typeof usageLayout>;
+    folds: ReturnType<typeof folding>;
   };
   let live: Live | undefined;
   // Beside the view, so that nothing but a block of the console is drawn when
@@ -303,6 +308,7 @@ function createSession() {
                 online: () => live?.client === client && view.get().online,
                 changed: (layout) => update({ usageLayout: layout }),
               }),
+              folds: folding(own),
             };
             // The connection before this one can have changed them since.
             messages.load();
@@ -317,6 +323,7 @@ function createSession() {
               online: true,
               sent: messages.sent(state),
               usageLayout: live.layout.follow(state),
+              folded: live.folds.follow(state),
               problem: undefined,
             });
             end({ connected: true });
@@ -346,6 +353,7 @@ function createSession() {
             online: true,
             sent: messages.sent(state),
             usageLayout: layout,
+            folded: live.folds.follow(state),
             problem: undefined,
             ...(gone && { ...root, entry: undefined }),
             ...(sinks && { float: undefined }),
@@ -613,6 +621,10 @@ function createSession() {
       },
       hide: (key: number) =>
         update({ sheets: view.get().sheets.filter((s) => s.key !== key) }),
+      /** Fold a project of the list on this device, or unfold it. */
+      foldProject(key: string, hidden: boolean) {
+        if (live) update({ folded: live.folds.fold(key, hidden) });
+      },
       /** Show the projects or the activity of a phone, or its console. */
       tab: (tab?: "left" | "right") => update({ tab }),
       /** Open a side panel that is a drawer at this width, or close it. */

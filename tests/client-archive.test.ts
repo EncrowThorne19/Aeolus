@@ -11,7 +11,7 @@ import { deletable, deletion } from "../client/deletion.js";
 // @ts-expect-error Shared modules run directly without a compilation step.
 import { liveTurns } from "../client/live.js";
 // @ts-expect-error Shared modules run directly without a compilation step.
-import { menu, sidebar } from "../client/navigation.js";
+import { described, menu, sidebar } from "../client/navigation.js";
 // @ts-expect-error Shared modules run directly without a compilation step.
 import { search } from "../client/search.js";
 // @ts-expect-error Shared modules run directly without a compilation step.
@@ -69,15 +69,18 @@ const older = [
   { subjects: ["configure", "delete"] },
   { subjects: ["delete", "archive"] },
   { subjects: ["delete", "restore"] },
-].map((features) => state({ features, archiveAfterDays: 30 }));
-const plain = state({ archived: undefined, features: older[2].features });
+].map((features) =>
+  // The label about delegation depends on another feature.
+  state({ features, archiveAfterDays: 30, delegationAvailable: false }),
+);
+const plain = { ...older[2], archived: undefined };
 const keys = (groups: any[]) =>
   groups.map((g) => [g.key, ...g.rows.map((r: any) => r.key)]);
 
 test("the drawer ends with the archive, the newest first", () => {
   const groups = sidebar(state(), "chat", "main", now);
-  assert.deepEqual(keys(groups).slice(2), [
-    ["idle", "subject-live"],
+  assert.deepEqual(keys(groups).slice(1), [
+    ["/work/live", "subject-live"],
     ["archived", "archived-mine", "archived-old", "archived-hidden"],
   ]);
   const { label, count, rows } = groups.at(-1);
@@ -85,12 +88,15 @@ test("the drawer ends with the archive, the newest first", () => {
   assert.deepEqual(rows[1], {
     key: "archived-old",
     title: "Old parser",
-    label: "Archived · Old parser",
     hint: "/work/old",
     current: false,
     open: { id: "old" },
     archived: "old · 36d ago · 2 unread",
   });
+  assert.equal(
+    described(rows[1]),
+    "Archived · Old parser · old · 36d ago · 2 unread · /work/old",
+  );
   assert.equal(
     inChinese(() => sidebar(state(), "chat", "main", now).at(-1).rows[1])
       .archived,
@@ -104,8 +110,7 @@ test("the drawer ends with the archive, the newest first", () => {
   assert.deepEqual([row.title, row.archived], ["Bare", ""]);
   assert.deepEqual(keys(sidebar(state({ archived: [] }), "chat", "main")), [
     ["inbox"],
-    ["running"],
-    ["idle", "subject-live"],
+    ["/work/live", "subject-live"],
   ]);
 });
 
@@ -376,7 +381,7 @@ test("only the approval that deletes is marked as dangerous", () => {
     const line = zh.join(" ");
     const [{ rows }] = inbox({ ...s, inbox: [{ ...first, needs: true }] }, now);
     assert.equal(rows[0].text, line);
-    assert.equal(sidebar(s, "chat", "live", now)[0].rows[0].notice.text, line);
+    assert.equal(sidebar(s, "chat", "live", now)[0].rows[0].text, line);
   });
   // The index of a choice is sent, so its language does not matter.
   form.choose(1);
