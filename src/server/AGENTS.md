@@ -6,7 +6,7 @@ health, quota and the event stream. Coordinate payloads with the Rust client.
 - Validate methods, target IDs and event cursors before acting.
 - Keep command identity stable across retries. Reject mismatched payloads.
 - Take the deletion and archive steps from their `prepare` before opening the receipt transaction. They run Git. Keep `deleted` and `archived` in both snapshots, `deleted` free of titles and `archived` free of content.
-- Keep `key` and `general` of a subject the same in both snapshots.
+- Keep `key`, `general` and `last` of a subject the same in both snapshots.
 - Preserve snapshot capability flags and explicit errors for disabled services.
 - Serve running console turns from `/v1/live` without an event, a snapshot or
   a write. The thinking in it belongs in no log.

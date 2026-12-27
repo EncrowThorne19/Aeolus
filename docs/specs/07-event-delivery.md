@@ -45,12 +45,20 @@ conversations as `{id, at}`, oldest first, in local and browser snapshots.
 Clients drop their drafts for these IDs. An archived subject is not in the
 list. Its own list is [`archived`](#archive-and-restore). Treat all responses as private because they can include project text.
 
-Local and browser snapshots say of each subject where it belongs:
+Local and browser snapshots say of each subject where it belongs and when
+its user last wrote:
 
 | Field | Meaning |
 | --- | --- |
 | `key` | The [canonical project directory](09-workspaces.md#resolve-a-target). An older daemon sends it to the terminal only. Use `cwd` when it is missing. |
 | `general` | `true` for a conversation in [General](09-workspaces.md#general). Missing for all others. Check it before `key`, because each conversation there has a key of its own. |
+| `last.at` | The user's latest message, answer or correction from any client or the console, in Unix milliseconds. Without one, the creation or the adoption. Model output, a settled turn and the release of a held message leave it unchanged. |
+| `last.text` | How the latest completed top-level turn ended: one line of at most 160 characters without credentials. Missing before the first one. |
+
+The daemon writes `last.text` when the turn settles, from the summary that
+the architect gave for the console, or else from the first line of its reply.
+For a turn of an older version it takes the first line of the stored reply.
+The line is for lists only and enters no model request.
 
 The optional `timeline` orders console and direct project requests by
 submission time. Each turn contains indices into this same snapshot. An

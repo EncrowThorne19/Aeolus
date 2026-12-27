@@ -336,5 +336,7 @@ test(
     const [subject] = now.subjects;
     assert.equal(subject.title, "Renamed");
     assert.deepEqual([subject.key, subject.general], [s.cwd, true]);
+    assert.equal(subject.last.text, "Done");
+    assert.equal(subject.last.at, now.entries.at(-1).at);
   },
 );

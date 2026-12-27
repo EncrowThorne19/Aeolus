@@ -22,6 +22,7 @@ import {
 } from "./archive.ts";
 import { expireTitles, recentDeletions } from "./deleted.ts";
 import { preferences } from "./preferences.ts";
+import { conclusions, lastMessages, type Conclusions } from "./latest.ts";
 import {
   type Appearance,
   type SubjectIcon,
@@ -341,6 +342,9 @@ export type Run = {
   timeoutMs?: number;
   ended?: number;
   result?: string;
+  // One masked line about a completed turn, for the lists of a client. It
+  // belongs into no model request. Older versions omit it.
+  conclusion?: string;
   progress?: string;
   activityAt?: number;
   // Display summary of the current attempt's activity.
@@ -440,6 +444,7 @@ export class Store {
   db = new DatabaseSync(join(home, "state.sqlite"));
   private readonly turnHistoryStart: number;
   private readonly resting: RestingSubjects = new Map();
+  private readonly concluded: Conclusions = new Map();
   private readonly undoing: (() => void)[] = [];
   constructor() {
     try {
@@ -914,6 +919,9 @@ export class Store {
           });
       }
     }
+    const entries = this.all<Entry>("entries");
+    const lastAt = lastMessages(entries, inputs, runs);
+    const lastText = conclusions(runs, this.concluded);
     const { notices, quiet } = this.attention(true);
     const discussions = new Set(
       notices
@@ -979,6 +987,9 @@ export class Store {
         appearance: visibleAppearance(s.appearance),
         delegation: s.delegation === "off" ? s.delegation : undefined,
         general: s.general === true ? s.general : undefined,
+        last: lastAt.has(s.id)
+          ? { at: lastAt.get(s.id)!, text: lastText.get(s.id)?.text }
+          : undefined,
         workspacePeers: otherSessions(s, active) || undefined,
       })),
       inputs,
@@ -1011,6 +1022,7 @@ export class Store {
           source,
           checkout,
           revisionProof,
+          conclusion,
           ...fields
         }) => {
           // Coordination handles and continuation proofs stay in the store.
@@ -1216,7 +1228,7 @@ export class Store {
         },
       ),
       entries: orderedReplies(
-        orderedAnswers(this.all<Entry>("entries").concat(pending)),
+        orderedAnswers(entries.concat(pending)),
       )
         .filter((e) =>
           e.subject === "main"

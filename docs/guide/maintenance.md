@@ -576,7 +576,8 @@ the state directory. Include that directory in a backup. If a folder is
 missing, its conversation cannot continue. Restore it at the same path.
 
 Nothing is converted and the database version stays the same. The mark for
-General is an optional field in the existing record.
+General and the last line of a turn are optional fields in the existing
+records.
 
 v0.1.8 can open the same state. Before you start it, remove the `general`
 section from `config.json`, because it rejects unknown settings. It shows

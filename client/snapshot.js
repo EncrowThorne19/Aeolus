@@ -14,6 +14,8 @@
  *   as the top level of a Git repository. An older daemon omits it. Use cwd then.
  * @property {boolean} [general] It lives in the General directory and belongs
  *   to no project. Check this before key.
+ * @property {{ at: number, text?: string }} [last] When the user last wrote, and
+ *   one line about the last completed turn. Model output never moves the time.
  * @property {string | null} [model]
  * @property {{ adapter: string, level: string }} [effortPreference]
  * @property {string} [delegation] "off", or missing while delegation.yaml applies.
