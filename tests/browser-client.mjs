@@ -153,7 +153,12 @@ export async function enter(page, title) {
  */
 export async function navigate(page, id) {
   await openDrawer(page);
-  await page.getByTestId("panel-left").getByTestId(id).click();
+  const panel = page.getByTestId("panel-left");
+  await panel.getByTestId(id).click();
+  // A drawer that closes looks open for some frames. Leave none to the next
+  // call. A phone has a view in its place and a wide window a panel.
+  const { width } = page.viewportSize();
+  if (width >= 600 && width < 800) await panel.waitFor({ state: "hidden" });
   const scope = await enter(page);
   // The last place stays until the drawer is out of the way.
   await page.getByTestId("leaving").waitFor({ state: "detached" });

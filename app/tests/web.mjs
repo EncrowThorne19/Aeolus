@@ -205,18 +205,20 @@ async function floating(page, item, phone, capture, swipe) {
     await item("open-float").click();
     await float.waitFor();
     const [place] = await boxes(page, choice("float"));
-    assert(near(place.right, width) && near(place.bottom, height));
-    if (!phone) assert.equal(place.width, 640);
-    // The header of the screen stays, or a strip of it.
-    assert(phone ? place.y > 30 && place.y < 70 : near(place.y, 56), place.y);
+    const { x, y, right, bottom } = place;
+    // It stands in the middle of a wide window and leaves a strip above it on
+    // a phone.
+    if (phone) assert(x === 0 && near(right, width) && near(bottom, height));
+    else assert(near(x, width - right) && near(y, height - bottom));
+    assert.equal(place.width, phone ? width : 760);
+    assert(phone ? y > 30 && y < 70 : y >= 55, "It begins at " + y);
     return place;
   }
-  const { x, y } = await open();
-  assert.equal(x, phone ? 0 : width - 640);
+  const { x, y, bottom } = await open();
   await page.getByRole("dialog", { name: "Floating screen" }).waitFor();
   // What it shows scrolls inside and its field stays at the end.
   const [field] = await boxes(page, choice("float-field"));
-  assert(field.bottom <= height && field.bottom > height - 40);
+  assert(field.bottom <= bottom && field.bottom > bottom - 40);
   await capture("float");
   await item("float-toast").click();
   const message = page.getByText("Below the heading");
