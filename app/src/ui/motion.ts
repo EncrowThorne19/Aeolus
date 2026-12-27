@@ -46,7 +46,9 @@ export const flight = { open: 440, close: 360 };
  * The value of some frames ago. What closes is seen to move first, and only
  * after that the page below takes part again. A browser then computes the style
  * of everything in it anew, which would hold up these frames. Whoever uses
- * the keys needs the focus there for the next one, so then nothing waits.
+ * the keys needs the focus there for the next one, so then nothing waits. A
+ * tab that is not in front draws one frame in a second. The page does not wait
+ * for these, because what closes is gone by then.
  */
 export function usePainted<T extends object | string | undefined>(value: T) {
   const still = useReducedMotion();
@@ -58,7 +60,11 @@ export function usePainted<T extends object | string | undefined>(value: T) {
       if (!--frames) return setPainted(value);
       frame = requestAnimationFrame(next);
     });
-    return () => cancelAnimationFrame(frame);
+    const timer = setTimeout(() => setPainted(value), durations.close);
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
+    };
   }, [value]);
   return painted;
 }
