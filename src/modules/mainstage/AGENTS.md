@@ -30,6 +30,7 @@ the project's final result.
 - Bind console follow-ups to their original question even after other turns complete. Keep internal decision payloads out of inference.
 - Retain full reports in the ledger. Read a visible architect reply on demand against the pre-turn snapshot. Validate its conversation before and after inference. A report reader may return text or the bare `send_to_conversation`, which sends the user's own words to the conversation that was read. Never give that tool an argument. Pass bounded conclusions, direct replies and relevant references to inference.
 - Scope console preferences and skill selection to one exchange. Validate the exact name and exchange ID. Exclude skill loading from the second call, summaries and titles.
+- `overview.ts` writes the answer about all projects without a model. Keep it out of every model request and record the listed conversations, or a deletion leaves their texts behind.
 - Keep title generation independent of routing. Use bounded visible evidence and discard late suggestions after a manual name change. Accept a plain title or a JSON object with one, and ask for nothing else.
 - `titles.ts` also refreshes an automatic title when `titleTurns` is due. Record the attempt before the request and keep `generated` while it runs, so that no crash repeats it or loses the title. Send the current title only as part of the untrusted sample.
 - Share in-flight compaction. Advance the settled prefix and late-event cursor only on a valid summary and matching version.
@@ -45,7 +46,7 @@ the project's final result.
 
 ## Verification
 
-Run `node --test tests/console-progress.test.ts tests/console-thinking.test.ts tests/console-report.test.ts tests/console-hints.test.ts tests/console-places.test.ts tests/path-references.test.ts tests/stage-daemon.test.ts tests/fork.test.ts tests/daemon.test.ts tests/adoption.test.ts tests/semantic-routing.test.ts tests/console-questions.test.ts tests/removal.test.ts tests/archive-console.test.ts tests/architect-turns.test.ts tests/titles.test.ts`.
+Run `node --test tests/console-progress.test.ts tests/console-thinking.test.ts tests/console-report.test.ts tests/console-hints.test.ts tests/console-places.test.ts tests/console-overview.test.ts tests/path-references.test.ts tests/stage-daemon.test.ts tests/fork.test.ts tests/daemon.test.ts tests/adoption.test.ts tests/semantic-routing.test.ts tests/console-questions.test.ts tests/removal.test.ts tests/archive-console.test.ts tests/architect-turns.test.ts tests/titles.test.ts`.
 Exercise reversed completion, a gap during compaction, a late report,
 ambiguous follow-ups, repeated lookups, work in the same turn as a closure
 report, adjacent path text and a restart. Inspect the next model input and

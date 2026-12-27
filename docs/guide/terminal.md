@@ -87,7 +87,8 @@ console sends your question to the architect of that conversation. Say so if
 you do not want that. Ask for the next page of a long report or name
 the conversation if several replies fit. To check the current project
 again, ask for fresh verification. A status check shows the current state without repeating the
-report. Open the subject to choose the recipient explicitly. The console
+report. Ask "How are all my projects going?" for an overview: each
+conversation with its state, its last result and when you last wrote. Open the subject to choose the recipient explicitly. The console
 shows these messages as folded turns and can later find their topics
 using [local retrieval](../specs/13-subject-retrieval.md).
 
@@ -308,8 +309,9 @@ titles of up to three recently deleted conversations, so that it does not
 continue them. To work on the topic again, ask for a new conversation.
 
 Aeolus finds console messages by their link to the conversation, not by
-their words. A general question, a status list or a follow-up that only
-mentions the project stays visible and can still reach the console model.
+their words. A general question or a follow-up that only mentions the project
+stays visible and can still reach the console model. An overview that listed
+the conversation loses its text.
 
 To remove the current native conversation as well, say so explicitly.
 

@@ -74,8 +74,8 @@ const descriptions: Record<keyof typeof schemas, string> = {
   answer_question:
     "Propose the current message as a reply to one listed questionId for user confirmation. Omit the ID if ambiguous.",
   cancel_run: "Show the cancellation command only if explicitly asked",
-  subject_list: "Show subjects and their status",
-  subject_status: "Show only the current run state when explicitly requested.",
+  subject_list: "Show all conversations by project with state and last result",
+  subject_status: "Show only the current run state",
   inbox_list: "Show unread replies, questions, confirmations and reviews",
 };
 const definitions = (Object.keys(schemas) as (keyof typeof schemas)[]).map(

@@ -96,7 +96,8 @@ The prompt states one order of decisions. The first rule that applies wins.
 | `answer_question` | Propose the original message as an answer to a visible question. Without a target show the explicit reply command. |
 | `cancel_run` | Show the cancellation command for each eligible run of the proposed subject. |
 | `read_report` | Retrieve one page of a visible architect reply. The second request answers from it or passes the message on to its subject. |
-| `subject_list`, `subject_status`, `inbox_list` | Read task state or pending [inbox items](12-session-management.md) locally. A single status shows the title, state and any pending action. A live client quota wait includes its next retry time. |
+| `subject_list` | Show an [overview](#overview-of-all-projects) of all projects, written locally. |
+| `subject_status`, `inbox_list` | Read task state or pending [inbox items](12-session-management.md) locally. A single status shows the title, state and any pending action. A live client quota wait includes its next retry time. |
 
 Report reading is scoped to a suggested subject, a recent subject or the
 latest visible architect reply (including direct project chats) and the entries
@@ -345,6 +346,24 @@ and late project events are tracked separately so a late result can still
 reach the next turn. Compaction changes the input to inference while the
 original records remain in storage. An interrupted inference is surfaced
 to the user without silently resending the request.
+
+### Overview of all projects
+
+A question about the progress of all projects needs neither an architect nor
+a model that repeats what it read. The daemon writes the answer from the
+current records. The fast model does not see it, now or later.
+
+- One block for each project with its name and directory, and General at the
+  end. The project that the user wrote to last comes first, and so does the
+  conversation within its block.
+- One entry for each conversation: the title, the state, a waiting question
+  or quota wait with its ID, the age of the user's last message and the
+  first line of the last completed turn. Two equal titles in a block also
+  show the subject ID.
+- At most twelve projects and five conversations each, with the number of
+  those left out. Work that runs or waits is always listed.
+- Record the listed subjects with the answer. A deletion of one of them
+  replaces the whole text, because it can quote the conversation.
 
 ### Archived conversations
 

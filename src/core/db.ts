@@ -110,7 +110,8 @@ export type Exchange = {
   sources?: string[];
   prior?: string;
   candidates?: string[];
-  // The answer names these archived conversations. A deletion looks here.
+  // The answer shows these conversations: archived ones that it offers or all
+  // that an overview lists. A deletion looks here. Their texts go with them.
   archived?: string[];
   clarify?: "project" | "subject" | "question" | "dependency" | "cancel";
   // The answer previews the request that was sent. After an adoption the

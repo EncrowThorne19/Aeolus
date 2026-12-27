@@ -3,6 +3,7 @@
 // receives names, ages and one masked line, never a directory.
 import { basename, dirname } from "node:path";
 import { homedir } from "node:os";
+import { fit, visible } from "../../contracts/display-line.ts";
 import { canonical } from "../../core/config.ts";
 import {
   earlierRoles,
@@ -113,3 +114,67 @@ export function shownPath(cwd: string) {
 }
 export const sameName = (a: string, b: string) =>
   a.toLowerCase() === b.toLowerCase();
+
+const shownProjects = 12;
+const shownConversations = 5;
+
+// All conversations by project as Markdown, General last, the ones used last
+// first. A long list is cut, but never where something runs or waits.
+// `status` gives the state of a conversation in the words of a single one.
+export function overview<T extends Subject>(
+  subjects: readonly T[],
+  known: ReadonlyMap<string, Activity>,
+  status: (s: T) => string[],
+) {
+  const at = (s: T) => known.get(s.id)?.at ?? 0;
+  const busy = (s: T) => known.get(s.id)?.state !== "idle";
+  const cut = <R>(rows: R[], limit: number, active: (row: R) => boolean) => {
+    const shown = rows.filter((row, i) => i < limit || active(row));
+    return { shown, more: rows.length - shown.length };
+  };
+  const names = new Map(projects(subjects, known).map((p) => [p.cwd, p.name]));
+  const groups = new Map<string, T[]>();
+  for (const s of subjects.toSorted((a, b) => at(b) - at(a))) {
+    const key = s.general ? "" : s.cwd;
+    groups.set(key, [...(groups.get(key) ?? []), s]);
+  }
+  const general = groups.get("");
+  groups.delete("");
+  const listed: string[] = [];
+  const block = (heading: string, rows: T[]) => {
+    const { shown, more } = cut(rows, shownConversations, busy);
+    listed.push(...shown.map((s) => s.id));
+    return [
+      heading,
+      ...shown.map((s) => {
+        const { at, last } = known.get(s.id) ?? {};
+        const same = rows.some((o) => o !== s && sameName(o.title, s.title));
+        const facts = [
+          plain(s.title),
+          ...(same ? [s.id] : []),
+          ...status(s).map(plain),
+          ...(at ? [age(at) + " ago"] : []),
+        ];
+        return "- " + facts.join(" · ") + (last ? "  \n  " + last : "");
+      }),
+      ...(more ? [`- ${more} more`] : []),
+    ].join("\n");
+  };
+  const { shown, more } = cut([...groups], shownProjects, ([, rows]) =>
+    rows.some(busy),
+  );
+  const blocks = shown.map(([cwd, rows]) => {
+    const path = "`" + shownPath(cwd).replaceAll("`", "'") + "`";
+    const name = names.get(cwd);
+    return block(name ? `**${plain(name)}** · ${path}` : path, rows);
+  });
+  if (more) blocks.push(`${more} more projects`);
+  if (general) blocks.push(block("**General**", general));
+  return { text: blocks.join("\n\n"), listed };
+}
+// Titles, questions and folder names are no Markdown. A question can be long.
+const plain = (text: string) =>
+  fit(visible(text).replace(/\s+/gu, " ").trim(), 240).replace(
+    /[\\`*_[\]<>|~]/gu,
+    "\\$&",
+  );

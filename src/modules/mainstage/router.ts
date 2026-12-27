@@ -25,6 +25,7 @@ import { chooseSubject } from "./management.ts";
 import {
   activity,
   age,
+  overview,
   projects,
   sameName,
   shownPath,
@@ -756,36 +757,42 @@ export class Router {
       return { kind: "status", answer: items.join("\n") || "No pending items" };
     }
     const runs = this.db.all<Run>("runs");
-    const lines = this.topics
-      .filter((t) => !id || t.id === id)
-      .flatMap((t) => {
-        const r = runs.findLast((r) => r.subject === t.id && !r.parent);
-        const detail =
-          r?.status === "waiting_quota"
-            ? (r.quotaWait?.availability === "setup"
-                ? "Check architect sign-in and configuration"
-                : r.quotaWait?.availability
-                  ? "Waiting for architect availability"
-                  : "Waiting for architect quota") +
-              (r.quotaWait?.checkAt
-                ? " · next check " + new Date(r.quotaWait.checkAt).toISOString()
-                : "") +
-              " · cancel " +
-              r.id
-            : r?.status === "waiting" &&
-                r.question &&
-                this.questions.some((q) => q.id === r.id)
-              ? questionKey(r) + " · " + r.question
-              : nativeWait(r);
-        const label = id ? [t.title] : [t.id, t.title, t.cwd];
-        return [
-          [...label, r?.status ?? "idle", detail].filter(Boolean).join(" · "),
-        ];
-      });
-    return {
-      kind: "status",
-      answer: lines.join("\n") || "No matching subjects",
+    const status = (t: Topic) => {
+      const r = runs.findLast((r) => r.subject === t.id && !r.parent);
+      const detail =
+        r?.status === "waiting_quota"
+          ? (r.quotaWait?.availability === "setup"
+              ? "Check architect sign-in and configuration"
+              : r.quotaWait?.availability
+                ? "Waiting for architect availability"
+                : "Waiting for architect quota") +
+            (r.quotaWait?.checkAt
+              ? " · next check " + new Date(r.quotaWait.checkAt).toISOString()
+              : "") +
+            " · cancel " +
+            r.id
+          : r?.status === "waiting" &&
+              r.question &&
+              this.questions.some((q) => q.id === r.id)
+            ? questionKey(r) + " · " + r.question
+            : nativeWait(r);
+      return [r?.status ?? "idle", detail].filter(Boolean) as string[];
     };
+    const topics = this.topics.filter((t) => !id || t.id === id);
+    if (!topics.length)
+      return { kind: "status", answer: "No matching subjects" };
+    if (id)
+      return {
+        kind: "status",
+        answer: topics.map((t) => [t.title, ...status(t)].join(" · ")).join(),
+      };
+    // The model took its time. Show the state of now.
+    const { text, listed } = overview(
+      topics,
+      activity(this.db, topics),
+      status,
+    );
+    return { kind: "status", answer: text, archived: listed };
   }
 
   // A free-text question may be answered with a workspace. Fixed
