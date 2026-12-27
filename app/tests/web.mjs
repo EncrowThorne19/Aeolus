@@ -264,6 +264,40 @@ async function floating(page, item, phone, capture, swipe) {
   await gone();
 }
 
+/**
+ * A tab that is not in front draws one frame in a second. What lies behind a
+ * question that was closed takes part again long before the fourth of them.
+ */
+async function rarely(address) {
+  const page = await browser.newPage({
+    viewport: { width: 1360, height: 852 },
+  });
+  page.setDefaultTimeout(5000);
+  page.on("pageerror", (error) => problems.push(`rarely: ${error}`));
+  const item = (id) => page.getByTestId(id);
+  await page.goto(address);
+  await item("ask").click();
+  await item("confirm").waitFor();
+  const covered = () =>
+    item("ask").evaluate((node) => !!node.closest("[inert]"));
+  assert(await covered(), "The question covers nothing");
+  // A press and not a key, which waits for no frame at all. From within the
+  // page, because the mouse of the test waits for frames as well.
+  const time = await page.evaluate(async () => {
+    window.requestAnimationFrame = (run) =>
+      setTimeout(() => run(performance.now()), 1000);
+    const find = (id) => document.querySelector(`[data-testid="${id}"]`);
+    const began = performance.now();
+    find("dismiss").click();
+    while (find("ask").closest("[inert]") && performance.now() - began < 3000)
+      await new Promise((next) => setTimeout(next, 10));
+    return performance.now() - began;
+  });
+  assert(time < 900, `The page took part again after ${time} ms`);
+  await page.close();
+  console.log("ok a page that is seldom drawn is not held by what closed");
+}
+
 /** What a change shows on its way, with a clock that only this test moves. */
 async function motion(address) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
@@ -894,6 +928,7 @@ try {
     await page.close();
     console.log("ok", name);
   }
+  await rarely("http://" + served.listen + "/");
   await motion("http://" + served.listen + "/");
   await glass("http://" + served.listen + "/");
   assert.deepEqual(problems, []);
