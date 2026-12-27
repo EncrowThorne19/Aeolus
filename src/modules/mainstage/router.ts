@@ -22,7 +22,14 @@ import {
   search as searchArchive,
 } from "./archive.ts";
 import { chooseSubject } from "./management.ts";
-import { activity, age, projects, sameName } from "./overview.ts";
+import {
+  activity,
+  age,
+  projects,
+  sameName,
+  shownPath,
+  type Project,
+} from "./overview.ts";
 import type { Lookup, Attachment } from "../sessions/external.ts";
 import { excerpt } from "../../contracts/work.ts";
 import { parseQuestion, type Form } from "../../contracts/question.ts";
@@ -63,6 +70,10 @@ type Addresses = {
 // A few lines about each conversation must not cost the history. They get
 // this many tokens even if the console then has to summarize earlier.
 const described = 1024;
+
+const generalChoice = "General";
+const placeQuestion =
+  "Which project should receive this request? Choose one, or General for work without project files. You can also reply with the name of a project or give one directory (absolute or ~/), on its own or in a sentence. Quote paths containing spaces.";
 
 type Clues = { ids?: string[]; urls?: string[]; names?: string[] };
 type Topic = Subject & { clues?: Clues };
@@ -487,7 +498,44 @@ export class Router {
     const [found, ...others] = this.known.projects.filter((p) =>
       sameName(p.name, name),
     );
-    if (found && !others.length && this.names.has(found.name)) return found;
+    if (
+      found &&
+      !others.length &&
+      (this.names.has(found.name) || word(this.evidence, found.name))
+    )
+      return found;
+  }
+  // The whole message is one place that the console knows: General, the name
+  // of a project or the directory as a choice shows it.
+  private get place(): { general: true } | Project | undefined {
+    if (sameName(this.text, generalChoice)) return { general: true };
+    return (
+      this.project(this.text) ??
+      this.known.projects.find((p) => shownPath(p.cwd) === this.text)
+    );
+  }
+  // At most four projects, those that fit the message first, and General.
+  // Anything else can be typed.
+  private get places(): Form {
+    const fitting = this.suggested.flatMap(
+      (t) => this.known.projects.find((p) => p.cwd === t.cwd) ?? [],
+    );
+    const usable = ({ cwd }: Project) => {
+      const path = shownPath(cwd);
+      if (path.length > 160 || path !== path.trim() || /\p{Cc}/u.test(path))
+        return false;
+      try {
+        return checkedDirectory(cwd) === cwd;
+      } catch {
+        return false;
+      }
+    };
+    const found: string[] = [];
+    for (const p of new Set([...fitting, ...this.known.projects])) {
+      if (found.length === 4) break;
+      if (usable(p)) found.push(shownPath(p.cwd));
+    }
+    return { choices: [...found, generalChoice], custom: true };
   }
   private readTarget?: Topic;
   get canRead() {
@@ -656,6 +704,7 @@ export class Router {
     clarify: "project" | "subject" | "dependency" | "question",
     sources = [...this.linked.map((p) => p.id), this.x.id],
     prior?: string,
+    subject?: string,
   ): Plan {
     const explicit = this.scoped.length ? this.scoped : this.matches;
     let choices = this.topics.length <= 12 ? this.topics : this.recipients;
@@ -667,9 +716,12 @@ export class Router {
         kind: "ask",
         answer: "Which project or earlier topic should I continue?",
       };
+    // A request that belongs to a conversation cannot go to another place.
     const answer =
       clarify === "project"
-        ? projectQuestion
+        ? subject
+          ? projectQuestion
+          : placeQuestion
         : clarify === "dependency"
           ? "The previous request has no subject yet. Wait or specify a subject ID."
           : clarify === "question"
@@ -685,6 +737,8 @@ export class Router {
       answer,
       sources,
       prior,
+      subject,
+      form: clarify === "project" && !subject ? this.places : undefined,
       candidates: clarify === "subject" ? choices.map((t) => t.id) : undefined,
       bindings: clarify === "subject" ? choices.map(binding) : undefined,
     };
@@ -774,6 +828,23 @@ export class Router {
         // Preserve it verbatim even when it contains whitespace or quotes.
         const bound = this.topics.find((t) => t.id === p.subject)?.cwd;
         const selected = bound !== undefined && this.text === bound;
+        const place = p.subject ? undefined : this.place;
+        if (place)
+          return this.resolve({
+            name: "dispatch_to_subject",
+            exchangeId: this.x.id,
+            replyTo: p.id,
+            directoryAnswer: true,
+            newTopic: {
+              title: this.requested(p).slice(0, 80),
+              // Two projects can share a name, never a directory.
+              ...("general" in place
+                ? place
+                : shownPath(place.cwd) === this.text
+                  ? { cwd: this.text }
+                  : { project: place.name }),
+            },
+          });
         if (
           !selected &&
           !isHome(this.text) &&
@@ -928,8 +999,12 @@ export class Router {
   }
   retryDirectory(source: Exchange) {
     return this.bind({
-      ...this.ask("project", source.sources ?? [source.id], source.prior),
-      subject: source.subject,
+      ...this.ask(
+        "project",
+        source.sources ?? [source.id],
+        source.prior,
+        source.subject,
+      ),
       waitingFor: source.waitingFor,
       consumes: source.id,
     });
@@ -1166,7 +1241,9 @@ export class Router {
           open &&
           !replyTo &&
           !x.respondingTo &&
-          directoryReply(this.text, newTopic?.cwd ?? proposal.cwd)
+          (directoryReply(this.text, newTopic?.cwd ?? proposal.cwd) ||
+            isHome(this.text) ||
+            this.place)
         )
           throw new InvalidDispatch(
             "Identify the directory question before dispatch.",
@@ -1236,7 +1313,8 @@ export class Router {
         // Keep local choices out of the worker request, including retries.
         const choice =
           (prior?.clarify === "subject" && this.text === subjectId) ||
-          (resolvingProject && x.respondingTo && target);
+          (resolvingProject && x.respondingTo && target) ||
+          (resolvingProject && !target && this.place);
         const sources = choice ? previous : [...previous, x.id];
         // Rejected directory attempts stay visible in the ledger but must
         // never become instructions or select a different subject on retry.
@@ -1247,9 +1325,9 @@ export class Router {
               "project",
               resolvingProject ? previous : sources,
               reply,
+              subject,
             ),
             consumes: replyTo,
-            subject,
           };
           if (!target || subject !== target.id) return plan;
           return {
@@ -1337,8 +1415,12 @@ export class Router {
           !target &&
           isHome(cwd) &&
           (pathEvidence(this.text) || pathEvidence(this.text, "~/"));
+        // The same holds for General and for a project that the answer names.
+        const named =
+          (!!newTopic?.general || (project && word(this.text, project.name))) &&
+          pathEvidence(this.text);
         if (resolvingProject && !directoryReply(this.text, cwd)) {
-          if (!cwd || !(home || pathEvidence(this.text, cwd))) {
+          if (!(home || named || (cwd && pathEvidence(this.text, cwd)))) {
             if (proposal.directoryAnswer)
               throw new InvalidDispatch(
                 "Check the exact directory in the reply.",

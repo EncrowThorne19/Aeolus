@@ -224,10 +224,28 @@ same address. The fast model supplies the exact directory and sets
 request or a question mentioning a path cannot authorize earlier work.
 Check the single literal path against the reply, then verify the real
 directory and read and search permissions again at dispatch.
-A reply of `~` or `~/` selects the home directory. If a reply names it in
-words of any language, the model can propose `~` with `directoryAnswer`. The
-daemon accepts that only for new work, without another path or a question in
-the reply. No other directory can come from the model alone.
+
+The question for the place of new work is a choice. It offers up to four
+known projects by their directories, those of the search matches first and
+then the ones used last, and General. Leave out a directory that cannot be
+used now. A custom answer stays possible. A question that is bound to a
+subject offers no other place.
+
+| Answer | Place | Model call |
+| --- | --- | --- |
+| A choice, its exact text or the name of a known project as the whole reply | That project or General. The original request goes out alone. | None if the reply is addressed. |
+| `~`, `~/` or one path as the whole reply | That directory. | None if the reply is addressed. |
+| A sentence with one directory | That directory, by its literal text. | One, with `directoryAnswer`. |
+| A sentence with the name of a known project | That project. The reply must contain the name. | One, with `directoryAnswer`. |
+| Words for the home directory in any language | The model proposes `~`. | One, with `directoryAnswer`. |
+| Words for work without a project | The model proposes `general`. | One, with `directoryAnswer`. |
+
+Another path or a question in the reply asks again. No directory other than
+the home directory can come from the model alone. A path or a name that is
+the whole message is never sent as work while the question is open. If the
+model does not link it, it gets one correction. A choice whose directory
+changed asks again. An open question of a version without choices keeps
+working with a typed answer.
 
 Allow one correction of a malformed dispatch for the same open question.
 If still ambiguous, ask again. A failed attempt stays in the transcript

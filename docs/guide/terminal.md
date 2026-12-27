@@ -60,9 +60,16 @@ If a path might refer to a different project, open the question with
 `Space n` and Enter. Review the suggested directory. Press Space then Enter to send
 the original request there, or `N` to decline and start a separate request.
 
-When the console asks where to work, reply with one directory, such as
-`~/demo` or `Use ~/demo for this task`. Quote a path containing spaces.
-Reply `~` for your home directory, or name it in your own words.
+When the console asks where to work, open the question in `Space n` and
+choose one of the offered projects or **General** for work without project
+files. The console then sends your original request there. You can also type
+a reply, here or in the console:
+
+- the name of a project that Aeolus knows
+- one directory, such as `~/demo` or `Use ~/demo for this task`. Quote a path
+  containing spaces.
+- `~` for your home directory, or its name in your own words
+
 If another conversation has taken focus, answer the original question in
 `Space n`. A separate question
 about a directory does not confirm the earlier request. You can also

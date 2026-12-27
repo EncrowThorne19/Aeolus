@@ -65,7 +65,10 @@ valid. Bound prompts and options. Validate selections against the stored
 question. Show the full prompt before accepting a decision.
 
 Bind console clarifications to their source exchange. Preserve the
-[directory answer checks](03-mainstage.md#routing-rules). An architect
+[directory answer checks](03-mainstage.md#routing-rules). The question for
+the place of new work offers known projects and General and accepts custom
+text. Check a chosen project like a typed directory, because it can change
+while the question is open. An architect
 answer belongs to the waiting run. Keep existing explicit commands and
 restore the same question on rejected delivery. Do not hold a worker,
 workspace or model request open while awaiting input. Other subjects and

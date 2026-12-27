@@ -102,5 +102,14 @@ export function projects(
     return { cwd, name: parent ? parent + "/" + name : name };
   });
 }
+// A directory as the user reads it. It means the same if it is typed.
+export function shownPath(cwd: string) {
+  const home = canonical(homedir());
+  return cwd.startsWith(home + "/")
+    ? "~" + cwd.slice(home.length)
+    : cwd === home
+      ? "~/"
+      : cwd;
+}
 export const sameName = (a: string, b: string) =>
   a.toLowerCase() === b.toLowerCase();

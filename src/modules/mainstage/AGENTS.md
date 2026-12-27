@@ -14,7 +14,7 @@ the project's final result.
 - Validate reference paths against current user text. Apply them only to the dispatch workspace check. Preserve complete messages and never treat a reference as a project or permission.
 - Keep topic search available when a request quotes files or logs. Check copied lines only against the selected subject's preceding reply. Never add raw reports to routing prompts for this check.
 - Ask nothing because of an ordinary slash. An absolute path needs a first folder that exists. List `/` at most once for each check and open nothing else.
-- Bind a directory answer to its open console question or project clarification. Require a literal path and explicit model intent for prose. The home directory is the one place that the model may name for the user, and only in an answer to the question for a directory. Offer the bound workspace in the inbox when available. Keep local choices and rejected replies out of architect instructions.
+- Bind a directory answer to its open console question or project clarification. Require a literal path and explicit model intent for prose. The home directory is the one directory that the model may name for the user, and only in an answer to the question for a directory. A project in such an answer needs its literal name. A choice or a bare name sends the original request alone. Offer the bound workspace in the inbox when available. Keep local choices and rejected replies out of architect instructions.
 - A full resubmission may retire one obsolete project reminder only when it
   passes dispatch validation on its own. Recheck the source, notice and
   directory in the dispatch transaction. Never compile the earlier request.

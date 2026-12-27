@@ -679,7 +679,7 @@ export class MainStage {
           "ms:" + (plan.receipt ?? x.id),
           JSON.stringify({ path, body }),
           () => {
-            if (plan.receipt || (plan.sources && plan.sources.length > 1)) {
+            if (plan.receipt || plan.sources?.some((id) => id !== x.id)) {
               const used = db
                 .all<Exchange>("exchanges")
                 .some(
