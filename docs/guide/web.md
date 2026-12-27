@@ -30,7 +30,7 @@ Settings. In a project it shows that conversation alone. Select a run to open it
 there already. Select a native helper or worker to inspect its current attempt.
 Its details can also stop or redirect the work and lead to its conversation.
 The clock at the top of the panel and **Actions → Activity history** open older
-runs. It starts with the latest 20. **Earlier runs** shows more of them. Use
+runs. It starts with the latest 20 and adds older ones as you scroll. Use
 Ctrl+K or Command+K to find a title, directory or message. The search begins
 with the projects you used last. After typing, choose **All**, **Projects**
 or **Messages**. The arrow keys move through the results and Enter in the

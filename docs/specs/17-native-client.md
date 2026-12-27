@@ -329,6 +329,9 @@ themselves, because the client has all of them already:
   reader rests at the end again with more than four pages. Each page makes every
   later snapshot take longer to draw.
 
+The activity history adds the next runs in the same way before its end is on the
+screen.
+
 A sheet on a phone stands on the lower edge. When its content needs another
 height, its upper edge moves there while the buttons below stay in place. A
 dialog keeps its upper edge instead. A confirmation uses the same lower

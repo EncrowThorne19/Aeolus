@@ -133,6 +133,7 @@ Import them from `src/ui`. The comments there describe the properties.
   `float` it is a whole screen above the one it was opened from, in the middle
   of a wide window. What it shows keeps clear of the lower edge by itself.
   It is visible in its first frame, so draw what takes long after that one.
+  `onEnd` asks for the next part of a long list before the reader sees its end.
   `useCover()` counts only what is above the caller, so a floating screen is
   covered by a question and not by itself. Read it in an event or subscribe to
   it in an effect, and the caller is not drawn for it. A part that has just been

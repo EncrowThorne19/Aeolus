@@ -68,6 +68,11 @@ type Look = {
    * the web the browser does this by itself.
    */
   steady?: boolean;
+  /**
+   * Less than a screen of the content is left below, or all of it is on the
+   * screen. Asked once for each height of the content, to add to it.
+   */
+  onEnd?: () => void;
   /** Rows to choose from. On a wide window they open below MenuPlace. */
   menu?: boolean;
   /** One height whatever it shows. The content fills it and scrolls itself. */
@@ -517,6 +522,16 @@ const LayerView = memo(function LayerView(props: {
     drawer && !fixed && opened.current && sheetFrame(opened.current, room);
   const grown = frame ? frame - height : 0;
 
+  // How far the content is scrolled, and whether it was asked for more.
+  const scrolled = useRef(0);
+  const asked = useRef(false);
+  const extend = () => {
+    const seen = height - (menu ? 0 : size.head) - foot;
+    if (asked.current || size.content - scrolled.current > 2 * seen) return;
+    asked.current = true;
+    layer.onEnd?.();
+  };
+
   const lift = useRef(new Animated.Value(0)).current;
   useBack(!leaving, () => layer.onClose());
   const replaces = useRef(false);
@@ -550,6 +565,14 @@ const LayerView = memo(function LayerView(props: {
     if (motion.shown && !leaving && heading.current)
       AccessibilityInfo.sendAccessibilityEvent?.(heading.current, "focus");
   }, [motion.shown]);
+  // Content that does not fill the sheet never scrolls. Draw nothing more
+  // while the sheet is still on its way.
+  useEffect(() => {
+    asked.current = false;
+    if (!layer.onEnd || !motion.shown || leaving) return;
+    const timer = setTimeout(extend, arrival);
+    return () => clearTimeout(timer);
+  }, [!layer.onEnd, motion.shown, leaving, size.content, height]);
   // On first layout and when the keyboard resizes the frame, align the
   // body with its footer at once. Animate content changes in between.
   useLayoutEffect(() => lift.setValue(grown), [frame]);
@@ -712,6 +735,14 @@ const LayerView = memo(function LayerView(props: {
                     }
                     onContentSizeChange={(_, height) =>
                       measure("content", height)
+                    }
+                    scrollEventThrottle={16}
+                    onScroll={
+                      layer.onEnd &&
+                      ((event) => {
+                        scrolled.current = event.nativeEvent.contentOffset.y;
+                        extend();
+                      })
                     }
                   >
                     {children}

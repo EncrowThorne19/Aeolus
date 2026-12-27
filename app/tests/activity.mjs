@@ -14,7 +14,7 @@ import {
 } from "node:fs";
 import { chromium } from "playwright-core";
 import { encodeSaved } from "../../client/saved.js";
-import { enter, leave } from "../../tests/browser-client.mjs";
+import { enter, leave, until } from "../../tests/browser-client.mjs";
 import { freeAddress } from "../../tests/client-fixture.ts";
 import { setup } from "../../tests/fixture.ts";
 import { serveExport } from "./serve.mjs";
@@ -816,6 +816,8 @@ async function synthetic() {
   });
   runs = Array.from({ length: 45 }, (_, i) => past(i));
   app.publish();
+  // Twenty of them fill the sheet twice.
+  await app.page.setViewportSize({ width: 390, height: 600 });
   await app.history();
   const shown = app.item(/^run-/);
   await app.item("run-past44").waitFor();
@@ -835,13 +837,36 @@ async function synthetic() {
   app.publish();
   await app.item("run-past45").waitFor();
   assert.equal(await shown.count(), 21);
-  await app.item("run-past25").waitFor();
-  await app.item("earlier").click();
-  await app.item("run-past5").waitFor();
-  await app.item("earlier").click();
-  // The daemon has runs of its own.
-  await app.item("run-past0").waitFor();
-  assert.equal(await app.item("earlier").count(), 0);
+  // The next twenty come before the reader sees the last one, and only then.
+  const last = app.item("run-past25");
+  await last.waitFor();
+  await app.page.waitForTimeout(600);
+  assert.equal(await shown.count(), 21);
+  const { height } = app.page.viewportSize();
+  await app.page.mouse.move(195, height / 2);
+  const down = async (id) => {
+    for (let i = 0; i < 99 && !(await app.item(id).count()); i++) {
+      const { y } = await last.boundingBox();
+      assert(id !== "run-past5" || y > height, "the end was on the screen");
+      await app.page.mouse.wheel(0, 100);
+      await app.page.waitForTimeout(50);
+    }
+    return shown.count();
+  };
+  assert.equal(await down("run-past5"), 41);
+  await down("run-past0");
+  // The daemon has runs of its own, and this is all.
+  const all = (await f.api()).runs.length + runs.length;
+  await app.page.mouse.wheel(0, 1e5);
+  await until(async () => (await shown.count()) === all, "every run");
+  await app.item("close").click();
+  await shown.first().waitFor({ state: "detached" });
+  // Twenty of them do not fill this window twice. It needs no scrolling.
+  await app.page.setViewportSize({ width: 390, height: 1200 });
+  await app.history();
+  await until(async () => (await shown.count()) === 40, "a full window");
+  await app.page.waitForTimeout(600);
+  assert.equal(await shown.count(), 40);
   await app.close();
   step("the history opens page by page");
 }

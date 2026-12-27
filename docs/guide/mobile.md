@@ -352,7 +352,7 @@ finished (including failures) and reported output tokens. Missing numbers stay
 blank.
 
 **History** beside the bar lists the latest 20 runs grouped by local date.
-**Earlier runs** at its end adds more. Use **Search activity** to find a
+Older ones appear as you scroll down. Use **Search activity** to find a
 project, task or agent in all known runs, including runs outside the first
 page. The settings of a project have the same list for that project alone.
 Press a run to open its details. At their lower edge you can stop a task,
