@@ -1385,6 +1385,9 @@ export class Router {
           (!target ||
             !(
               offered.includes(target) ||
+              // The model saw the last reply there. The user's words now go
+              // to the same conversation and to no other.
+              target === this.readTarget ||
               (prior && (prior.subject || prior.candidates))
             ))
         )

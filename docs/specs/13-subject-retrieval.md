@@ -90,8 +90,8 @@ embedding file needs a separate deletion policy.
 An ID alone says nothing, and a title is soon outdated. Describe every
 subject that a request may go to, whether local search found it or the
 console used it recently. The same description belongs to the latest visible
-architect reply if its subject is in neither list. That one can be read
-only.
+architect reply if its subject is in neither list. A message reaches that one
+only [after reading the reply](03-mainstage.md#routing-rules).
 
 | Field | Content |
 | --- | --- |

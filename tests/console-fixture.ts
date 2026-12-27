@@ -129,3 +129,6 @@ export function consoleFixture(
 export const call = (name: string, args: object): Inference => ({
   call: { name, arguments: args },
 });
+// The request after a report offers one other tool only.
+export const offers = ({ tools }: ModelRequest, name: string) =>
+  tools.some((tool) => tool.name === name);

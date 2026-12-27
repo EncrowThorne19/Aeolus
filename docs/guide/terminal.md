@@ -82,7 +82,9 @@ The console displays the full report for work it routed. For future
 requests Pi keeps the task reference, status and a short conclusion when
 available. Ask the console to translate the last reply, explain a section
 or outline a plan without starting work. It can retrieve a page of the
-original report on demand. Ask for the next page of a long report or name
+original report on demand. If the report does not contain what you ask, the
+console sends your question to the architect of that conversation. Say so if
+you do not want that. Ask for the next page of a long report or name
 the conversation if several replies fit. To check the current project
 again, ask for fresh verification. A status check shows the current state without repeating the
 report. Open the subject to choose the recipient explicitly. The console

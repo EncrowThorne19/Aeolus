@@ -95,7 +95,7 @@ The prompt states one order of decisions. The first rule that applies wins.
 | `ask_user` | Ask a question with optional single or multiple selections and a custom answer. |
 | `answer_question` | Propose the original message as an answer to a visible question. Without a target show the explicit reply command. |
 | `cancel_run` | Show the cancellation command for each eligible run of the proposed subject. |
-| `read_report` | Retrieve one page of a visible architect reply for a text-only fast answer. |
+| `read_report` | Retrieve one page of a visible architect reply. The second request answers from it or passes the message on to its subject. |
 | `subject_list`, `subject_status`, `inbox_list` | Read task state or pending [inbox items](12-session-management.md) locally. A single status shows the title, state and any pending action. A live client quota wait includes its next retry time. |
 
 Report reading is scoped to a suggested subject, a recent subject or the
@@ -103,9 +103,20 @@ latest visible architect reply (including direct project chats) and the entries
 before this exchange. It excludes child runs. The default is the latest
 architect reply. Select an earlier reply by its run or by counting back
 up to 99 replies. Pages start at 1 and contain up to 4,096 Unicode code
-points. The second inference receives the page as untrusted history with
-no tools. It cannot send project input, answer a decision or run commands.
-The binding is checked again before the direct reply is saved.
+points. The second inference receives the page as untrusted history.
+It can answer in text or call `send_to_conversation`, its only tool. That
+tool takes no arguments. The daemon sends the user's original message to the
+subject that was read, with every check of a normal dispatch: its binding,
+its visibility, paths in the message and a waiting question. So a report
+cannot choose a recipient, change the message, answer a decision or run
+commands. The binding is checked again before a direct reply is saved.
+
+Pass the message on when the report lacks what the user asks about this
+matter, or when the message orders, corrects or approves work. "Not enough
+evidence" is no answer while the architect could give one. Answer from the
+report if the user does not want the message sent. A subject without any
+reply yet can get the message in the same way. This is also the only way to
+the subject of the latest reply if the hints do not offer it otherwise.
 
 A request to translate, summarize, explain or reformat a report stays
 in the console. A language change alone refers to the preceding answer.
