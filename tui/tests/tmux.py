@@ -922,6 +922,101 @@ def test_daemon_routes():
         tree = screen("No delegation", keys=["Escape"], absent=("Finishing jobs", "Preview", "Delegation off"))
         show("e: Subjects panel after the review", tree)
 
+def answered(d, subject):
+    """Wait until the fixture architect has finished the turn."""
+    return d["until"](lambda s: any(r["subject"] == subject and r["status"] == "completed"
+                                    for r in s["runs"]), f"answer of {subject}")
+
+
+def test_daemon_rename():
+    """Rename a conversation with the built terminal and the real daemon."""
+    script = (ROOT / "tests/fixtures/interrupt.cjs").read_text()
+    with daemon_pane("aeolus-rename-", "codex", script, {"architect": {"adapter": "codex"}}) as d:
+        api, until, screen, select = d["api"], d["until"], d["screen"], d["select"]
+        assert "rename" in api()["features"]["subjects"]
+        subject = api("projects/create", text="hello", cwd=str(d["project"]))["subjectId"]
+        answered(d, subject)
+
+        def title():
+            return api()["subjects"][0]["title"]
+
+        def type_name(name):
+            d["run"]("send-keys", "-t", d["pane"], "-N", "80", "BSpace")
+            d["run"]("send-keys", "-t", d["pane"], "-l", name)
+
+        screen("r rename", keys=["Space", "e"], last=True)
+        # Aeolus chose the first name, so there is no way back to offer.
+        select("r", "Enter save · Esc close", absent=("Use an automatic name",))
+        type_name("Parser work")
+        screen("Renamed · Parser work", keys=["Enter"], absent=("Enter save",))
+        until(lambda s: s["subjects"][0]["title"] == "Parser work", "new name")
+        screen("  Parser work ")
+        # The daemon refuses a name that is too long. The dialog keeps it.
+        select("r", "Use an automatic name")
+        type_name("n" * 81)
+        shown = screen("Use a name of 1 to 80 characters", keys=["Enter"])
+        show("rename: refused by the daemon", shown)
+        assert title() == "Parser work"
+        screen("Renamed · " + "n" * 80, keys=["BSpace", "Enter"])
+        until(lambda s: s["subjects"][0]["title"] == "n" * 80, "longest name")
+        select("r", "Use an automatic name")
+        screen("Aeolus names this conversation again.", keys=["Tab", "Enter"])
+        # The console names it as soon as it can, which ends the manual name.
+        until(lambda s: s["subjects"][0]["title"] != "n" * 80, "automatic name")
+
+
+def test_daemon_places():
+    """Create conversations in General and in a completed path with the built
+    terminal and the real daemon."""
+    script = (ROOT / "tests/fixtures/interrupt.cjs").read_text()
+    with daemon_pane("aeolus-places-", "codex", script, {"architect": {"adapter": "codex"}}) as d:
+        api, until, screen, home = d["api"], d["until"], d["screen"], d["home"]
+        assert api()["features"]["projects"] == ["general", "directories"]
+        for name in ("places/one/src", "places/one more"):
+            (home / name).mkdir(parents=True)
+
+        def created(count):
+            return until(lambda s: len(s["subjects"]) == count, f"{count} conversations")["subjects"][-1]
+
+        def back():
+            screen("Subjects", keys=["Escape"], absent=("Preview",))
+            screen("m menu", keys=["C-h"], last=True)
+
+        screen("N new elsewhere", keys=["Space", "e"], last=True)
+        screen("General", "Search a project or type a path", keys=["N"])
+        screen("New conversation in General", keys=["Enter"], absent=("Search a project",))
+        screen("Preview", keys=[*"hello", "Enter"])
+        first = created(1)
+        answered(d, first["id"])
+        assert first["general"] is True and Path(first["cwd"]).is_dir(), first
+        back()
+        # n on it asks for General again. Both have a folder of their own.
+        screen("New conversation in General", keys=["n"])
+        screen("Preview", keys=[*"hello", "Enter"])
+        second = created(2)
+        answered(d, second["id"])
+        assert second["general"] is True and second["cwd"] != first["cwd"], second
+        back()
+        screen("▾ General 2")
+
+        screen("Search a project", keys=["N"])
+        screen("one", "one more", keys=[*"~/pl", "Tab"])
+        shown = screen("~/places/one/", "src", keys=["Down", "Tab"])
+        show("places: completed by the daemon", shown)
+        screen("This directory does not exist", keys=["x", "Enter"])
+        place = str(home / "places/one")
+        screen("New conversation in " + place, keys=["BSpace", "Enter"])
+        screen("Preview", keys=[*"hello", "Enter"])
+        third = created(3)
+        answered(d, third["id"])
+        assert third["cwd"] == place and not third.get("general"), third
+        back()
+        shown = screen("▾ one 1", "▾ General 2")
+        show("places: the projects afterwards", shown)
+        assert shown.index("▾ one 1") < shown.index("▾ General 2")
+        assert api()["exchanges"] == []
+
+
 def test_deletion():
     """Delete conversations with the built terminal and the real daemon. The
     client's files are synthetic and lie in the disposable home."""
@@ -1433,6 +1528,8 @@ if __name__ == "__main__":
     test_deletion()
     test_archive()
     test_daemon_routes()
+    test_daemon_rename()
+    test_daemon_places()
     test_handoff()
     test_attention()
     test_open_session()

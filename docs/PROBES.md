@@ -223,6 +223,10 @@ requires tmux. Rebuild the debug binary before running them.
   A held delegated job reads Finishing jobs and shows the daemon's
   "Delegation turned off." line. After its release the review completes
   without a question. The test prints the pane captures.
+  Two more cases use such a daemon. One renames a conversation, reads the
+  refusal of a name that is too long and returns to an automatic name. The
+  other creates two conversations in General and one in a path that the
+  daemon completes.
   A second server hosts a scripted busy client and the built terminal.
   One test checks the pane location and requires fresh manual approval
   when the client writes on exit. It then looks up the managed session

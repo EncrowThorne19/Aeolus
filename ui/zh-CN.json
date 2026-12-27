@@ -992,6 +992,7 @@
   "Type a name or choose an automatic one.": "请输入名称，或选择自动名称。",
   "Type a name.": "请输入名称。",
   "The console cannot be renamed.": "主台不能重命名。",
+  "Use a name of 1 to 80 characters on one line, without control characters or credentials.": "请使用一行 1 到 80 个字符的名称，不要包含控制字符或凭据。",
   "Update the daemon to rename conversations.": "请更新服务以重命名会话。",
   "Not confirmed. Press Enter to send the same request again.": "未确认。按 Enter 重发同一请求。",
   "Enter fold/expand": "Enter 折叠/展开",
