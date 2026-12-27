@@ -25,15 +25,26 @@ import {
   type ScrollViewInstance,
   type ViewInstance,
 } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  SafeAreaInsetsContext,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 import { tr } from "../../../client/text.js";
 import { useBack } from "./back";
 import { Button, IconButton } from "./Button";
 import { Icon } from "./Icon";
 import { Covered } from "./cover";
+import { genie } from "./genie";
 import { useBottom } from "./insets";
 import { move, usePainted } from "./motion";
-import { dialog, rowKeys, sheetFrame, useSurface, veil } from "./platform";
+import {
+  dialog,
+  inert,
+  rowKeys,
+  sheetFrame,
+  useSurface,
+  veil,
+} from "./platform";
 import { Press } from "./Press";
 import { bar, column, docked, radius, side, touch } from "./sizes";
 import { store } from "./store";
@@ -61,9 +72,9 @@ type Look = {
   wide?: boolean;
   /**
    * A whole screen above the one it was opened from. On a wide window it
-   * stands at the right edge below the header, so the screen beside it stays
-   * readable. It has one height, and what is in it scrolls itself and keeps
-   * clear of the lower edge.
+   * stands in the middle, and in a browser it comes out of what was pressed
+   * and goes back there. It has one height, and what is in it scrolls itself
+   * and keeps clear of the lower edge.
    */
   float?: {
     /** In place of the title, which then only names the dialog. */
@@ -88,6 +99,9 @@ type Layer = Look & {
 
 /** A menu keeps this distance from the edges of the window. */
 const margin = 8;
+/** The highest one that floats in the middle, and the room it leaves around. */
+const middle = { height: 860, beside: 24, above: 55 };
+const none = { top: 0, right: 0, bottom: 0, left: 0 };
 /**
  * What is open above one drawing of the app. Android can draw the app anew in
  * the same process, for example for another text size, and begin with that
@@ -116,8 +130,8 @@ function dismiss(message: Message) {
   messages.set(undefined);
   return true;
 }
-/** Where the content of the floating sheet begins. */
-type Corner = { top: number; left: number };
+/** Where the content of the floating sheet begins, and the room beside it. */
+type Corner = { top: number; beside: number };
 const Within = createContext(false);
 
 function put(layers: Layers, layer: Layer) {
@@ -373,8 +387,9 @@ const LayerView = memo(function LayerView(props: {
   const wide = useWide();
   const menu = !!layer.menu && wide && !!place.current;
   const drawer = !wide;
-  const aside = wide && !!float;
+  const centred = wide && !!float;
   const area = useRef<ViewInstance>(null);
+  const body = useRef<ViewInstance>(null);
   const heading = useRef<ViewInstance>(null);
   const spot = useMenuPlace(menu, area);
   const [size, setSize] = useState({ area: 0, head: 0, content: 0, foot: 0 });
@@ -395,11 +410,11 @@ const LayerView = memo(function LayerView(props: {
     paddingRight: around.right,
     paddingBottom: around.bottom,
     ...(menu && { paddingTop: spot?.top, paddingRight: spot?.right }),
-    ...(aside && {
-      paddingTop: insets.top + bar,
-      paddingLeft: 0,
-      paddingRight: 0,
-      paddingBottom: 0,
+    ...(centred && {
+      paddingTop: insets.top + middle.above,
+      paddingLeft: insets.left + middle.beside,
+      paddingRight: insets.right + middle.beside,
+      paddingBottom: lower + middle.above,
     }),
   };
 
@@ -428,19 +443,24 @@ const LayerView = memo(function LayerView(props: {
     size.area -
     (free.paddingTop ?? 0) -
     free.paddingBottom -
-    (drawer ? bottom : aside ? 0 : 2);
+    (drawer ? bottom : 2);
   const opened = useRef(0);
-  const { top: over } = insets;
+  const inner = available - (free.paddingTop ?? 0) - free.paddingBottom;
+  const start = centred
+    ? (free.paddingTop ?? 0) + Math.max(0, inner - middle.height) / 2
+    : Math.max(insets.top + 10, above);
+  const beside = centred
+    ? Math.max(middle.beside, (window.width - column.float) / 2)
+    : 0;
   // A message of the floating sheet appears below its heading.
   useLayoutEffect(() => {
     if (!float || leaving) return;
-    const top = (aside ? over + bar : Math.max(over + 10, above)) + size.head;
-    const own = { top, left: aside ? window.width - column.float : 0 };
+    const own = { top: start + size.head, beside };
     layers.corner.set(own);
     return () => {
       if (layers.corner.get() === own) layers.corner.set(undefined);
     };
-  }, [layers, !float, leaving, aside, over, above, size.head, window.width]);
+  }, [layers, !float, leaving, start, beside, size.head]);
   // A part that is added later does not hide the others again.
   const ready =
     !!opened.current ||
@@ -460,8 +480,8 @@ const LayerView = memo(function LayerView(props: {
   useBack(!leaving, () => layer.onClose());
   const replaces = useRef(false);
   if (props.relieves) replaces.current = true;
-  const stand: Stand = aside
-    ? "aside"
+  const stand: Stand = centred
+    ? "window"
     : float
       ? "float"
       : drawer
@@ -469,8 +489,10 @@ const LayerView = memo(function LayerView(props: {
         : menu
           ? "menu"
           : "dialog";
+  const [flight] = useState(() => genie({ layer: area, sheet: body, heading }));
   const motion = useSurfaceMotion({
     stand,
+    genie: flight,
     range: float ? window.height : Math.max(1, height + bottom),
     ready,
     replaces: replaces.current,
@@ -503,7 +525,9 @@ const LayerView = memo(function LayerView(props: {
   return (
     <Animated.View
       style={[StyleSheet.absoluteFill, motion.whole]}
-      pointerEvents={leaving ? "none" : "box-none"}
+      // One in the middle is inert some frames later anyway. A new style for
+      // everything in it would hold up the first of them.
+      pointerEvents={leaving && !(centred && inert) ? "none" : "box-none"}
       {...useSurface(props.hidden || props.parted, true)}
     >
       {veiled && (
@@ -530,13 +554,14 @@ const LayerView = memo(function LayerView(props: {
         onLayout={(event) => measure("area", event.nativeEvent.layout.height)}
         style={[
           styles.area,
-          question && !drawer && styles.middle,
+          ((question && !drawer) || centred) && styles.middle,
           drawer && styles.lower,
-          (menu || aside) && styles.corner,
+          menu && styles.corner,
           free,
         ]}
       >
         <Animated.View
+          ref={body}
           testID={float && "float"}
           accessibilityViewIsModal
           accessibilityRole={question ? "alert" : undefined}
@@ -547,18 +572,12 @@ const LayerView = memo(function LayerView(props: {
           {...(drawer && !scrolls && motion.drag)}
           style={[
             styles.frame,
-            !drawer && [
-              themedStyles.sheet,
-              aside ? themedStyles.aside : themedStyles.dialog,
-            ],
-            aside && {
-              maxWidth: column.float + insets.right,
-              paddingRight: insets.right,
-            },
+            !drawer && [themedStyles.sheet, themedStyles.dialog],
+            centred && styles.window,
             layer.wide && !drawer && styles.wide,
             question && wide && styles.question,
             menu && styles.menu,
-            fixed && (drawer || aside ? styles.whole : styles.fixed),
+            fixed && (drawer || centred ? styles.whole : styles.fixed),
             !!frame && { height: frame + bottom },
             motion.surface,
           ]}
@@ -630,7 +649,9 @@ const LayerView = memo(function LayerView(props: {
                 </View>
               )}
               {fixed ? (
-                <View style={styles.fill}>{children}</View>
+                <SafeAreaInsetsContext.Provider value={centred ? none : insets}>
+                  <View style={styles.fill}>{children}</View>
+                </SafeAreaInsetsContext.Provider>
               ) : (
                 !!children && (
                   <ScrollView
@@ -720,7 +741,11 @@ function Toast({ front }: { front?: Layer }) {
       style={[
         styles.message,
         under
-          ? { top: under.top + 6, left: under.left + side }
+          ? {
+              top: under.top + 6,
+              left: under.beside + side,
+              right: under.beside + side,
+            }
           : front
             ? { top: top + 10 }
             : { bottom: bottom + 128 },
@@ -781,6 +806,7 @@ const styles = StyleSheet.create({
   slot: { flexGrow: 1, flexShrink: 1 },
   question: { maxWidth: 380 },
   wide: { maxWidth: column.page },
+  window: { maxWidth: column.float, maxHeight: middle.height },
   menu: {
     maxWidth: 300,
     borderRadius: radius.card,
@@ -853,13 +879,6 @@ const useStyles = themed((c) => ({
     borderWidth: 1,
     borderColor: c.line,
     borderRadius: radius.pane,
-    boxShadow: `0 10px 46px ${c.shade}`,
-  },
-  aside: {
-    borderTopWidth: 1,
-    borderLeftWidth: 1,
-    borderColor: c.line,
-    borderTopLeftRadius: 18,
     boxShadow: `0 10px 46px ${c.shade}`,
   },
   // Below the sheet while it moves to a smaller height.

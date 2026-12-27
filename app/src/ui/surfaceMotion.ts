@@ -1,20 +1,21 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Animated, PanResponder } from "react-native";
-import { move } from "./motion";
+import type { Genie } from "./genie";
+import { move, stands } from "./motion";
 import { touched } from "./platform";
 
 /**
  * How a surface stands in the window: a sheet at the lower edge, a dialog in
  * the middle, a menu below its button, or a whole screen that floats, with the
- * width of a phone or at the side of a wide window.
+ * width of a phone or in the middle of a wide window.
  */
-export type Stand = "sheet" | "dialog" | "menu" | "float" | "aside";
+export type Stand = "sheet" | "dialog" | "menu" | "float" | "window";
 
-/** How far from its place a floating one begins. */
-const NEAR = { float: 96, aside: 14 };
-/** How far to the side one that fades goes. */
-const AWAY = 28;
-/** How much of the veil lies beside a floating one. */
+/** How far from its place one begins that floats on a phone. */
+const NEAR = 96;
+/** The size of one in the middle that has faded away. */
+const SMALL = 0.96;
+/** How much of the veil lies around that one. */
 const PALE = 0.4;
 
 /**
@@ -37,14 +38,18 @@ export function useSurfaceMotion(props: {
   /** Whether it is still open. Its owner may refuse to close it. */
   open: () => boolean;
   onGone: () => void;
+  /** Where one in the middle of a wide window comes from. */
+  genie: Genie;
 }) {
-  const { stand, range, ready, leaving, yielded } = props;
+  const { stand, range, ready, leaving, yielded, genie } = props;
   const now = useRef(props);
   now.current = props;
-  const floats = stand === "float" || stand === "aside";
+  const floats = stand === "float" || stand === "window";
   /** The distance from its place, in points. */
-  const way = useRef(new Animated.Value(floats ? NEAR[stand] : 0)).current;
+  const way = useRef(new Animated.Value(stand === "float" ? NEAR : 0)).current;
   const veil = useRef(new Animated.Value(floats ? 0 : 1)).current;
+  /** The surface alone. It is hidden while its likeness flies. */
+  const seen = useRef(new Animated.Value(stand === "window" ? 0 : 1)).current;
   /** The surface together with its veil. */
   const whole = useRef(new Animated.Value(1)).current;
 
@@ -61,6 +66,10 @@ export function useSurfaceMotion(props: {
   }, [ready]);
   useLayoutEffect(() => {
     if (!shown || leaving) return;
+    if (stand === "window") {
+      if (!genie.open(() => seen.setValue(1))) move(seen, 1, "fade");
+      return move(veil, 1, "fade");
+    }
     move(way, 0, stand === "menu" ? "appear" : "enter");
     move(veil, 1, "appear");
   }, [shown]);
@@ -69,10 +78,11 @@ export function useSurfaceMotion(props: {
     const gone = () => now.current.onGone();
     // What is behind a floating one shows the same by then.
     if (yielded) return void yielded.then(() => move(whole, 0, "appear", gone));
-    if (stand !== "aside")
+    if (stand !== "window")
       return move(way, range, stand === "menu" ? "appear" : "close", gone);
-    move(way, AWAY, "close");
-    move(whole, 0, "close", gone);
+    move(veil, 0, "fade");
+    if (genie.close(gone)) seen.setValue(0);
+    else move(seen, 0, "fade", gone);
   }, [leaving]);
 
   const pan = useMemo(() => {
@@ -99,7 +109,11 @@ export function useSurfaceMotion(props: {
       outputRange: [open, closed],
       extrapolate: "clamp",
     });
-  const shade = stand === "aside" ? PALE : 1;
+  const shade = stand === "window" ? PALE : 1;
+  const scale =
+    leaving && !stands()
+      ? seen.interpolate({ inputRange: [0, 1], outputRange: [SMALL, 1] })
+      : 1;
   const slides = stand === "sheet" || floats;
   return {
     shown,
@@ -112,19 +126,20 @@ export function useSurfaceMotion(props: {
           ? shade
           : !shown
             ? 0
-            : stand === "aside"
+            : stand === "window"
               ? Animated.multiply(veil, shade)
               : Animated.multiply(between(0, shade), veil),
     },
-    surface: {
-      opacity: !shown ? 0 : slides ? 1 : between(0, 1),
-      transform: [
-        stand === "menu"
-          ? { scale: between(0.94, 1) }
-          : stand === "aside"
-            ? { translateX: way }
-            : { translateY: slides ? way : between(14, 0) },
-      ],
-    },
+    surface:
+      stand === "window"
+        ? { opacity: seen, transform: [{ scale }] }
+        : {
+            opacity: !shown ? 0 : slides ? 1 : between(0, 1),
+            transform: [
+              stand === "menu"
+                ? { scale: between(0.94, 1) }
+                : { translateY: slides ? way : between(14, 0) },
+            ],
+          },
   };
 }

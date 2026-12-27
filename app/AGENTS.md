@@ -125,8 +125,8 @@ Import them from `src/ui`. The comments there describe the properties.
   follows the height of its content. One that is `fixed` does not, and its
   content scrolls itself. With `menu` it opens on a wide window below the button
   inside `MenuPlace`, and with `wide` it has room for two columns there. With
-  `float` it is a whole screen above the one it was opened from, at the right
-  edge of a wide window. What it shows keeps clear of the lower edge by itself.
+  `float` it is a whole screen above the one it was opened from, in the middle
+  of a wide window. What it shows keeps clear of the lower edge by itself.
   It is visible in its first frame, so draw what takes long after that one.
   `useCover()` counts only what is above the caller, so a floating screen is
   covered by a question and not by itself. Read it in an event or subscribe to
@@ -202,9 +202,13 @@ with `move` from `motion.ts`, which respects reduced motion. Animate only the
 opacity and the transform. Both leave the layout alone and run on a phone while
 JavaScript is busy. Begin the movement that answers a press in a layout effect,
 in the frame that draws the change. `useSurfaceMotion()` holds how every sheet
-and floating screen comes, follows a finger and goes. What repeats without end
-runs without a script in a browser, as `Spin` does, and nowhere below something
-that covers it. `LiveRows` does all of this for a list whose rows come and
+and floating screen comes, follows a finger and goes. `genie.web.ts` alone knows
+how one in the middle of a browser flies out of the pressed row and back. The
+overlay asks it, and no screen does anything for it. The compositor plays the
+flight without a script. Give each strip a matrix for every eight milliseconds,
+because a browser that finds its own way between two of them tears the sheet.
+The times are `flight` in `motion.ts`. What repeats without end runs without a
+script in a browser, as `Spin` does, and nowhere below something that covers it. `LiveRows` does all of this for a list whose rows come and
 go, and hands the focus of a row that leaves to the next one. `useDrawn()`
 tells a component whether it was drawn before, for `still`.
 
@@ -297,7 +301,8 @@ holds what floats. `expand()` makes it the place and `land()` closes it.
   still while it closes. What goes on by itself, such as the reader of
   `/v1/live`, asks `useFloats()`.
 - The body is drawn after the first painted frame, at once and not deferred. On
-  a phone it waits until the project has all but arrived, below an outline of it.
+  a wide window that is below the flight, which does not wait for it. On a phone
+  it waits until the project has all but arrived, below an outline of it.
   The lists animate with JavaScript in a browser, and each of those frames would
   start a deferred drawing over.
 - Keep the measured viewport of the covered console through keyboard

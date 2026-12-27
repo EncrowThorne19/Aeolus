@@ -296,6 +296,8 @@ export function useSurface(covered: boolean, above = false) {
   return { ref: node, inert: covered } as unknown as ViewProps;
 }
 
+export const inert = true;
+
 // The rows of every LiveRows on the page.
 const rows = new Set<HTMLElement>();
 export function useHeir(leaves: boolean): ViewProps {

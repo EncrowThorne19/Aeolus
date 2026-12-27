@@ -396,11 +396,12 @@ task begins.** Until then only this browser has it, and no other device shows it
 ### Look at a project from the console
 
 Press a card, a folded turn, a project name or a project in the sidebar, the
-inbox, the activity or the search. The project opens above the console, at the
-right edge of a wide window. You read and write there as in the full view, and
-the console stays where it is.
+inbox, the activity or the search. The project opens above the console. On a
+wide window it comes out of what you pressed, stands in the middle and goes back
+there when you close it. You read and write there as in the full view, and the
+console stays where it is.
 
-- Press **Close**, the area beside it, Escape or Back to return to the console.
+- Press **Close**, the area around it, Escape or Back to return to the console.
   In the message field Escape leaves the field first, and the next one closes.
   On a touch screen you can also swipe down on the heading.
 - **Open fully**, the arrow in the heading, gives the project the whole window.
