@@ -7,6 +7,7 @@ function project(d: Dispatcher) {
   const {
     throughSeq,
     features,
+    preferences,
     language,
     profiles,
     quotaEnabled,
@@ -26,6 +27,7 @@ function project(d: Dispatcher) {
   return {
     throughSeq,
     features,
+    preferences,
     language,
     profiles,
     quotaEnabled,

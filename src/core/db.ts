@@ -21,6 +21,7 @@ import {
   type RestingSubjects,
 } from "./archive.ts";
 import { expireTitles, recentDeletions } from "./deleted.ts";
+import { preferences } from "./preferences.ts";
 import {
   type Appearance,
   type SubjectIcon,
@@ -503,6 +504,8 @@ export class Store {
           CREATE TABLE IF NOT EXISTS archive_check(
             id INTEGER PRIMARY KEY CHECK(id=1), at INTEGER NOT NULL,
             hold INTEGER NOT NULL, count INTEGER NOT NULL DEFAULT 0);
+          CREATE TABLE IF NOT EXISTS preferences(
+            id TEXT PRIMARY KEY, body TEXT NOT NULL);
           CREATE TABLE IF NOT EXISTS turn_history(
             id INTEGER PRIMARY KEY CHECK(id=1), first_start INTEGER NOT NULL);
           CREATE INDEX IF NOT EXISTS attempt_activity ON attempts(json_extract(body,'$.run'))
@@ -915,7 +918,9 @@ export class Store {
         subjects: ["configure", "delete", "appearance", "archive", "restore"],
         environment: ["checks", "requiresConsole"],
         live: ["turns"],
+        preferences: ["usage"],
       },
+      preferences: preferences(this),
       deleted: recentDeletions(this),
       archived: this.archived(allSubjects),
       inbox: notices.map(({ action, ...item }) => {

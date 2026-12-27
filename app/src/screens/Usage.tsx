@@ -13,7 +13,7 @@ import {
   type Source,
   type UsageCard,
 } from "../../../client/usage.js";
-import { useSession } from "../session";
+import { useActions, useSession } from "../session";
 import {
   AgentMark,
   Appear,
@@ -54,7 +54,8 @@ export function Usage({ close }: { close: () => void }) {
   const [selected, select] = useState<Scope>("overview");
   // A compact list keeps all the sources in view on a phone. Toggling
   // it only changes the presentation, never the reader or its schedule.
-  const [compact, setCompact] = useState(false);
+  const compact = useSession((s) => s.usageLayout === "compact");
+  const { setUsageLayout } = useActions();
   const both = roles.length > 1;
   const scope = both && !compact ? selected : "overview";
   const visible = scope === "overview" ? roles : roles.filter(role => role.key === scope);
@@ -73,7 +74,10 @@ export function Usage({ close }: { close: () => void }) {
             label={compact ? tr("Show overview") : tr("Compact list")}
             icon={compact ? "usage" : "menu"}
             glass
-            onPress={() => {select("overview"); setCompact(!compact);}}
+            onPress={() => {
+              select("overview");
+              setUsageLayout(compact ? "overview" : "compact");
+            }}
           />
         </>
       }

@@ -168,6 +168,8 @@ Import them from `src/ui`. The comments there describe the properties.
   share one reading. Never round the graphic separately or combine accounts
   in the ring. The glass button with role summaries uses the same reader.
   Reserve its space. A layout or scope change must never trigger a refresh.
+  The layout is `usageLayout` of the view, which the daemon keeps for every
+  client. The scope belongs to the open sheet.
 - `PanelButton` opens and closes a side panel, as a drawer or beside the
   content. `usePanels()` tells which of the two it is and whether it is shown.
   Keep one position for a drawer and its docked panel. When the width

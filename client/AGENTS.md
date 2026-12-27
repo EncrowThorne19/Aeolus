@@ -82,8 +82,11 @@ them without a build step. The app's `tsc` checks their JSDoc types.
 - Submit every request through `commands.js`, the only owner of request IDs. A
   message takes `deliver()`, which asks the daemon after a lost answer. Anything
   else keeps its ID for the same request, which the user repeats. Only `move()`
-  in `archive.js` does not use it, because the receipt of a lost request would
-  answer a later press for the same change.
+  in `archive.js` and `preferences.js` do not use it, because the receipt of a
+  lost request would answer a later press for the same change.
+- `preferences.js` holds what the daemon keeps for every client. A press shows
+  before the daemon has it. Pass each new state to `follow()` and draw both
+  together. What belongs to one device goes into the adapter's storage instead.
 - What a client keeps passes two modules, and each rule has one owner.
   `stored.js` knows conversations. It wraps the device's storage and drops what
   belongs to a deleted one. Name the subject in the key of anything new that a

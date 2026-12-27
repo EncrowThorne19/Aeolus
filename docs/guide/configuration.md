@@ -513,3 +513,6 @@ identities, in a [remembered browser](web.md#remember-a-browser) for every tab.
 The language, theme, [single-key shortcuts](web.md#keyboard-shortcuts) and
 desktop panel visibility preferences survive sign-out. Phone drawers start
 closed and do not change the desktop layout.
+
+The [layout of the usage](web.md#see-what-is-left) is not among them. The daemon
+keeps it in its database, not in `config.json`, for every browser and app.

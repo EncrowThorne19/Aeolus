@@ -31,11 +31,12 @@ checks and version discovery. Keep scheduling in control.
   a time in `activity`. Keep content out of the snapshot's `archived` list.
   Apply the same icon and color allowlists to archived and visible subjects.
 - Keep dirty checkout detection separate from the published package version.
+- Keep a choice of the user for every client in `preferences.ts`, one row for each, never in `config.json`, which clients do not write. Read an unknown value as the default and leave rows of other versions alone. Check both in `tests/preferences.test.ts`.
 - Treat conversation appearance as optional display metadata. Filter names on read, change only explicitly patched fields and keep the suggestion separate from manual choices. Check restart and older whole-record writes in `tests/subject-appearance.test.ts`.
 
 ## Verification
 
-Run `node --test tests/core.test.ts tests/models.test.ts tests/version.test.ts tests/inbox.test.ts tests/removal.test.ts tests/deletion.test.ts tests/archive.test.ts tests/architect-turns.test.ts`.
+Run `node --test tests/core.test.ts tests/models.test.ts tests/version.test.ts tests/inbox.test.ts tests/removal.test.ts tests/deletion.test.ts tests/archive.test.ts tests/architect-turns.test.ts tests/preferences.test.ts`.
 Check upgrade, restart, invalid settings and operation outside Git. For
 storage changes, compare persistent state across a failed open and test
 rollback and retry. Include lifecycle tests when changing workspace identity.

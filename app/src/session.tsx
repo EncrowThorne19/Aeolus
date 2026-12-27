@@ -18,6 +18,7 @@ import type { problems } from "../../client/labels.js";
 import { liveTurns } from "../../client/live.js";
 import { title } from "../../client/model.js";
 import { positions } from "../../client/position.js";
+import { usageLayout, type UsageLayout } from "../../client/preferences.js";
 import { settled } from "../../client/reading.js";
 import { reuse } from "../../client/reuse.js";
 import type { Action, Question } from "../../client/run.js";
@@ -86,6 +87,8 @@ export type View = {
    * count includes them.
    */
   sent: Record<string, Sent>;
+  /** How Usage lists its sources, on every client of the daemon. */
+  usageLayout: UsageLayout;
   /** The language of tr(). Changing it draws every screen again. */
   language: string;
   preferences: { theme: Theme; language: Language; keys: boolean };
@@ -137,6 +140,7 @@ function createSession() {
     state: nothing,
     online: false,
     sent: {},
+    usageLayout: "overview",
     language: "en",
     preferences: {
       theme: preference("theme", ["system", "light", "dark"]),
@@ -189,6 +193,7 @@ function createSession() {
     commands: ReturnType<typeof commands>;
     drafts: ReturnType<typeof drafts>;
     places: ReturnType<typeof positions>;
+    layout: ReturnType<typeof usageLayout>;
   };
   let live: Live | undefined;
   // Beside the view, so that nothing but a block of the console is drawn when
@@ -277,6 +282,13 @@ function createSession() {
               }),
               drafts: messages,
               places: positions(own, Date.now),
+              layout: usageLayout({
+                ...client,
+                newId: newRequestId,
+                state: () => view.get().state,
+                online: () => live?.client === client && view.get().online,
+                changed: (layout) => update({ usageLayout: layout }),
+              }),
             };
             // The connection before this one can have changed them since.
             messages.load();
@@ -289,6 +301,7 @@ function createSession() {
               state,
               online: true,
               sent: messages.sent(state),
+              usageLayout: live.layout.follow(state),
               problem: undefined,
             });
             end({ connected: true });
@@ -298,8 +311,10 @@ function createSession() {
           live.store.follow(state);
           turns.keep(state);
           way.prune((place) => exists(state, place));
-          const { state: shown, online, page, subject, float } = view.get();
-          if (shown === state && online) return;
+          const now = view.get();
+          const { state: shown, online, page, subject, float } = now;
+          const layout = live.layout.follow(state);
+          if (shown === state && online && now.usageLayout === layout) return;
           messages.follow(state, receipts);
           // The open project can disappear, and the one that floats.
           const lost = (subject: string) =>
@@ -315,6 +330,7 @@ function createSession() {
             state,
             online: true,
             sent: messages.sent(state),
+            usageLayout: layout,
             problem: undefined,
             ...(gone && { ...root, entry: undefined }),
             ...(sinks && { float: undefined }),
@@ -576,6 +592,8 @@ function createSession() {
       /** Open a side panel that is a drawer at this width, or close it. */
       drawer: (drawer?: "left" | "right") => update({ drawer }),
 
+      /** Show another layout of the usage, here and on every other client. */
+      setUsageLayout: (layout: UsageLayout) => live?.layout.choose(layout),
       setTheme(theme: Theme) {
         device.set("aeolus.theme", theme);
         update({ preferences: { ...view.get().preferences, theme } });

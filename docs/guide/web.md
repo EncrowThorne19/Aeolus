@@ -560,6 +560,11 @@ and balances and to refresh only this one. **Refresh all** reads everything.
 A provider refresh can update several groups at once. Executor platforms
 appear only while one of them or one of its models takes no work.
 
+The button beside the title switches to **Compact list**, which shows every
+source without the overview, and back with **Show overview**. Aeolus remembers
+the choice for all your browsers and the app. A choice made offline lasts until
+the page is connected again.
+
 The page checks by itself, every two minutes while the console is visible and
 every half minute while the details are open. It never does so in a hidden tab
 or offline. If such a check fails, the last numbers stay.

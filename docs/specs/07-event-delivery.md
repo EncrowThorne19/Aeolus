@@ -240,6 +240,7 @@ ID. The table lists additional body fields.
 | POST path | Fields |
 | --- | --- |
 | `/v1/mainstage/send` | `text` |
+| `/v1/preferences` | One value from the [preferences](#preferences) |
 | `/v1/projects/create` | Absolute `cwd`, initial `text` and optional `title`, `profile` and `level`. See [explicit project creation](#explicit-project-creation). |
 | `/v1/inbox/:id/read` | None |
 | `/v1/inbox/:id/ignore` | The displayed `questionId` if present. Mark ordinary messages read or mute the individual reminder. |
@@ -352,6 +353,24 @@ transaction and publishes `delegation.withdrawn` with each job ID. A
 proposal refused at collection publishes `delegation.withheld` with the run
 ID when the run continues itself, or `delegation.progress_review` when a
 batch review is corrected. See the [execution policy](06-execution-policy.md#conversation-switch).
+
+## Preferences
+
+A preference is a choice of the user that every client of the daemon shares.
+When `features.preferences` includes `usage`, local and browser snapshots
+carry `preferences: {"usage": "overview"}`. The value is `overview` or
+`compact` and names the [layout of the usage](17-native-client.md#interaction).
+It is `overview` until somebody chooses.
+
+Post `{"requestId":"...","usage":"compact"}` to `/v1/preferences` to change
+it. Any other field or value returns HTTP 409 with `Unknown preference`. The
+receipt has the `throughSeq` at which the value took effect. A change
+publishes one `preferences.changed` event with the name of the preference.
+Repeating the current value succeeds without an event, and replaying a request
+returns its original receipt and changes nothing.
+
+An older daemon sends neither field. A client then keeps the choice to itself
+and posts nothing. The terminal has one layout and ignores the value.
 
 ## Delete a conversation
 
