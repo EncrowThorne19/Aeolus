@@ -63,7 +63,8 @@ import { date, divider, number, stamp, tr } from "./text.js";
  *   The inbox heading opens its page. The archive is folded at first.
  * @property {string} label
  * @property {string} count
- * @property {{ key: "needs"|"unread", label: string, count: string }[]} [counts]
+ * @property {{ key: "needs"|"unread", label: string, count: string, opens: boolean }[]} [counts]
+ *   One that `opens` has notices to show. The other one is only a figure.
  * @property {Session[]} rows
  * @property {string} [empty]
  *
@@ -317,13 +318,20 @@ export function sidebar(state, page, id, now = Date.now()) {
     open: { id: s.id },
     archived: brief(s, now),
   }));
+  /** @param {"needs"|"unread"} key @param {string} label */
+  const counter = (key, label) => ({
+    key,
+    label,
+    count: number(counts[key]),
+    opens: counts[key] > 0,
+  });
   return [
     {
-      ...group("inbox", tr("Inbox"), notices, tr("All caught up")),
+      ...group("inbox", tr("Inbox"), notices),
       count: number(counts.total),
       counts: [
-        { key: "needs", label: tr("Needs you"), count: number(counts.needs) },
-        { key: "unread", label: tr("Unread"), count: number(counts.unread) },
+        counter("needs", tr("Needs you")),
+        counter("unread", tr("Unread")),
       ],
     },
     group("running", tr("Running"), sessions(running), tr("No active work")),

@@ -241,7 +241,7 @@ text you send answers it.
 
 | Group | What it lists |
 | --- | --- |
-| **Inbox** | Tap **Needs you** or **Unread** to expand that group. Select the heading for the [whole list](#work-through-the-inbox). |
+| **Inbox** | Tap **Needs you** or **Unread** to expand that group. A count of 0 has nothing to expand. Select the heading for the [whole list](#work-through-the-inbox). |
 | **Running** | Work in progress |
 | **Waiting** | Queued or blocked work. The group appears only when there is some. |
 | **Idle** | Everything else, the latest first |

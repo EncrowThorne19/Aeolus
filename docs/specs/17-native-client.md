@@ -146,10 +146,13 @@ header. A wide browser has a close button and keeps Activity alongside the
 page. Only a project conversation filters that panel to its own work.
 
 The project panel shows separate counts for decisions and unread replies.
-Opening a group lists the notices inline. Each project keeps its place
-under Running, Waiting or Idle, with a separate target for the first notice.
-A question takes precedence over an unread reply. Both the inline entry
-and the shortcut verify the question identity again at the time of a press.
+Opening a group lists the notices inline. A count of 0 keeps its row, which is
+then text and not a control: it takes no press and no focus. A group closes when
+its count falls to 0 and stays closed when the count grows again. The Inbox
+heading opens the page at any count. Each project keeps its place under Running,
+Waiting or Idle, with a separate target for the first notice. A question takes
+precedence over an unread reply. Both the inline entry and the shortcut verify
+the question identity again at the time of a press.
 
 A project in a window with drawers has a back arrow in the header. Dialogs are
 sheets and the composer stays above the keyboard. Pressing the recipient
@@ -557,8 +560,8 @@ the terminal. The app on a phone has none of them.
   on the row of the open page. A long list does not draw a row that is far away
   at once. The row of the console has the focus until then.
 - While the list has visible focus, move between its rows. Begin with
-  Console. Continue through the Inbox heading, counts and expanded entries,
-  then the projects with their adjacent notices. Follow with the archive
+  Console. Continue through the Inbox heading, counts above 0 and expanded
+  entries, then the projects with their adjacent notices. Follow with the archive
   heading and any visible archive rows, then Usage when enabled and finally
   Settings. On a phone the bar and the heading of the list hold Console, Usage
   and Settings, so the keys move through the rest. Tab reaches every control in

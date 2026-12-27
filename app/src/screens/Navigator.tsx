@@ -58,6 +58,14 @@ export function Navigator() {
   // The panel keeps this while it is closed, and nothing else does.
   const [archive, setArchive] = useState(false);
   const [expanded, setExpanded] = useState<"needs" | "unread">();
+  // It closes with its last notice, and the next one does not open it again.
+  if (
+    expanded &&
+    !groups.some(({ counts }) =>
+      counts?.some(({ key, opens }) => key === expanded && opens),
+    )
+  )
+    setExpanded(undefined);
   const sections = useMemo(
     () =>
       withInbox(groups, expanded).map((group) =>
@@ -211,24 +219,16 @@ export function Navigator() {
             />
             {section.counts && (
               <View style={!docked && styles.paper}>
-                {section.counts.map(({ key, count, label }) => {
-                  const tone = key === "needs" ? "amber" : "accent";
-                  return (
-                    <Press
-                      key={key}
-                      id={"summary-" + key}
-                      accessibilityRole="button"
-                      accessibilityLabel={label + " " + count}
-                      aria-expanded={expanded === key}
-                      style={[
-                        styles.summary,
-                        expanded === key && styles.active,
-                      ]}
-                      fill={expanded === key ? "selected" : "none"}
-                      onPress={() =>
-                        setExpanded(expanded === key ? undefined : key)
-                      }
-                    >
+                {section.counts.map(({ key, count, label, opens }) => {
+                  const id = "summary-" + key;
+                  const name = label + " " + count;
+                  const tone = !opens
+                    ? "muted"
+                    : key === "needs"
+                      ? "amber"
+                      : "accent";
+                  const content = (
+                    <>
                       <Icon
                         name={key === "needs" ? "question" : "mail"}
                         size={18}
@@ -240,6 +240,38 @@ export function Navigator() {
                       <Text kind="label" tone={tone}>
                         {count}
                       </Text>
+                    </>
+                  );
+                  // There is nothing to open, so nothing answers a press.
+                  if (!opens)
+                    return (
+                      <View
+                        key={key}
+                        testID={id}
+                        accessible
+                        accessibilityLabel={name}
+                        style={styles.summary}
+                      >
+                        {content}
+                      </View>
+                    );
+                  return (
+                    <Press
+                      key={key}
+                      id={id}
+                      accessibilityRole="button"
+                      accessibilityLabel={name}
+                      aria-expanded={expanded === key}
+                      style={[
+                        styles.summary,
+                        expanded === key && styles.active,
+                      ]}
+                      fill={expanded === key ? "selected" : "none"}
+                      onPress={() =>
+                        setExpanded(expanded === key ? undefined : key)
+                      }
+                    >
+                      {content}
                     </Press>
                   );
                 })}
@@ -261,11 +293,9 @@ export function Navigator() {
           </View>
         )}
         renderSectionFooter={({ section }) =>
-          section.key === "archived" ||
-          section.data.length ||
-          (section.counts && !expanded) ? null : (
+          section.data.length || !section.empty ? null : (
             <Text kind="small" style={styles.empty}>
-              {section.counts ? tr("All caught up") : section.empty}
+              {section.empty}
             </Text>
           )
         }
