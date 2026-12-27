@@ -45,6 +45,13 @@ conversations as `{id, at}`, oldest first, in local and browser snapshots.
 Clients drop their drafts for these IDs. An archived subject is not in the
 list. Its own list is [`archived`](#archive-and-restore). Treat all responses as private because they can include project text.
 
+Local and browser snapshots say of each subject where it belongs:
+
+| Field | Meaning |
+| --- | --- |
+| `key` | The [canonical project directory](09-workspaces.md#resolve-a-target). An older daemon sends it to the terminal only. Use `cwd` when it is missing. |
+| `general` | `true` for a conversation in [General](09-workspaces.md#general). Missing for all others. Check it before `key`, because each conversation there has a key of its own. |
+
 The optional `timeline` orders console and direct project requests by
 submission time. Each turn contains indices into this same snapshot. An
 `exchange` supplies the console prompt, `target` locates the project input,
@@ -241,7 +248,7 @@ ID. The table lists additional body fields.
 | --- | --- |
 | `/v1/mainstage/send` | `text` |
 | `/v1/preferences` | One value from the [preferences](#preferences) |
-| `/v1/projects/create` | Absolute `cwd`, initial `text` and optional `title`, `profile` and `level`. See [explicit project creation](#explicit-project-creation). |
+| `/v1/projects/create` | Initial `text`, either an absolute `cwd` or `general: true`, and optional `title`, `profile` and `level`. See [explicit project creation](#explicit-project-creation). |
 | `/v1/inbox/:id/read` | None |
 | `/v1/inbox/:id/ignore` | The displayed `questionId` if present. Mark ordinary messages read or mute the individual reminder. |
 | `/v1/inbox/:id/restore` | The displayed `questionId` if present. Restore one muted reminder. |
@@ -420,7 +427,7 @@ snapshots list all hidden conversations in `archived`, oldest first:
 
 | Field | Meaning |
 | --- | --- |
-| `id`, `title`, `cwd` | The conversation. It is missing in `subjects`, and its runs, entries and inbox items are missing too. |
+| `id`, `title`, `cwd`, `key`, `general` | The conversation, with the same meaning as for a [subject](#read-state). It is missing in `subjects`, and its runs, entries and inbox items are missing too. |
 | `titleIcon`, `appearance` | Optional names for v0.1.7 clients, filtered as for a visible subject |
 | `at` | When it was hidden, in Unix milliseconds |
 | `reason` | `age` for the daily limit, `user` for a request. Missing for a conversation that was hidden before the archive existed. |
@@ -596,7 +603,11 @@ unknown-delivery handling still apply. See the
 ## Explicit project creation
 
 A direct client can POST to `/v1/projects/create` with a request ID, absolute
-`cwd`, initial `text` and optional `title`, `profile` and `level`. The snapshot
+`cwd`, initial `text` and optional `title`, `profile` and `level`. When
+`features.projects` includes `general`, it can send `general: true` instead of
+`cwd` for a conversation without a project. Both or neither are refused. The
+daemon chooses the folder, see [General](09-workspaces.md#general). The path of
+the General directory as `cwd` means the same. The snapshot
 lists enabled profiles with their configured models and supported levels.
 A level preference applies to this subject on that adapter only. An older
 daemon ignores this optional preference and uses its configured effort.

@@ -34,7 +34,7 @@ processes. inputs.ts owns attempt delivery and ordered future turns.
 
 ## Verification
 
-Run `node --test tests/lifecycle.test.ts tests/daemon.test.ts tests/faults.test.ts tests/send-modes.test.ts tests/native-background.test.ts tests/deletion.test.ts tests/deletion-http.test.ts tests/deletion-native.test.ts tests/archive.test.ts`.
+Run `node --test tests/lifecycle.test.ts tests/daemon.test.ts tests/faults.test.ts tests/send-modes.test.ts tests/native-background.test.ts tests/deletion.test.ts tests/deletion-http.test.ts tests/deletion-native.test.ts tests/archive.test.ts tests/general.test.ts tests/general-daemon.test.ts`.
 Cover launch failure, conflicting writers, late completion, broken input
 channels and restart between sending and acknowledgement.
 For delegated admission also run `node --test tests/executor-*.test.ts`.

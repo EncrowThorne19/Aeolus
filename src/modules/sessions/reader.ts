@@ -27,12 +27,16 @@ export function planningTarget(tool: DelegationTool) {
   return scoped({ ...tool, evidence: { subject, attempt } }, (db) => {
     const row = db
       .prepare(
-        "SELECT json_extract(body,'$.cwd') AS cwd, json_extract(body,'$.key') AS key FROM subjects WHERE id=?",
+        "SELECT json_extract(body,'$.cwd') AS cwd, json_extract(body,'$.key') AS key, json_type(body,'$.general') AS general FROM subjects WHERE id=?",
       )
       .get(subject);
     if (typeof row?.cwd !== "string" || typeof row.key !== "string")
       throw Error("Workspace unavailable");
-    return { cwd: row.cwd, key: row.key };
+    return {
+      cwd: row.cwd,
+      key: row.key,
+      ...(row.general === "true" && { general: true as const }),
+    };
   });
 }
 

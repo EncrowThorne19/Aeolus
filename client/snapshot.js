@@ -10,6 +10,10 @@
  * @property {string} title
  * @property {string} adapter
  * @property {string} [cwd]
+ * @property {string} [key] The project directory that conversations share, such
+ *   as the top level of a Git repository. An older daemon omits it. Use cwd then.
+ * @property {boolean} [general] It lives in the General directory and belongs
+ *   to no project. Check this before key.
  * @property {string | null} [model]
  * @property {{ adapter: string, level: string }} [effortPreference]
  * @property {string} [delegation] "off", or missing while delegation.yaml applies.
@@ -21,6 +25,8 @@
  * @property {string} id
  * @property {string} title
  * @property {string} [cwd]
+ * @property {string} [key]
+ * @property {boolean} [general]
  * @property {number} at When it was archived.
  * @property {string} [reason] "age" or "user", or missing for one that was hidden before the archive.
  * @property {number} lastActivity Zero if no record has a time.
@@ -209,6 +215,7 @@
  * @property {string[]} [environment]
  * @property {string[]} [live] What GET /v1/live lists, such as turns.
  * @property {string[]} [preferences]
+ * @property {string[]} [projects] "general" for conversations without a project.
  *
  * A console message without its answer, from GET /v1/live. The daemon keeps
  * it in memory only, so a snapshot never holds it.

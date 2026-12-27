@@ -95,6 +95,8 @@ export function archivedSubjects(
         ...(isSubjectIcon(s.titleIcon) && { titleIcon: s.titleIcon }),
         ...(appearance && { appearance }),
         cwd: s.cwd,
+        key: s.key,
+        ...(s.general === true && { general: s.general }),
         at,
         reason: s.archived?.reason,
         lastActivity,

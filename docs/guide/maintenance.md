@@ -116,7 +116,8 @@ conversations. No separate migration command is needed.
 2. Close the terminal and run `./bin/aeolus daemon stop`. Back up the
    entire [state directory](configuration.md#storage-and-privacy) and
    the directory containing `config.json`. Keep the backup private.
-   Include any custom locations selected by `AEOLUS_HOME` and `AEOLUS_CONFIG`.
+   Include any custom locations selected by `AEOLUS_HOME` and `AEOLUS_CONFIG`
+   and the directory of the [conversations in General](#conversations-in-general).
 3. Update the source, then run the following commands. The launcher checks
    the release build with Cargo on startup. Prebuild to avoid waiting. With
    Web access enabled, the start also builds a changed browser client.
@@ -566,6 +567,24 @@ Decline it there or answer it after the next update.
 If the clock of your computer was wrong, Aeolus waits seven days before it
 archives anything. To see when it last looked, read `at` and `hold` in
 `archive_check`. Both are Unix milliseconds.
+
+## Conversations in General
+
+The folders are in `~/.local/share/aeolus/general` or in the [directory you
+chose](configuration.md#conversations-without-a-project), not in the state
+directory. Include that directory in a backup. If a folder is
+missing, its conversation cannot continue. Restore it at the same path.
+
+Nothing is converted and the database version stays the same. The mark for
+General is an optional field in the existing record.
+
+v0.1.8 can open the same state. Before you start it, remove the `general`
+section from `config.json`, because it rejects unknown settings. It shows
+conversations in General as ordinary projects, one for each folder, and goes
+on with them. If the General
+directory is inside a Git repository, v0.1.8 refuses to continue these
+conversations with "Configuration or workspace changed". It keeps the new
+fields, so everything is back after the next update.
 
 ## Browser and language options
 

@@ -52,9 +52,9 @@ import {
   id,
   home,
   identity,
-  workspace,
   type Config,
 } from "../core/config.ts";
+import { newPlace, unchanged } from "../core/general.ts";
 import { queueAfterReview, Store, type Subject, type Run } from "../core/db.ts";
 import { activeWorkspaces, claim, conflict, otherSessions } from "../core/workspace.ts";
 import {
@@ -354,7 +354,7 @@ export class Dispatcher {
       "model" in b ||
       "effort" in b ||
       ("mode" in b && !mode && !discussion && !redirect) ||
-      ("cwd" in b && (kind !== "subjects" || key))
+      (("cwd" in b || "general" in b) && (kind !== "subjects" || key))
     )
       throw Error("Session settings cannot be overridden");
     if (kind === "inbox" && (action === "ignore" || action === "restore"))
@@ -449,8 +449,9 @@ export class Dispatcher {
         )
           throw Error("Unknown project profile or effort");
         if (create) this.requireSetup(adapter);
+        const subject = id();
         s = {
-          id: id(),
+          id: subject,
           naming: "awaiting",
           ...(create && typeof b.level === "string"
             ? { effortPreference: { adapter, level: b.level } }
@@ -459,7 +460,7 @@ export class Dispatcher {
             displayTitle(
               (typeof b.title === "string" && b.title.trim()) || text,
             ) || "New conversation",
-          ...workspace(String(b.cwd ?? "")),
+          ...newPlace(this.db, this.cfg, subject, b),
           adapter,
           model: architectModel(this.cfg, adapter) ?? null,
           generation: id(),
@@ -965,7 +966,7 @@ export class Dispatcher {
     if (
       !this.catalog.has(s.adapter) ||
       (!r.parent && !this.architects.includes(s.adapter)) ||
-      workspace(s.cwd).key !== s.key
+      !unchanged(s)
     )
       throw Error("Configuration or workspace changed");
     const options =

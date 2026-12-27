@@ -3,7 +3,7 @@ import { architectIdle } from "../contracts/supervision.ts";
 import type { ExecutorConfig as Executor } from "../contracts/executor.ts";
 import { executors as catalog } from "../modules/executors/index.ts";
 import { loadModels } from "./models.ts";
-import { dirname, isAbsolute } from "node:path";
+import { basename, dirname, isAbsolute } from "node:path";
 import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { resolve, join } from "node:path";
@@ -34,6 +34,8 @@ export type Config = {
   contextWindow?: number;
   // Zero keeps every conversation in the list.
   archive?: { afterDays: number };
+  // Omitted means the default place. Read it through core/general.ts.
+  general?: { directory: string };
   models?: ReturnType<typeof loadModels>;
   executors: Record<string, Executor>;
   dir: string;
@@ -93,6 +95,7 @@ export function parseConfig(raw: any, dir: string): Config {
           "rotateAfterTurns",
           "contextWindow",
           "archive",
+          "general",
         ].includes(k),
     )
   )
@@ -236,6 +239,19 @@ export function parseConfig(raw: any, dir: string): Config {
     throw Error(
       "Invalid archive configuration. Set archive.afterDays to a whole number of days, or to 0 to turn it off.",
     );
+  const { general } = raw;
+  if (
+    general !== undefined &&
+    (!general ||
+      typeof general !== "object" ||
+      Array.isArray(general) ||
+      Object.keys(general).some((k) => k !== "directory") ||
+      typeof general.directory !== "string")
+  )
+    throw Error(
+      "Invalid general configuration. Set general.directory to an absolute path or remove the section.",
+    );
+  if (general) checkGeneralDirectory(general.directory, dir);
   return {
     dir,
     ui: raw.ui,
@@ -249,16 +265,71 @@ export function parseConfig(raw: any, dir: string): Config {
     timeoutMs,
     contextWindow,
     archive,
+    general,
     models: raw.models === undefined ? undefined : loadModels(dir, raw.models),
   };
 }
 export { overlaps } from "./workspace.ts";
-export function workspace(dir: string) {
+
+// Whether a path is a directory or lies in it. Both are canonical.
+export const within = (path: string, directory: string) =>
+  path === directory || directory === "/" || path.startsWith(directory + "/");
+
+// Resolve every alias of a path that does not have to exist yet.
+export function canonical(path: string): string {
+  try {
+    return realpathSync(path);
+  } catch {
+    const parent = dirname(path);
+    return parent === path ? path : join(canonical(parent), basename(path));
+  }
+}
+
+// The state and the settings of Aeolus. No work happens in there.
+export const reservedDirectories = () =>
+  [
+    home,
+    join(homedir(), ".config/aeolus"),
+    ...(process.env.AEOLUS_CONFIG ? [dirname(configFile())] : []),
+  ].map(canonical);
+export const reserved = (path: string, own = reservedDirectories()) =>
+  own.some((directory) => within(path, directory));
+
+// Every conversation in General writes below this directory.
+export function checkGeneralDirectory(directory: string, settings?: string) {
+  if (!isAbsolute(directory))
+    throw Error("general.directory must be an absolute path.");
+  const path = canonical(resolve(directory));
+  if (
+    reserved(path) ||
+    (settings !== undefined && within(path, canonical(resolve(settings))))
+  )
+    throw Error(
+      "The General directory cannot be inside the state or configuration directory. Set general.directory to another path.",
+    );
+  if (within(canonical(homedir()), path))
+    throw Error(
+      "The General directory cannot be the home directory or contain it. Set general.directory to another path.",
+    );
+  return path;
+}
+
+export const expandHome = (path: string) =>
+  path === "~" || path.startsWith("~/") ? join(homedir(), path.slice(1)) : path;
+
+// A directory that a user or a client named, without its aliases.
+export function existingDirectory(dir: string) {
   if (typeof dir !== "string") throw Error("Specify a working directory");
-  if (dir.startsWith("~/")) dir = join(homedir(), dir.slice(2));
+  dir = expandHome(dir);
   if (!isAbsolute(dir)) throw Error("Specify an absolute working directory");
-  const cwd = realpathSync(dir);
-  if (!statSync(cwd).isDirectory()) throw Error("Invalid working directory");
+  const path = realpathSync(dir);
+  if (!statSync(path).isDirectory()) throw Error("Invalid working directory");
+  if (reserved(path))
+    throw Error("Cannot run in an application data directory");
+  return path;
+}
+export function workspace(dir: string) {
+  const cwd = existingDirectory(dir);
   let key = cwd;
   try {
     key = realpathSync(
@@ -269,17 +340,6 @@ export function workspace(dir: string) {
       }).trim(),
     );
   } catch {}
-  const privateDir = (p: string) =>
-    existsSync(p) ? realpathSync(p) : resolve(p);
-  const state = privateDir(home);
-  if (
-    [
-      state,
-      privateDir(join(homedir(), ".config/aeolus")),
-      ...(process.env.AEOLUS_CONFIG ? [privateDir(dirname(configFile()))] : []),
-    ].some((p) => cwd === p || cwd.startsWith(p + "/"))
-  )
-    throw Error("Cannot run in an application data directory");
   return { cwd, key };
 }
 export const id = () => crypto.randomUUID();

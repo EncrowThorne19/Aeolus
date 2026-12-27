@@ -73,6 +73,9 @@ test("validate configuration and private directories including symlinks", () => 
     { executors: null },
     { executors: { bad: { command: "relative", args: [] } } },
     { executors: { bad: { command: "/x", args: [1] } } },
+    { general: "talks" },
+    { general: { directory: "relative" } },
+    { general: { directory: home } },
   ]) {
     writeFileSync(path, JSON.stringify(bad));
     assert.throws(() => config());
@@ -578,6 +581,7 @@ test("rotation retains constraints when dropping old evidence and reopening a ne
   delete process.env.AEOLUS_CONFIG;
   try {
     assert.equal(workspace("~/").cwd, homedir());
+    assert.equal(workspace("~").cwd, homedir());
   } finally {
     process.env.AEOLUS_CONFIG = cfg;
   }
