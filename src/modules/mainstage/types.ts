@@ -25,7 +25,13 @@ export type Proposal =
       cwd?: string;
       replyTo?: string;
       directoryAnswer?: boolean;
-      newTopic?: { title: string; cwd?: string; sameProjectAs?: string };
+      newTopic?: {
+        title: string;
+        cwd?: string;
+        sameProjectAs?: string;
+        project?: string;
+        general?: boolean;
+      };
       includePriorAnswer?: boolean;
       refs?: string[];
       pathReferences?: string[];

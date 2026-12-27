@@ -54,12 +54,12 @@ export function newPlace(
   if (general !== undefined && (general !== true || cwd !== undefined))
     throw Error("Choose either a directory or General");
   const dir = String(cwd ?? "");
-  if (!general && !isRoot(cfg, dir)) return place(cfg, dir);
+  if (!general && !isGeneralRoot(cfg, dir)) return place(cfg, dir);
   const key = createFolder(db, cfg, subject);
   return { cwd: key, key, general: true };
 }
 // It does not have to exist before its first conversation.
-function isRoot(cfg: Settings, dir: string) {
+export function isGeneralRoot(cfg: Settings, dir: string) {
   const path = expandHome(dir);
   return isAbsolute(path) && canonical(resolve(path)) === generalDirectory(cfg);
 }

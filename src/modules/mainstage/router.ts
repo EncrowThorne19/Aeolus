@@ -22,7 +22,7 @@ import {
   search as searchArchive,
 } from "./archive.ts";
 import { chooseSubject } from "./management.ts";
-import { activity, age, projects } from "./overview.ts";
+import { activity, age, projects, sameName } from "./overview.ts";
 import type { Lookup, Attachment } from "../sessions/external.ts";
 import { excerpt } from "../../contracts/work.ts";
 import { parseQuestion, type Form } from "../../contracts/question.ts";
@@ -46,7 +46,8 @@ import {
 } from "./paths.ts";
 import type { Store, Run, Subject } from "../../core/db.ts";
 import type { Exchange, Proposal } from "./types.ts";
-import { workspace } from "../../core/config.ts";
+import { workspace, type Config } from "../../core/config.ts";
+import { isGeneralRoot } from "../../core/general.ts";
 import {
   checkedDirectory,
   replacement,
@@ -108,6 +109,8 @@ export type Plan = Pick<
   form?: Form;
   action?: Decision;
   cwd?: string;
+  // A new conversation without a project instead of `cwd`.
+  general?: true;
   title?: string;
   suggestion?: string;
   refs?: string[];
@@ -195,8 +198,15 @@ export class Router {
   private readonly evidence: string;
   private offered = new Set<string>();
   private adapters: string[];
-  constructor(db: Store, x: Exchange, adapters: string[] = []) {
+  private readonly settings: Pick<Config, "general">;
+  constructor(
+    db: Store,
+    x: Exchange,
+    adapters: string[] = [],
+    settings: Pick<Config, "general"> = {},
+  ) {
     this.adapters = adapters;
+    this.settings = settings;
     this.db = db;
     this.x = x;
     const subjects = db.all<Topic>("subjects");
@@ -441,9 +451,9 @@ export class Router {
     for (;;) {
       this.suggested = candidates;
       this.recipients = [...new Set([...candidates, ...recent])];
-      this.names = names;
+      this.names = new Set(names);
       const show = (told: Topic[]) =>
-        this.render(candidates, details, recent, told);
+        this.render(candidates, details, recent, told, names);
       limit ??= Math.min(room, Math.max(spare, estimate(show([])) + described));
       const payload = show(told);
       if (estimate(payload) <= (told.length ? limit : room)) return payload;
@@ -470,8 +480,15 @@ export class Router {
     }
     return this.facts;
   }
-  // Names of projects that the model saw in this turn.
-  private names: string[] = [];
+  // Names of projects that the model sees in this turn. A name can stand
+  // for more than one of them, and then it selects none.
+  private names = new Set<string>();
+  private project(name: string) {
+    const [found, ...others] = this.known.projects.filter((p) =>
+      sameName(p.name, name),
+    );
+    if (found && !others.length && this.names.has(found.name)) return found;
+  }
   private readTarget?: Topic;
   get canRead() {
     return (
@@ -511,12 +528,15 @@ export class Router {
   // paths and links from them.
   private describe(t: Topic, told: Topic[]) {
     const { state, at, last } = this.known.activity.get(t.id)!;
+    const project = t.general
+      ? undefined
+      : this.known.projects.find((p) => p.cwd === t.cwd)?.name;
+    if (project) this.names.add(project);
     return {
       subjectId: t.id,
       title: prose(t.title).slice(0, 80),
-      ...(t.general
-        ? { general: true }
-        : { project: this.known.projects.find((p) => p.cwd === t.cwd)?.name }),
+      project,
+      general: t.general || undefined,
       state,
       age: at === undefined ? undefined : age(at),
       recent: this.recent.indexOf(t) + 1 || undefined,
@@ -532,6 +552,7 @@ export class Router {
     details: Map<string, Match>,
     recent: Topic[],
     told: Topic[],
+    names: string[],
   ) {
     const focus =
       this.focus && this.recipients.includes(this.focus)
@@ -599,7 +620,7 @@ export class Router {
       recent: recent
         .filter((t) => !candidates.includes(t))
         .map((t) => this.describe(t, told)),
-      projects: this.names.length ? this.names : undefined,
+      projects: names.length ? names : undefined,
       clarification:
         (this.last?.kind === "clarify" ||
           (this.x.respondingTo && this.last?.kind === "ask")) &&
@@ -809,13 +830,15 @@ export class Router {
 
   private dispatchEvidence(
     proposal: Extract<Proposal, { name: "dispatch_to_subject" }>,
-    target?: Topic,
+    target?: Pick<Topic, "id" | "cwd">,
     prior?: Exchange,
+    project?: string,
   ) {
     // References belong to the current turn. A saved request still needs
     // a verified directory answer, and a separate subject needs its own scope.
     const { x } = this;
     const { pathReferences, newTopic, cwd } = proposal;
+    const known = target?.cwd ?? project;
     const directory = prior?.clarify === "project" || prior?.kind === "ask";
     if (pathReferences?.length && (directory || newTopic?.sameProjectAs))
       return;
@@ -823,7 +846,7 @@ export class Router {
       x.text,
       pathReferences,
       this.topics,
-      newTopic?.cwd ?? cwd ?? (target && workspaceHint(x.text, target.cwd)),
+      newTopic?.cwd ?? cwd ?? (known && workspaceHint(x.text, known)),
     );
     if (current === undefined) return;
     if (prior?.kind === "direct" && prior.subject) return current;
@@ -1288,12 +1311,25 @@ export class Router {
             ))
         )
           return this.ask("subject");
-        const evidence = this.dispatchEvidence(proposal, target, prior);
-        if (evidence === undefined) return ask();
-        const explicit = target && workspaceMention(evidence, target.cwd);
         if (newTopic?.cwd && proposal.cwd && proposal.cwd !== newTopic.cwd)
           return ask();
         const cwd = newTopic?.cwd ?? proposal.cwd;
+        // One place for a new conversation. Two of them contradict each other.
+        const places = [cwd, newTopic?.sameProjectAs, newTopic?.project];
+        if (places.filter(Boolean).length + Number(!!newTopic?.general) > 1)
+          return ask();
+        const project = newTopic?.project
+          ? this.project(newTopic.project)
+          : undefined;
+        if (newTopic?.project && !project) return ask();
+        const evidence = this.dispatchEvidence(
+          proposal,
+          target,
+          prior,
+          project?.cwd,
+        );
+        if (evidence === undefined) return ask();
+        const explicit = target && workspaceMention(evidence, target.cwd);
         // Only an answer about the place may name the home directory in
         // words. It has no path that could contradict them.
         const home =
@@ -1320,6 +1356,7 @@ export class Router {
         if (
           !home &&
           !(explicit && !cwd) &&
+          !(project && workspaceMention(evidence, project.cwd)) &&
           !pathEvidence(evidence, cwd) &&
           !(
             target &&
@@ -1331,21 +1368,39 @@ export class Router {
           return ask();
         let recipient = target;
         let directory: string | undefined;
+        let general = !!newTopic?.general;
         if (newTopic?.sameProjectAs) {
           // The referenced subject owns its directory even if other
           // projects have appeared in the same console.
           const anchor = offered.find((t) => t.id === newTopic.sameProjectAs);
-          if (!anchor || cwd || replyTo) return ask();
+          if (!anchor || replyTo) return ask();
           recipient = anchor;
-          directory = anchor.cwd;
-        } else if (!cwd && (!target || resolvingProject)) return ask();
-        const path = cwd ?? (explicit ? target.cwd : undefined);
-        if (path) {
+          // A folder in General belongs to one conversation.
+          if (anchor.general) general = true;
+          else directory = anchor.cwd;
+        } else if (
+          !cwd &&
+          !project &&
+          !general &&
+          (!target || resolvingProject)
+        )
+          return ask();
+        const path = project?.cwd ?? cwd ?? (explicit ? target.cwd : undefined);
+        // The directory of General does not exist before its first use.
+        if (cwd && !target && isGeneralRoot(this.settings, cwd)) general = true;
+        else if (path) {
           try {
-            directory = resolvingProject
-              ? checkedDirectory(path)
-              : workspace(path).cwd;
+            directory =
+              resolvingProject || project
+                ? checkedDirectory(path)
+                : workspace(path).cwd;
+            if (project && directory !== path) throw Error("Directory moved");
           } catch {
+            if (project)
+              return {
+                ...ask(),
+                answer: `The directory of ${project.name} is missing or cannot be read. Nothing was sent. ${projectQuestion}`,
+              };
             if (target) return ask();
             return {
               ...ask(),
@@ -1371,14 +1426,15 @@ export class Router {
               : undefined,
           bindings: recipient ? [binding(recipient)] : undefined,
           consumes: replyTo,
-          directoryLiteral: resolvingProject ? path : undefined,
+          directoryLiteral:
+            directory && (resolvingProject || project) ? path : undefined,
           directorySources: resolvingProject
             ? this.previous.filter(
                 (p) => p === prior || previous.includes(p.id),
               )
             : undefined,
           subject: subjectId,
-          cwd: directory,
+          ...(general ? { general } : { cwd: directory }),
           ...this.details(proposal),
           sources,
           prior: reply,

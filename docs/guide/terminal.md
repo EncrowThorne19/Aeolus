@@ -15,12 +15,19 @@ check `aeolus doctor`. Restart the daemon when idle. The terminal keeps
 drafts for new projects and idle conversations while setup is incomplete.
 Use the inbox for questions attached to an existing turn.
 
-Press `i` in the console and send a request with the project path.
-The [console](configuration.md#configure-the-main-console) routes the request
-to a matching subject. If none fits and the directory is clear, it creates
-a subject and starts work with the configured architect. You can include
-a review link alongside the directory. The architect receives the link
-with the request.
+Press `i` in the console and send a request. The
+[console](configuration.md#configure-the-main-console) sends it to the
+subject that it belongs to. If none fits, it creates one and starts work
+with the configured architect:
+
+- In a project that Aeolus knows, call it by the name of its folder, for
+  example "Add a dark theme to example app". In a new project, give the path.
+- Work that needs no project's files goes to
+  [General](configuration.md#conversations-without-a-project), such as a
+  look at another machine, a one-off script or some research.
+
+You can include a review link alongside the directory. The architect
+receives the link with the request.
 
 **Console · Received** means the daemon has saved your message. Until the
 console answers, three lines below the message show its
@@ -90,8 +97,8 @@ When the console asks which conversation you meant, open `Space n` and
 choose the recipient. Aeolus sends the original request once.
 
 A topic match can be wrong. Check the dispatch label and open the subject
-directly when a specific recipient matters. A new task still needs a
-project or an explicit reference to a known project.
+directly when a specific recipient matters. If the console cannot tell which
+project a new task belongs to, it asks.
 
 Ask for a separate task to start an independent subject in the same
 directory. If either a new or existing subject would work, say so.

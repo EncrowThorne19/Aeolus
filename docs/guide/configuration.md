@@ -491,8 +491,9 @@ a [downgrade](maintenance.md#archived-conversations).
 ## Conversations without a project
 
 General holds conversations that belong to no project, such as a question
-about a printer or a trip. Aeolus creates a private folder for each one in
-`~/.local/share/aeolus/general` when you start it. To keep them elsewhere,
+about a printer or a trip. The [console](terminal.md#start-and-follow-work) starts
+them for you when a request needs no project's files. Aeolus creates a private
+folder for each one in `~/.local/share/aeolus/general` when it starts. To keep them elsewhere,
 set an absolute path:
 
 ```json

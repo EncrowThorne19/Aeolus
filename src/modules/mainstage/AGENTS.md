@@ -8,6 +8,8 @@ the project's final result.
 - Build history from preceding exchanges. Never invent a pending result or silently duplicate dependent work.
 - Use the fast role. Keep the console independent of its launch directory.
 - Let the model identify paths and intent. Validate proposed paths against user text and the filesystem. Avoid language-specific suffix lists.
+- The prompt states one order of decisions. Put a new rule in its place there instead of adding an exception elsewhere, and keep the prompt within the size that `console-places.test.ts` allows.
+- A project name selects a directory only if this turn's hints showed it and it is unique. Work without a project goes to General. Each conversation there gets its own folder, also beside another one of General.
 - Exclude web links from local workspace evidence and keep them in the original request. Test both new work without a matching subject and an existing conversation.
 - Validate reference paths against current user text. Apply them only to the dispatch workspace check. Preserve complete messages and never treat a reference as a project or permission.
 - Keep topic search available when a request quotes files or logs. Check copied lines only against the selected subject's preceding reply. Never add raw reports to routing prompts for this check.
@@ -43,7 +45,7 @@ the project's final result.
 
 ## Verification
 
-Run `node --test tests/console-progress.test.ts tests/console-thinking.test.ts tests/console-report.test.ts tests/console-hints.test.ts tests/path-references.test.ts tests/stage-daemon.test.ts tests/fork.test.ts tests/daemon.test.ts tests/adoption.test.ts tests/semantic-routing.test.ts tests/console-questions.test.ts tests/removal.test.ts tests/archive-console.test.ts tests/architect-turns.test.ts tests/titles.test.ts`.
+Run `node --test tests/console-progress.test.ts tests/console-thinking.test.ts tests/console-report.test.ts tests/console-hints.test.ts tests/console-places.test.ts tests/path-references.test.ts tests/stage-daemon.test.ts tests/fork.test.ts tests/daemon.test.ts tests/adoption.test.ts tests/semantic-routing.test.ts tests/console-questions.test.ts tests/removal.test.ts tests/archive-console.test.ts tests/architect-turns.test.ts tests/titles.test.ts`.
 Exercise reversed completion, a gap during compaction, a late report,
 ambiguous follow-ups, repeated lookups, work in the same turn as a closure
 report, adjacent path text and a restart. Inspect the next model input and

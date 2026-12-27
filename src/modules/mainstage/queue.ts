@@ -451,7 +451,7 @@ export class MainStage {
     if (!fast) throw Error("Configure models.fast");
     if (estimate(x.text) + overhead(fast) > fast.contextWindow - fast.maxTokens)
       throw Error("Input too long. Split the message.");
-    const router = new Router(this.db, x, this.architects.ids());
+    const router = new Router(this.db, x, this.architects.ids(), this.cfg);
     const local = router.command();
     if (local) return local;
     // A turn can make several requests. Check before each one, because a
@@ -647,7 +647,11 @@ export class MainStage {
                   plan.refs,
                   plan.requestRange,
                 ),
-                ...(!plan.subject ? { cwd: plan.cwd, title: plan.title } : {}),
+                ...(plan.subject
+                  ? {}
+                  : plan.general
+                    ? { general: true, title: plan.title }
+                    : { cwd: plan.cwd, title: plan.title }),
               }
             : plan.kind === "answer"
               ? {

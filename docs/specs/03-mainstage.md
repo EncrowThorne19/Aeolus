@@ -69,6 +69,22 @@ the exchange snapshot. It has no vocabulary of task verbs, approval
 phrases or project path suffixes. History compaction remains independent
 of routing.
 
+The prompt states one order of decisions. The first rule that applies wins.
+
+1. The user names a conversation, a project or a directory.
+2. The message continues, corrects, approves or asks about the matter of an
+   existing subject. A message that also orders or approves work goes there
+   even if it asks something too.
+3. A new matter needs files or results of a known project. Start a subject in
+   that project.
+4. Hands-on work needs no project's files, such as a machine, a network, a
+   tool, settings of a program, a one-off script or research. Start a subject
+   in [General](09-workspaces.md#general), or continue the one there that it
+   belongs to. A machine that is only mentioned is no topic.
+5. Knowledge, wording or a translation. Answer directly.
+6. Several subjects really fit, or a project is meant but unknown. Ask. A
+   missing directory alone is no reason for a question.
+
 | Proposal | Daemon behavior |
 | --- | --- |
 | `dispatch_to_subject` | Validate the exchange ID and exactly one of `subjectId` or `newTopic`. Forward the original text. |
@@ -120,6 +136,19 @@ cannot select a project. For an explicit request to start another task in
 the same project, `newTopic.sameProjectAs` references an offered subject.
 The daemon uses its bound directory even if the conversation spans several
 projects. Ask for clarification when the reference is ambiguous.
+
+A new subject has exactly one place. Two of them contradict each other and
+end in a question.
+
+| `newTopic` field | Place | Check |
+| --- | --- | --- |
+| `cwd` | A directory in the message. | Literal evidence as above. The path of the General directory means General, also before it exists. |
+| `project` | A project by its name. | The hints of this turn [showed the name](13-subject-retrieval.md#offered-subjects), and it stands for one project only. Its directory still exists under the same real path, now and at dispatch. |
+| `general` | A new folder in General. | None. |
+| `sameProjectAs` | The project of an offered subject. | As above. A subject in General leads to another folder there. |
+
+A path in the message that is neither a verified reference nor the directory
+of that place contradicts it and requires clarification.
 
 HTTP and HTTPS links travel with the original message. The console
 excludes them from local workspace matching and validation without
