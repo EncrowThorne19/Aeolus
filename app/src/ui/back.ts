@@ -36,5 +36,8 @@ export const useBackHandler = () => ({
   press,
 });
 
+/** Whether one waits right now, for an event. */
+export const backWaits = waits.get;
+
 /** Mount once, at the root. */
 export const useBackAction = () => useSystemBack(press);

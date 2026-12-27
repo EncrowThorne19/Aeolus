@@ -108,6 +108,7 @@ export function Conversation() {
     if (shown) reads.visit(entry?.visit ? shown.key : undefined);
   }, [shown]);
 
+  const sent = useCallback(() => list.current?.end(), []);
   const fold = useCallback(
     (row: Message | Folded) =>
       list.current?.keep(row.key, () => {
@@ -221,12 +222,7 @@ export function Conversation() {
           </Presence>
         </View>
       </Fold.Provider>
-      <Composer
-        room={room}
-        draft={draft}
-        cursor={cursor}
-        onSent={() => list.current?.end()}
-      />
+      <Composer room={room} draft={draft} cursor={cursor} onSent={sent} />
     </View>
   );
 }

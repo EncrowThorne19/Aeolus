@@ -27,6 +27,12 @@ export const nativeDriver = false;
 export const sheetFrame = (initial: number, room: number) =>
   Math.min(initial, room);
 
+/** Whether a key was pressed last. The next one can follow at once. */
+export const byKey = () => keyed;
+let keyed = false;
+window.addEventListener("keydown", () => (keyed = true), true);
+window.addEventListener("pointerdown", () => (keyed = false), true);
+
 /** The browser may still have the scroll event queued when a view leaves. */
 export const scrollOffset = (list: ScrollViewInstance): number | undefined =>
   (list.getScrollableNode() as unknown as HTMLElement | null)?.scrollTop;
@@ -46,15 +52,6 @@ media.addEventListener("change", (event) => solid.set(event.matches));
 export const useSolidControls = () =>
   useSyncExternalStore(solid.subscribe, solid.get, solid.get);
 
-// A single shallow blur on the shield keeps the content of a sheet sharp.
-export const veilFilter = (
-  canBlur
-    ? {
-        backdropFilter: "blur(4px)",
-        WebkitBackdropFilter: "blur(4px)",
-      }
-    : {}
-) as ViewStyle;
 export const backdrop = (
   canBlur
     ? {

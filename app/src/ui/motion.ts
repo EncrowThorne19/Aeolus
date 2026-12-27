@@ -1,6 +1,6 @@
-import { useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { AccessibilityInfo, Animated, Easing } from "react-native";
-import { nativeDriver } from "./platform";
+import { byKey, nativeDriver } from "./platform";
 import { store } from "./store";
 
 const reduced = store(false);
@@ -15,8 +15,9 @@ export const stands = reduced.get;
 
 const enter = Easing.bezier(0.22, 1, 0.36, 1);
 const leave = Easing.bezier(0.4, 0, 0.8, 0.25);
-// Starts slowly enough to be seen where a phone shows only a few frames.
-const close = Easing.bezier(0.43, 0, 0.27, 1);
+// Answers a press in its first frame, and its way is still seen where a phone
+// shows only a few of them.
+const close = Easing.bezier(0.39, 0.575, 0.565, 1);
 
 /**
  * In milliseconds: a surface that comes or goes, a drawer or a sheet that
@@ -26,12 +27,36 @@ const close = Easing.bezier(0.43, 0, 0.27, 1);
 const durations = {
   enter: 340,
   leave: 220,
-  close: 240,
+  close: 200,
   settle: 200,
   appear: 180,
 };
 const easings: Partial<Record<Move, (at: number) => number>> = { leave, close };
 export type Move = keyof typeof durations;
+
+/**
+ * The value of some frames ago. What closes is seen to move first, and only
+ * after that the page below takes part again. A browser then computes the style
+ * of everything in it anew, which would hold up these frames. Whoever uses
+ * the keys needs the focus there for the next one, so then nothing waits.
+ */
+export function usePainted<T extends object | string | undefined>(value: T) {
+  const still = useReducedMotion();
+  const [painted, setPainted] = useState<T>(value);
+  if (painted !== value && (still || byKey())) setPainted(value);
+  useEffect(() => {
+    let frames = 4;
+    let frame = requestAnimationFrame(function next() {
+      if (!--frames) return setPainted(value);
+      frame = requestAnimationFrame(next);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [value]);
+  return painted;
+}
+
+/** By then what comes with "enter" has all but three hundredths of its way. */
+export const arrival = 180;
 
 /** Move at once under reduced motion. `done` runs unless a later move takes over. */
 export function move(
@@ -48,30 +73,4 @@ export function move(
   }).start(({ finished }) => {
     if (finished) done?.();
   });
-}
-
-// Every spinner turns together, so any number of them costs one animation.
-const turn = new Animated.Value(0);
-const loop = Animated.loop(
-  Animated.timing(turn, {
-    toValue: 1,
-    duration: 1250,
-    easing: Easing.linear,
-    useNativeDriver: nativeDriver,
-  }),
-);
-let turning = 0;
-export const spin = turn.interpolate({
-  inputRange: [0, 1],
-  outputRange: ["0deg", "360deg"],
-});
-export function startSpin() {
-  if (!turning++) {
-    // In a browser a stopped loop does not start again before this.
-    loop.reset();
-    loop.start();
-  }
-  return () => {
-    if (!--turning) loop.stop();
-  };
 }

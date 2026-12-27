@@ -15,6 +15,7 @@ import {
   type ViewProps,
 } from "react-native";
 import { asked } from "../../../client/keys.js";
+import { seek } from "../keys";
 import { docked } from "../ui/sizes";
 import { useColors } from "../ui/theme";
 import type { Keys } from "./ConversationDevice";
@@ -191,8 +192,9 @@ export const useKeys = ({
 const focus = (field: TextInputInstance | null) =>
   (field as unknown as HTMLElement | null)?.focus({ preventScroll: true });
 /** On a touch screen this would open a keyboard that the user has closed. */
-export function resume(field: TextInputInstance | null) {
-  if (!typing()) focus(field);
+export function resume() {
+  // A question about the message can still cover the field.
+  if (!typing()) seek("draft");
 }
 export function carry(
   field: TextInputInstance | null,

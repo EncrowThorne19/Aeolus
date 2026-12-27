@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, type RefObject } from "react";
 import type { receipts } from "../../../client/reading.js";
 import { read as markRead } from "../../../client/transcript.js";
 import { useActions, useSession } from "../session";
-import { useCovered } from "../ui";
+import { useCover } from "../ui";
 import { useForeground } from "./ConversationDevice";
 import type { ListHandle } from "./ConversationList";
 import type { RowModel } from "./ConversationRow";
@@ -24,13 +24,13 @@ export function useReading(
   const { state, submit } = useActions();
   const inbox = useSession((s) => s.state.inbox);
   const online = useSession((s) => s.online);
-  const drawer = useSession((s) => !!s.drawer);
-  const covered = useCovered();
+  // Below a sheet or a drawer. Nothing is drawn again for that.
+  const cover = useCover();
   const foreground = useForeground();
-  const visible = online && foreground && !covered && !drawer && !leaving;
+  const reached = online && foreground && !leaving;
 
-  const latest = useRef({ rows, visible });
-  latest.current = { rows, visible };
+  const latest = useRef({ rows, reached });
+  latest.current = { rows, reached };
   const frame = useRef<number>(undefined);
   const pause = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -45,9 +45,9 @@ export function useReading(
     function measure() {
       frame.current = undefined;
       clearTimeout(pause.current);
-      const { rows, visible } = latest.current;
+      const { rows, reached } = latest.current;
       // The list calls again once it is in place.
-      if (!visible || !list.current?.steady()) return;
+      if (!reached || cover.get() || !list.current?.steady()) return;
       seen();
       const entries = new Map(
         rows.flatMap((row) =>
@@ -61,14 +61,18 @@ export function useReading(
       for (const id of read) void acknowledge(id);
       if (wait !== undefined) pause.current = setTimeout(observe, wait);
     }
-  }, [reads, list, seen, state, submit]);
+  }, [reads, list, seen, state, submit, cover]);
 
   useEffect(() => {
-    if (visible) return observe();
-    // The app may draw no other frame.
-    clearTimeout(pause.current);
-    reads.observe([], false);
-  }, [observe, reads, rows, inbox, visible]);
+    function look() {
+      if (reached && !cover.get()) return observe();
+      // The app may draw no other frame.
+      clearTimeout(pause.current);
+      reads.observe([], false);
+    }
+    look();
+    return cover.subscribe(look);
+  }, [observe, reads, rows, inbox, reached, cover]);
   useEffect(
     () => () => {
       if (frame.current !== undefined) cancelAnimationFrame(frame.current);

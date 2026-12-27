@@ -1,0 +1,130 @@
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Animated, PanResponder } from "react-native";
+import { move } from "./motion";
+import { touched } from "./platform";
+
+/**
+ * How a surface stands in the window: a sheet at the lower edge, a dialog in
+ * the middle, a menu below its button, or a whole screen that floats, with the
+ * width of a phone or at the side of a wide window.
+ */
+export type Stand = "sheet" | "dialog" | "menu" | "float" | "aside";
+
+/** How far from its place a floating one begins. */
+const NEAR = { float: 96, aside: 14 };
+/** How far to the side one that fades goes. */
+const AWAY = 28;
+/** How much of the veil lies beside a floating one. */
+const PALE = 0.4;
+
+/**
+ * How a surface above the screen comes, follows a finger and goes, all in one
+ * place. Each movement begins in the frame that draws the change. Spread
+ * `drag` on what a finger can pull down.
+ */
+export function useSurfaceMotion(props: {
+  stand: Stand;
+  /** How far a sheet or a phone's float moves until it is out of sight. */
+  range: number;
+  /** It has its size. */
+  ready: boolean;
+  /** It takes over the veil of another one. */
+  replaces: boolean;
+  leaving: boolean;
+  /** It only fades, once this settles. */
+  yielded?: Promise<void>;
+  onClose: () => void;
+  /** Whether it is still open. Its owner may refuse to close it. */
+  open: () => boolean;
+  onGone: () => void;
+}) {
+  const { stand, range, ready, leaving, yielded } = props;
+  const now = useRef(props);
+  now.current = props;
+  const floats = stand === "float" || stand === "aside";
+  /** The distance from its place, in points. */
+  const way = useRef(new Animated.Value(floats ? NEAR[stand] : 0)).current;
+  const veil = useRef(new Animated.Value(floats ? 0 : 1)).current;
+  /** The surface together with its veil. */
+  const whole = useRef(new Animated.Value(1)).current;
+
+  // One that floats is seen in its first frame and comes only a part of the way,
+  // since drawing its content can hold up the rest. Another one is in its place
+  // but not visible until it has its size, so that a field in it can take the
+  // focus without scrolling the page.
+  const [shown, setShown] = useState(floats);
+  useLayoutEffect(() => {
+    // It can be closed before it was laid out.
+    if (!ready || leaving || floats) return;
+    way.setValue(range);
+    setShown(true);
+  }, [ready]);
+  useLayoutEffect(() => {
+    if (!shown || leaving) return;
+    move(way, 0, stand === "menu" ? "appear" : "enter");
+    move(veil, 1, "appear");
+  }, [shown]);
+  useLayoutEffect(() => {
+    if (!leaving) return;
+    const gone = () => now.current.onGone();
+    // What is behind a floating one shows the same by then.
+    if (yielded) return void yielded.then(() => move(whole, 0, "appear", gone));
+    if (stand !== "aside")
+      return move(way, range, stand === "menu" ? "appear" : "close", gone);
+    move(way, AWAY, "close");
+    move(whole, 0, "close", gone);
+  }, [leaving]);
+
+  const pan = useMemo(() => {
+    const settle = (dy: number, vy: number) => {
+      const { range, onClose } = now.current;
+      if (dy > Math.min(110, range / 3) || (vy > 0.6 && dy > 12)) onClose();
+      // The owner may keep it open, and unmounting it takes a moment.
+      setTimeout(() => {
+        if (now.current.open()) move(way, 0, "settle");
+      }, 40);
+    };
+    return PanResponder.create({
+      onMoveShouldSetPanResponder: (event, { dx, dy }) =>
+        dy > 8 && dy > Math.abs(dx) * 1.5 && touched(event),
+      onPanResponderMove: (_, { dy }) => way.setValue(Math.max(0, dy)),
+      onPanResponderRelease: (_, { dy, vy }) => settle(dy, vy),
+      onPanResponderTerminate: () => settle(0, 0),
+    });
+  }, [way]);
+
+  const between = (closed: number, open: number) =>
+    way.interpolate({
+      inputRange: [0, range],
+      outputRange: [open, closed],
+      extrapolate: "clamp",
+    });
+  const shade = stand === "aside" ? PALE : 1;
+  const slides = stand === "sheet" || floats;
+  return {
+    shown,
+    drag: pan.panHandlers,
+    whole: floats && { opacity: whole },
+    // Two veils that fade at the same time would be darker than one.
+    veil: {
+      opacity:
+        props.replaces && !leaving
+          ? shade
+          : !shown
+            ? 0
+            : stand === "aside"
+              ? Animated.multiply(veil, shade)
+              : Animated.multiply(between(0, shade), veil),
+    },
+    surface: {
+      opacity: !shown ? 0 : slides ? 1 : between(0, 1),
+      transform: [
+        stand === "menu"
+          ? { scale: between(0.94, 1) }
+          : stand === "aside"
+            ? { translateX: way }
+            : { translateY: slides ? way : between(14, 0) },
+      ],
+    },
+  };
+}

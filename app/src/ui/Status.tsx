@@ -1,8 +1,10 @@
-import { useEffect, useSyncExternalStore } from "react";
-import { Animated, AppState, View } from "react-native";
+import { useSyncExternalStore } from "react";
+import { AppState, View } from "react-native";
 import { age, duration } from "../../../client/model.js";
 import { number } from "../../../client/text.js";
-import { spin, startSpin, useReducedMotion } from "./motion";
+import { useCovered } from "./cover";
+import { useReducedMotion } from "./motion";
+import { Spin } from "./Spin";
 import { Text, type TextProps } from "./Text";
 import { themed, useColors, type Tone } from "./theme";
 
@@ -34,8 +36,8 @@ export function Dot({ tone = "accent" }: { tone?: Tone }) {
 }
 
 /**
- * Something is running. It stands still under reduced motion, and with `still`
- * for what has not begun.
+ * Something is running. It stands still under reduced motion, below a sheet, a
+ * floating project or a drawer, and with `still` for what has not begun.
  */
 export function Spinner(props: {
   size?: number;
@@ -44,10 +46,10 @@ export function Spinner(props: {
 }) {
   const { size = 13, tone = props.still ? "muted" : "green" } = props;
   const color = useColors()[tone];
-  const still = useReducedMotion() || !!props.still;
-  useEffect(() => (still ? undefined : startSpin()), [still]);
+  const stands = [useReducedMotion(), useCovered(), props.still].some(Boolean);
   return (
-    <Animated.View
+    <Spin
+      runs={!stands}
       style={{
         width: size,
         height: size,
@@ -56,8 +58,6 @@ export function Spinner(props: {
         borderColor: color + "40",
         borderTopColor: color,
         borderRightColor: color,
-        // Every spinner shares its turn, so this one may not take part.
-        transform: props.still ? undefined : [{ rotate: spin }],
       }}
     />
   );

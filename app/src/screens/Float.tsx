@@ -12,7 +12,16 @@ import {
   useSession,
   type View as Session,
 } from "../session";
-import { IconButton, Sheet, SubjectMark, themed, useTip } from "../ui";
+import {
+  IconButton,
+  radius,
+  Sheet,
+  SubjectMark,
+  themed,
+  usePanels,
+  useTip,
+} from "../ui";
+import { arrival, stands } from "../ui/motion";
 import { Conversation } from "./Conversation";
 import { ConversationName } from "./ConversationName";
 import { placed } from "./ConversationVisits";
@@ -70,16 +79,20 @@ export function Float({ subject, entry }: NonNullable<Session["float"]>) {
 
 /**
  * The sheet and its heading are painted first. A phone needs longer for a long
- * conversation than for the movement that opens it. React could draw it in
- * between the frames, but in a browser each of them would start it over.
+ * conversation than for the movement that opens it, so there the conversation
+ * waits until that has all but ended. Its outline stands there meanwhile. React
+ * could draw it in between the frames, but in a browser each of them would
+ * start it over.
  */
 function Body() {
   const styles = useStyles();
+  const { phone } = usePanels();
   const [ready, setReady] = useState(false);
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
+    const waits = phone && !stands() ? arrival : 0;
     const frame = requestAnimationFrame(() => {
-      timer = setTimeout(() => setReady(true));
+      timer = setTimeout(() => setReady(true), waits);
     });
     return () => {
       cancelAnimationFrame(frame);
@@ -87,7 +100,23 @@ function Body() {
     };
   }, []);
   useEverywhere(true);
-  return <View style={styles.fill}>{ready && <Conversation />}</View>;
+  return (
+    <View style={styles.fill}>
+      {ready ? <Conversation /> : phone && <Outline />}
+    </View>
+  );
+}
+
+/** The end of a conversation and its composer, without a word. */
+function Outline() {
+  const styles = useStyles();
+  return (
+    <View aria-hidden style={styles.outline}>
+      <View style={styles.asked} />
+      <View style={styles.replied} />
+      <View style={styles.composer} />
+    </View>
+  );
 }
 
 function Heading({ subject }: { subject: string }) {
@@ -133,8 +162,28 @@ function Turn({ mark, label }: { mark: Mark; label: string }) {
   );
 }
 
-const useStyles = themed(() => ({
+const useStyles = themed((c) => ({
   fill: { flex: 1 },
+  outline: {
+    flex: 1,
+    justifyContent: "flex-end",
+    gap: 14,
+    paddingHorizontal: 18,
+    paddingBottom: 12,
+  },
+  asked: {
+    alignSelf: "flex-end",
+    width: "62%",
+    height: 46,
+    borderRadius: 22,
+    backgroundColor: c.bubble,
+  },
+  replied: {
+    height: 190,
+    borderRadius: radius.card,
+    backgroundColor: c.paper,
+  },
+  composer: { height: 66, borderRadius: 33, backgroundColor: c.paper },
   heading: { flexDirection: "row", alignItems: "center", gap: 6 },
   name: { flex: 1, minWidth: 0, alignItems: "flex-start" },
 }));

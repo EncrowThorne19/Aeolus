@@ -12,8 +12,7 @@ import {
 import type { State } from "../../../client/snapshot.js";
 import { useShortcuts, useSought } from "../keys";
 import { usePlace } from "../place";
-import { useActions, useSession } from "../session";
-import { useCovered } from "../ui";
+import { useActions } from "../session";
 import type { Reading } from "./ConversationKeys";
 import { useTurn } from "./RunCard";
 
@@ -276,21 +275,16 @@ function reader(now: RefObject<Now>) {
   };
 }
 
-/** Below a drawer, and while another place takes over, no key counts. */
-function useReached() {
-  const drawer = useSession((s) => !!s.drawer);
-  return !usePlace().leaving && !drawer;
-}
-
 export function useReadingKeys(reading: Reading): ViewProps {
-  const { subject } = usePlace();
+  const { subject, leaving } = usePlace();
   const { peek, state } = useActions();
   const open = useTurn(subject);
   const now = useRef<Now>(undefined!);
   now.current = { ...reading, subject, peek, state, open };
   const [own] = useState(() => reader(now));
   own.look();
-  useShortcuts(own.does, useReached());
+  // No key counts while another place takes over.
+  useShortcuts(own.does, !leaving);
   useLayoutEffect(own.drawn);
   useLayoutEffect(own.listen, [own]);
   return { ref: own.root, dataSet: { reader: "" } } as unknown as ViewProps;
@@ -311,8 +305,7 @@ export function returnFocus(within: ParentNode = document) {
 
 export function useWritingKeys(field: RefObject<TextInputInstance | null>) {
   const node = () => field.current as unknown as HTMLTextAreaElement | null;
-  const reached = useReached();
-  const covered = useCovered();
+  const reached = !usePlace().leaving;
   function write() {
     node()?.focus({ preventScroll: true });
     return document.activeElement === node();
@@ -329,5 +322,5 @@ export function useWritingKeys(field: RefObject<TextInputInstance | null>) {
     },
     reached,
   );
-  useSought("draft", covered || !reached, write);
+  useSought("draft", reached, write);
 }

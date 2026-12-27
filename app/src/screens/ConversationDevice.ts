@@ -107,7 +107,7 @@ export function useKeys(
   return {};
 }
 /** Continue writing after a message was sent. The app never left the field. */
-export const resume = (_field: TextInputInstance | null) => {};
+export const resume = () => {};
 /** Continue in the field that takes the place of another one, where it was. */
 export function carry(
   field: TextInputInstance | null,

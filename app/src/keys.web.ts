@@ -8,12 +8,13 @@ import type { TextInputProps } from "react-native";
 import { asked, shortcut, type Name } from "../../client/keys.js";
 import type { Does, Sought } from "./keys";
 import { useSession } from "./session";
-import { store, useCovered } from "./ui";
+import { store, useCover } from "./ui";
 
 type Layer = {
   current: {
     does: Does;
     active: boolean;
+    covered: () => boolean;
     single: boolean;
     listed?: () => boolean;
   };
@@ -47,13 +48,15 @@ function pressed(event: KeyboardEvent) {
   } else if (taken !== code) return;
   // Something in the browser was faster, such as an extension.
   if (event.defaultPrevented) return;
-  const all = [...layers].map(({ current }) => current);
-  const list = all.find(({ active, listed }) => active && listed?.());
+  const all = [...layers]
+    .map(({ current }) => current)
+    .filter(({ active, covered }) => active && !covered());
+  const list = all.find(({ listed }) => listed?.());
   const others = all.filter((layer) => layer !== list);
   const answered = [...(list ? [list] : []), ...others].some((layer) => {
-    const { does, active, single } = layer;
+    const { does, single } = layer;
     const listed = layer === list;
-    const name = active ? asked(event, { typing, single, listed }) : undefined;
+    const name = asked(event, { typing, single, listed });
     if (!name || (repeat && !moves.includes(name))) return false;
     // At its end a list does nothing. That is no reason to move elsewhere.
     if (list && !listed && moves.includes(name)) return false;
@@ -76,8 +79,8 @@ export function useShortcuts(
   listed?: () => boolean,
 ) {
   const single = useSingle();
-  const covered = useCovered();
-  const now = { does, active: active && !covered, single, listed };
+  const { get: covered } = useCover();
+  const now = { does, active, covered, single, listed };
   const latest = useRef(now);
   latest.current = now;
   useEffect(() => {
@@ -111,14 +114,27 @@ let sought: Sought | undefined;
 export function seek(part: Sought) {
   sought = takers.get(part)?.() ? undefined : part;
 }
-export function useSought(part: Sought, covered: boolean, take: () => boolean) {
+export function useSought(part: Sought, reached: boolean, take: () => boolean) {
+  const cover = useCover();
   // Also runs when a panel appears that was hidden.
   useLayoutEffect(() => {
-    if (covered) return;
-    takers.set(part, take);
-    if (sought === part) seek(part);
-    return () => {
+    if (!reached) return;
+    function withdraw() {
       if (takers.get(part) === take) takers.delete(part);
+    }
+    function offer() {
+      if (cover.get()) return withdraw();
+      takers.set(part, take);
+      // A panel that was hidden first catches up with what it has missed.
+      queueMicrotask(() => {
+        if (sought === part) seek(part);
+      });
+    }
+    offer();
+    const off = cover.subscribe(offer);
+    return () => {
+      off();
+      withdraw();
     };
-  }, [covered]);
+  }, [reached, cover]);
 }
