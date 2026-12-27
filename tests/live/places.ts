@@ -255,7 +255,7 @@ export const placeCases: Case[] = [
   },
   { text: "把 Aeolus 的界面语言改成英文", accept: [General] },
   {
-    text: "想聊聊我的职业规划, 你去查一下这个方向的招聘情况",
+    text: "想聊聊我的职业规划, 你去查一下编译器方向的招聘情况",
     accept: [General],
   },
   {

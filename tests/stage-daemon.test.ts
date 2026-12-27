@@ -1035,6 +1035,25 @@ test("explicit dependencies cannot create duplicate jobs and escalation uses onl
   assert.equal(f.actions[0].body.cwd, project);
 });
 
+test("an approval goes to the conversation that spoke last without a copy of its reply", async (t) => {
+  let target: string | undefined;
+  const f = await fixture(t, async (text, key) => {
+    if (text.startsWith("inspect")) return create(key);
+    const { name, args } = resume(key, target!);
+    return { name, args: { ...args, includePriorAnswer: true } };
+  });
+  const first = await f.ask("inspect " + project);
+  target = first.subject;
+  const approval = await f.ask("Yes, do both steps");
+  assert.equal(approval.kind, "dispatch");
+  assert.equal(approval.subject, target);
+  assert.equal(f.actions[1].body.text, "Yes, do both steps");
+  // The reply of another conversation is unknown there.
+  await f.ask("inspect again " + project);
+  assert.equal((await f.ask("Yes, do both steps")).clarify, "dependency");
+  assert.equal(f.actions.length, 3);
+});
+
 test("an oversized exchange remains readable without blocking the next compacted window", async (t) => {
   const f = await fixture(t, async () => "ok", {
     contextWindow: 8000,

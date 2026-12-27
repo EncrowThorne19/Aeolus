@@ -1237,7 +1237,12 @@ export class Router {
       case "clarify_target":
         return this.ask(proposal.field);
       case "dispatch_to_subject": {
-        const { subjectId, newTopic, includePriorAnswer, refs } = proposal;
+        const { subjectId, newTopic, refs } = proposal;
+        // An approval of what a conversation said last needs no copy of it
+        // there. Only an answer of the console itself is unknown to it.
+        const includePriorAnswer =
+          proposal.includePriorAnswer &&
+          !(last?.kind === "dispatch" && last.subject === subjectId);
         const open = this.directorySource();
         const replyTo =
           proposal.replyTo ??

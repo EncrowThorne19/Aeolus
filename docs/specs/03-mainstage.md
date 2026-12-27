@@ -92,7 +92,7 @@ The prompt states one order of decisions. The first rule that applies wins.
 | `manage_subject` | Resolve a label change against visible subjects. Require a literal new title or an explicit regeneration request. Bind archive, restore and delete to an addressed user confirmation. Require a second confirmation for the current native session. |
 | `find_sessions` | Validate the named project and optional adapter. Link a managed conversation or offer an external session for confirmation. Ask the user to choose among multiple matches. Start no run. |
 | `continue_adoption` | Report client closure and choose no work, saved work or current work independently for one [pending selection](12-session-management.md#discover-and-adopt). The daemon owns the recipient and validates the source text. |
-| `ask_user` | Ask a question with optional single or multiple selections and a custom answer. |
+| `ask_user` | Ask what the console needs for its own answer, with optional single or multiple selections and a custom answer. Details of the work are for the architect to clarify. |
 | `answer_question` | Propose the original message as an answer to a visible question. Without a target show the explicit reply command. |
 | `cancel_run` | Show the cancellation command for each eligible run of the proposed subject. |
 | `read_report` | Retrieve one page of a visible architect reply. The second request answers from it or passes the message on to its subject. |
@@ -270,7 +270,9 @@ request without menu choices. The local directory selection stays out
 of inference and compaction. Competing replies must claim the source
 chain transactionally, so two clients cannot dispatch the request twice.
 An independent request omits the link. A model can reference the previous
-direct reply with `includePriorAnswer`. It remains untrusted context.
+direct reply with `includePriorAnswer`. It remains untrusted context. The
+flag has no effect if the previous request went to the same subject, because
+its architect knows its own reply.
 
 A full resubmission can retire one obsolete project reminder. The new
 request must independently pass dispatch validation for a new topic.
