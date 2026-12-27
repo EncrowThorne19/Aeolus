@@ -17,6 +17,7 @@ the project's final result.
   passes dispatch validation on its own. Recheck the source, notice and
   directory in the dispatch transaction. Never compile the earlier request.
 - Treat a named directory as location only. Run topic retrieval for its subjects, report `topicMatch`, and let the model start a new subject there for a different topic. Never judge the topic in validation.
+- Describe each offered conversation through `overview.ts`, never by a bare ID. Drop the conclusions first when space is short, and never cause a compaction for more than their guaranteed share.
 - Use [local topic retrieval](../topics/AGENTS.md) for earlier work. Let the fast model choose among the offered subjects. Keep search hints out of compaction, worker input and management authorization.
 - Check visibility and explicit scope against the snapshot and current state. A semantic match must never offer an unrelated question, release a saved request or override a pending adoption.
 - A lookup may focus an already managed conversation. Recheck the link at commit. Keep the lookup out of project input and require a choice when multiple sessions match.
@@ -42,7 +43,7 @@ the project's final result.
 
 ## Verification
 
-Run `node --test tests/console-progress.test.ts tests/console-thinking.test.ts tests/console-report.test.ts tests/path-references.test.ts tests/stage-daemon.test.ts tests/fork.test.ts tests/daemon.test.ts tests/adoption.test.ts tests/semantic-routing.test.ts tests/console-questions.test.ts tests/removal.test.ts tests/archive-console.test.ts tests/architect-turns.test.ts tests/titles.test.ts`.
+Run `node --test tests/console-progress.test.ts tests/console-thinking.test.ts tests/console-report.test.ts tests/console-hints.test.ts tests/path-references.test.ts tests/stage-daemon.test.ts tests/fork.test.ts tests/daemon.test.ts tests/adoption.test.ts tests/semantic-routing.test.ts tests/console-questions.test.ts tests/removal.test.ts tests/archive-console.test.ts tests/architect-turns.test.ts tests/titles.test.ts`.
 Exercise reversed completion, a gap during compaction, a late report,
 ambiguous follow-ups, repeated lookups, work in the same turn as a closure
 report, adjacent path text and a restart. Inspect the next model input and

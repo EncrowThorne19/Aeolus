@@ -208,10 +208,12 @@ evidence. Never infer either from a plan.
 
 ## Subject retrieval
 
-Run `node --test tests/topics.test.ts tests/topic-encoder.test.ts tests/topic-search.test.ts tests/semantic-routing.test.ts tests/path-references.test.ts`.
+Run `node --test tests/topics.test.ts tests/topic-encoder.test.ts tests/topic-search.test.ts tests/semantic-routing.test.ts tests/console-hints.test.ts tests/path-references.test.ts`.
 These checks use the installed local table, synthetic transcripts and
 scripted routing proposals. Verify old and recent subjects, repeated terms,
 direct messages, adoption, explicit scope, stale results and cleanup.
+Compare the description of each offered conversation with the store and
+check that no directory, native ID or credential is in the request.
 Include paths from a pasted report, a stack trace and an explicit project
 change. Check the input sent to the worker after an inbox selection.
 A passing retrieval test measures shortlist membership. A scripted proposal

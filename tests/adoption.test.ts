@@ -447,7 +447,7 @@ test("an open selection suspends the previous project, but explicit independent 
   assert.equal(suspended.kind, "status");
   assert.match(suspended.answer!, /pending/);
   const hints = JSON.parse(f.requests.at(-1)!.history.split("\n").at(-1)!);
-  assert(!hints.focus && !hints.recentSubjectIds);
+  assert(!hints.focus && !hints.recent.length);
   assert.equal(f.db.snapshot().runs.length, 1);
   assert.equal((await f.ask("Use " + previous + " instead")).kind, "failed");
   const task = await f.ask(

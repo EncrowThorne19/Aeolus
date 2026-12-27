@@ -22,6 +22,7 @@ import {
   search as searchArchive,
 } from "./archive.ts";
 import { chooseSubject } from "./management.ts";
+import { activity, age, projects } from "./overview.ts";
 import type { Lookup, Attachment } from "../sessions/external.ts";
 import { excerpt } from "../../contracts/work.ts";
 import { parseQuestion, type Form } from "../../contracts/question.ts";
@@ -58,6 +59,10 @@ type Addresses = {
   replyTo?: string;
   newTopic?: { sameProjectAs?: string };
 };
+// A few lines about each conversation must not cost the history. They get
+// this many tokens even if the console then has to summarize earlier.
+const described = 1024;
+
 type Clues = { ids?: string[]; urls?: string[]; names?: string[] };
 type Topic = Subject & { clues?: Clues };
 type Binding = Pick<Subject, "id" | "cwd" | "key" | "titleRevision">;
@@ -340,11 +345,12 @@ export class Router {
     search: TopicSearch,
     signal: AbortSignal,
     room: number,
+    spare?: number,
   ) {
     // A pending adoption suspends implicit routing. A named path or subject
     // narrows retrieval without authorizing work in that workspace.
     if (this.named.length || this.selecting || this.adoption)
-      return this.hints([], room);
+      return this.hints([], room, spare);
     const hits = this.topics.length
       ? await this.related(ledger, search, signal)
       : [];
@@ -363,7 +369,7 @@ export class Router {
         signal,
       );
     signal.throwIfAborted();
-    return this.hints(hits, room);
+    return this.hints(hits, room, spare);
   }
   private async related(
     ledger: TopicLedger,
@@ -400,7 +406,11 @@ export class Router {
       );
     return hits;
   }
-  hints(hits: Match[] = [], room = Infinity) {
+  // The least useful facts go first when space is short: how the last turns
+  // of less likely conversations ended, then older conversations, search terms
+  // and names. Nothing but the first gives way to the `spare` room before the
+  // next compaction.
+  hints(hits: Match[] = [], room = Infinity, spare = room) {
     const allowed = this.scoped.length ? this.scoped : this.topics;
     const byId = new Map(allowed.map((t) => [t.id, t]));
     const ranked = hits.flatMap((h) => byId.get(h.subjectId) ?? []);
@@ -415,13 +425,32 @@ export class Router {
     const candidates = [...new Set(pool)].slice(0, shortlist);
     const details = new Map(hits.map((h) => [h.subjectId, h]));
     const recent = this.scoped.length ? [] : [...this.recent];
+    const names = [...new Set(this.known.projects.map((p) => p.name))].slice(
+      0,
+      12,
+    );
+    const told = [
+      ...new Set([
+        ...recent.slice(0, 1),
+        ...candidates,
+        ...(this.latestReply ? [this.latestReply] : []),
+        ...recent,
+      ]),
+    ];
+    let limit: number | undefined;
     for (;;) {
       this.suggested = candidates;
       this.recipients = [...new Set([...candidates, ...recent])];
-      const payload = this.render(candidates, details, recent);
-      if (estimate(payload) <= room) return payload;
-      if (recent.length > 1) recent.pop();
+      this.names = names;
+      const show = (told: Topic[]) =>
+        this.render(candidates, details, recent, told);
+      limit ??= Math.min(room, Math.max(spare, estimate(show([])) + described));
+      const payload = show(told);
+      if (estimate(payload) <= (told.length ? limit : room)) return payload;
+      if (told.length) told.pop();
+      else if (recent.length > 1) recent.pop();
       else if (details.size) details.clear();
+      else if (names.length) names.pop();
       else if (this.deleted.length) this.deleted.pop();
       else if (this.resting.length) this.resting.pop();
       else if (!candidates.length) return payload;
@@ -429,6 +458,20 @@ export class Router {
     }
   }
   private readonly latestReply?: Topic;
+  // One look at the store for each turn, and only if the turn needs it.
+  private facts?: {
+    activity: ReturnType<typeof activity>;
+    projects: ReturnType<typeof projects>;
+  };
+  private get known() {
+    if (!this.facts) {
+      const seen = activity(this.db, this.topics);
+      this.facts = { activity: seen, projects: projects(this.topics, seen) };
+    }
+    return this.facts;
+  }
+  // Names of projects that the model saw in this turn.
+  private names: string[] = [];
   private readTarget?: Topic;
   get canRead() {
     return (
@@ -464,10 +507,31 @@ export class Router {
     for (const t of this.recipients) checkBinding(this.db, t);
     if (this.latestReply) checkBinding(this.db, this.latestReply);
   }
+  // Titles, names and conclusions are untrusted text. `prose` also removes
+  // paths and links from them.
+  private describe(t: Topic, told: Topic[]) {
+    const { state, at, last } = this.known.activity.get(t.id)!;
+    return {
+      subjectId: t.id,
+      title: prose(t.title).slice(0, 80),
+      ...(t.general
+        ? { general: true }
+        : { project: this.known.projects.find((p) => p.cwd === t.cwd)?.name }),
+      state,
+      age: at === undefined ? undefined : age(at),
+      recent: this.recent.indexOf(t) + 1 || undefined,
+      last:
+        (told.includes(t) &&
+          last &&
+          Array.from(prose(last)).slice(0, 160).join("")) ||
+        undefined,
+    };
+  }
   private render(
     candidates: Topic[],
     details: Map<string, Match>,
     recent: Topic[],
+    told: Topic[],
   ) {
     const focus =
       this.focus && this.recipients.includes(this.focus)
@@ -514,11 +578,14 @@ export class Router {
       },
       focus: focus?.id,
       latestReplySubjectId: this.latestReply?.id,
-      recentSubjectIds: recent.length > 1 ? recent.map((t) => t.id) : undefined,
+      latestReply:
+        this.latestReply &&
+        !this.recipients.includes(this.latestReply) &&
+        told.includes(this.latestReply)
+          ? this.describe(this.latestReply, told)
+          : undefined,
       candidates: candidates.map((t) => ({
-        subjectId: t.id,
-        title: prose(t.title).slice(0, 80),
-        project: details.get(t.id)?.project,
+        ...this.describe(t, told),
         workspaceMatch:
           (!this.named.length && this.scoped.includes(t)) || undefined,
         topicMatch: this.topical.get(t.id),
@@ -529,6 +596,10 @@ export class Router {
             ? details.get(t.id)!.terms
             : undefined,
       })),
+      recent: recent
+        .filter((t) => !candidates.includes(t))
+        .map((t) => this.describe(t, told)),
+      projects: this.names.length ? this.names : undefined,
       clarification:
         (this.last?.kind === "clarify" ||
           (this.x.respondingTo && this.last?.kind === "ask")) &&

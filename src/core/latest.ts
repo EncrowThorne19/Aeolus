@@ -1,10 +1,10 @@
-// What the list of conversations says about each one: when its user last
-// wrote and how its last turn ended. Both come from records that a snapshot
-// has loaded anyway.
+// What the list of conversations and the console say about each one: when its
+// user last wrote and how its last turn ended.
 import { fit, saysNothing, visible } from "../contracts/display-line.ts";
+import { historicalReport } from "../contracts/report.ts";
 import type { Entry, NativeInput, Run } from "./db.ts";
 
-// One line without credentials. A client only shows it.
+// One line without credentials.
 export function conclusion(text: string | undefined) {
   // Enough for the limit. Masking a long line takes time.
   for (const row of (text ?? "").slice(0, 4096).split(/\r?\n/)) {
@@ -21,7 +21,7 @@ export function conclusion(text: string | undefined) {
 // Model output never counts, also not when it releases a message that waited:
 // its entry has the time of the release, so take the time of the input.
 export function lastMessages(
-  entries: Entry[],
+  entries: Pick<Entry, "subject" | "role" | "inputId" | "answerTo" | "at">[],
   inputs: NativeInput[],
   runs: Run[],
 ) {
@@ -63,7 +63,9 @@ export function conclusions(runs: Run[], known: Conclusions) {
     if (known.get(subject)?.run !== r.id)
       known.set(subject, {
         run: r.id,
-        text: conclusion(r.conclusion ?? r.result),
+        text: conclusion(
+          r.conclusion ?? historicalReport(r.result ?? "") ?? r.result,
+        ),
       });
   return known;
 }

@@ -169,8 +169,8 @@ adjacent topic words survive even without whitespace. Each subject in that
 directory carries `workspaceMatch` and a local `topicMatch` hint that says
 whether retrieval found a shared topic. Preserve the original
 request for delivery. An explicit subject ID takes precedence. A literal title
-is a hint. Keep recent subject IDs in user message order for references such
-as "the previous one". The model can return to older work by selecting a
+is a hint. Number the recent subjects in user message order for references
+such as "the previous one". The model can return to older work by selecting a
 retrieved subject outside this recent set. A topic match or shared
 directory alone does not expose another subject's pending questions.
 
@@ -271,9 +271,10 @@ the same smaller view of that transcript.
   only metadata. No extra model call is needed to process a result.
 - Exclude intermediate replies, direct conversations inside a subject and
   native session histories from the global history and summaries. Per-turn
-  routing hints can include up to six matching subject IDs with titles,
-  project names mentioned in the request and short topic terms. Other hints
-  include up to six recent IDs, the focused ID, a pending
+  routing hints can include up to six matching subjects with short topic
+  terms and up to six recent ones, each with the
+  [facts of the offered subjects](13-subject-retrieval.md#offered-subjects).
+  Other hints include the focused ID, up to twelve project names, a pending
   clarification with its ordered choices, and up to four relevant questions
   clipped to 240 UTF-16 code units each. A pending adoption adds the
   selection and lookup turn numbers, observed activity and at most 480

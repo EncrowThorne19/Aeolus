@@ -146,7 +146,7 @@ export class History {
     model: ModelSettings,
     x: Exchange,
     previous: Exchange[],
-    hints: string | ((room: number) => Promise<string>),
+    hints: string | ((room: number, spare: number) => Promise<string>),
     adoption = false,
     profile?: ConsoleProfile,
   ) {
@@ -158,16 +158,17 @@ export class History {
     const budget = model.contextWindow - model.maxTokens;
     if (typeof hints === "function") {
       const pending = snapshot.findIndex((row) => !row.done);
-      const tail =
-        pending === -1
-          ? 0
-          : snapshot
-              .slice(pending)
-              .reduce((n, r) => n + estimate(r.line) + 1, 0);
+      const size = (rows: Row[]) =>
+        rows.reduce((n, r) => n + estimate(r.line) + 1, 0);
+      const tail = pending === -1 ? 0 : size(snapshot.slice(pending));
       const summary = state.summary
         ? estimate(JSON.stringify({ summary: state.summary })) + 1
         : 0;
-      hints = await hints(budget - frame - summary - tail);
+      // What fits, and what fits without another compaction.
+      hints = await hints(
+        budget - frame - summary - tail,
+        model.threshold - 1 - frame - summary - size(snapshot),
+      );
     }
     const fixed = frame + estimate(hints);
     if (fixed > budget)

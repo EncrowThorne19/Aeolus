@@ -470,8 +470,14 @@ export class MainStage {
       fast,
       x,
       router.previous,
-      (room) =>
-        router.suggest(this.ledger, this.search, this.lifetime.signal, room),
+      (room, spare) =>
+        router.suggest(
+          this.ledger,
+          this.search,
+          this.lifetime.signal,
+          room,
+          spare,
+        ),
       !!router.adoption,
       profile,
     );

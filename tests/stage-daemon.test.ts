@@ -38,8 +38,19 @@ const create = (exchangeId: string, title = "test task", cwd = project) => ({
 type Hints = {
   focus?: string;
   clarification?: { id: string; subjectId?: string };
-  candidates: { subjectId: string; title: string }[];
+  candidates: Told[];
+  recent: Told[];
 };
+type Told = { subjectId: string; title: string; last?: string };
+// The hints are the last line of the history. The rest is the console's own.
+const context = (request: any): string[] =>
+  request.messages[1].content.split("\n");
+const past = (request: any) =>
+  request.tools?.length
+    ? JSON.stringify(request.messages.toSpliced(1, 1)) +
+      context(request).slice(0, -1).join("\n")
+    : JSON.stringify(request.messages);
+const hints = (request: any): Hints => JSON.parse(context(request).at(-1)!);
 const resume = (
   exchangeId: string,
   subjectId: string,
@@ -94,11 +105,7 @@ async function fixture(
     }
     const exchangeId = /exchangeId=([\w-]+)/.exec(b.messages[0].content)?.[1];
     const result = exchangeId
-      ? await reply(
-          b.messages.at(-1).content[0].text,
-          exchangeId,
-          JSON.parse(b.messages[1].content.split("\n").at(-1)),
-        )
+      ? await reply(b.messages.at(-1).content[0].text, exchangeId, hints(b))
       : b.messages[0].content.startsWith("Write a concise conversation title")
         ? "Project investigation"
         : summary;
@@ -866,9 +873,11 @@ test("status never replays a report and corrections reach the completed subject"
     body: { text: correction.text },
   });
   assert.equal(f.requests.length, 4);
-  assert(
-    !JSON.stringify(f.requests.at(-1).messages).includes("Send the dimensions"),
-  );
+  assert(!past(f.requests.at(-1)).includes("Send the dimensions"));
+  // The conversation comes with one short line about its last turn.
+  const { candidates, recent } = hints(f.requests.at(-1));
+  const [{ last }] = [...candidates, ...recent];
+  assert(last!.startsWith("Send the dimensions.") && last!.length <= 160);
   assert.equal(f.db.run(first.run!).result, report);
 });
 
@@ -1724,7 +1733,7 @@ test("ten concurrent reports stay in the transcript while Pi sees only bounded c
   assert(status.answer!.includes("topic-"));
   await f.ask("Explain recursion");
   assert.equal(f.requests.length, 12);
-  const history = JSON.stringify(f.requests.at(-1).messages);
+  const history = past(f.requests.at(-1));
   for (let i = 1; i < 10; i++)
     assert.equal(history.split("brief-" + i).length, 2);
   assert(history.includes(jobs[0].run!));
@@ -1732,6 +1741,11 @@ test("ten concurrent reports stay in the transcript while Pi sees only bounded c
     !/private-report|display-only|direct subject message|topic-|Dispatched|zzzz|-tail/.test(
       history,
     ),
+  );
+  // Newest first, each with its conclusion and nothing else of its report.
+  assert.deepEqual(
+    hints(f.requests.at(-1)).recent.map((c) => [c.subjectId, c.last]),
+    [9, 8, 7, 6, 5, 4].map((i) => [jobs[i].subject, "brief-" + i]),
   );
   assert.equal(f.stage.history.current().version, 0);
   assert.equal((await f.ask("continue reviewing")).subject, jobs[9].subject);
@@ -1826,7 +1840,7 @@ test("a report that was already on screen reaches console inference exactly once
   run.status = "running";
   f.db.put("runs", run);
   const calls = (word: string) =>
-    f.requests.filter((r) => JSON.stringify(r).includes(word)).length;
+    f.requests.filter((r) => past(r).includes(word)).length;
   post(0, ["one"]);
   const report = post(1, ["two"]);
   // Later results of other work move the cursor past the posted reply.
@@ -1879,8 +1893,9 @@ test("a report that was already on screen reaches console inference exactly once
   assert.equal(rows[0].at, before.at);
   assert.equal(calls("final-conclusion"), 0);
   await f.ask("What came of it?");
-  const last = JSON.stringify(f.requests.at(-1));
-  assert.equal(last.split("final-conclusion").length, 2);
+  const last = f.requests.at(-1);
+  assert.equal(past(last).split("final-conclusion").length, 2);
+  assert.equal(hints(last).recent[0].last, "final-conclusion");
   // Compaction takes the result over once. It never returns as an event.
   others();
   await f.ask("compress again");

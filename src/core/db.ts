@@ -345,8 +345,9 @@ export type Run = {
   timeoutMs?: number;
   ended?: number;
   result?: string;
-  // One masked line about a completed turn, for the lists of a client. It
-  // belongs into no model request. Older versions omit it.
+  // One masked line about a completed turn, for the lists of a client and
+  // the fast model of the console. It belongs into no other model request.
+  // Older versions omit it.
   conclusion?: string;
   progress?: string;
   activityAt?: number;
