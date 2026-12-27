@@ -112,7 +112,10 @@ Continue with [terminal navigation](terminal.md), use the
 
 ## Continue from a browser or phone
 
-The browser and the Android app show the same conversations as the terminal.
+The browser and the Android app show the same conversations as the terminal,
+grouped by project. There you can also [start a
+conversation](web.md#start-a-conversation) in a folder that you pick from a list,
+or in **General** if it needs no project files.
 Both need [Web access](web.md#start-on-loopback), which is off by default. A
 phone also needs an address that it can reach in your
 [private network](mobile.md#prepare-the-daemon). Open that address in the

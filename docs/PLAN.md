@@ -18,6 +18,9 @@ check a source build.
   release.
 - One global conversation with overlapping turns, explicit project targets,
   and follow-ups tied to existing subjects.
+- Conversations grouped by project in every client, and
+  [General](guide/configuration.md#conversations-without-a-project) for those that need
+  no project files.
 - Private drafts for the console and each subject.
 - A local daemon, durable history, detached workers, and clients that can
   disconnect while work continues.
