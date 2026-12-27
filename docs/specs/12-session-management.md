@@ -237,6 +237,10 @@ and starts again after a restart until nothing is left:
 - [Managed worktrees](09-workspaces.md#deleted-conversations) without work
   of their own. The rest stays and one console notice names path and branch.
 - Keep an executor session that a job of another subject also uses.
+- The folder that Aeolus created for a conversation in
+  [General](09-workspaces.md#general), if it is empty and no other subject uses
+  it. Look once, after the sessions, which can still need the directory. A
+  folder with files stays without a notice.
 
 Refuse a deletion while Git creates or removes a managed worktree. Usage
 and quota records stay. They hold run IDs and no text.

@@ -24,6 +24,7 @@ const { attach } = await import("../src/modules/sessions/external.ts");
 const { inspect } = await import("../src/modules/worktrees/index.ts");
 const { finish } = await import("../src/modules/sessions/index.ts");
 const { archive } = await import("../src/core/archive.ts");
+const { journal } = await import("../src/core/cleanup.ts");
 const root = home + "-general";
 const outside = dirname(home);
 const uuid = () => crypto.randomUUID();
@@ -267,6 +268,71 @@ test("a snapshot names the project of every conversation", (t) => {
   assert(!("general" in view.archived.find((s) => s.id === plain.id)!));
 });
 
+test("deleting a conversation removes only its own empty folder", async (t) => {
+  const d = fixture(t);
+  const { f, dispatch, quiet } = d;
+  const remove = async (s: Subject) => {
+    const { stamp } = await d.preview(s);
+    const { status, body } = await d.remove(s, { stamp });
+    assert.equal(status, 202, body.error);
+  };
+  const empty = quiet(dispatch({ general: true }));
+  const used = quiet(dispatch({ general: true }));
+  const shared = quiet(dispatch({ general: true }));
+  const guest = quiet(dispatch({ cwd: shared.cwd }));
+  assert.equal(guest.key, shared.key);
+  writeFileSync(join(used.cwd, ".hidden"), safe);
+  writeFileSync(generalNotes({}), safe);
+  const project = await d.seed("Parser", safe);
+
+  // The client still needs the directory to delete its session.
+  d.native.add(empty, empty.cwd);
+  f.db.put("subjects", { ...empty, profile: d.profile, resume: true });
+  const seen: boolean[] = [];
+  d.native.remove = (id) =>
+    id === empty.session && seen.push(existsSync(empty.cwd));
+  for (const s of [empty, used, shared, project.s]) await remove(s);
+  assert(existsSync(empty.cwd), "not before the rest is gone");
+  await d.settle();
+  assert.deepEqual(seen, [true]);
+  assert.deepEqual(d.native.removals.slice(0, 1), [empty.session]);
+  assert.deepEqual(
+    folders(),
+    [basename(used.cwd), basename(shared.cwd), "NOTES.md"].sort(),
+  );
+  assert(existsSync(join(project.s.cwd, "file")));
+
+  // Its guest did not create it.
+  await remove(guest);
+  await d.settle();
+  assert(existsSync(shared.cwd));
+  assert.deepEqual(d.unfinished(), []);
+});
+
+test("a deletion in the console and a restart remove the folder as well", async (t) => {
+  const d = fixture(t);
+  const { f, dispatch, quiet } = d;
+  const s = quiet(dispatch({ general: true, title: "Printers" }));
+  f.db.put("subjects", { ...f.db.subject(s.id), naming: "manual" });
+  const x = await d.confirm(f.db.subject(s.id));
+  assert.match(x.answer!, /^Deleted/);
+  assert.equal(d.unfinished().length, 1);
+  f.restart();
+  await d.settle();
+  assert.deepEqual(folders(), []);
+  assert(existsSync(root));
+
+  // Somebody else was faster. That is no problem to report.
+  const notices = d.notices();
+  const gone = quiet(dispatch({ general: true }));
+  const { stamp } = await d.preview(gone);
+  await d.remove(gone, { stamp });
+  rmSync(gone.cwd, { recursive: true });
+  await d.settle();
+  assert.deepEqual(d.notices(), notices);
+  assert(!JSON.stringify(d.rows()).includes(secret));
+});
+
 // The released daemon reads and writes a copy of the state.
 const earlier = "v0.1.8";
 const checkout = fileURLToPath(new URL("..", import.meta.url));
@@ -282,6 +348,9 @@ test(
     const version = () => f.db.db.prepare("PRAGMA user_version").get();
     const original = version();
     const s = quiet(dispatch({ general: true }));
+    // A deletion that has not finished.
+    const left = join(root, "left");
+    journal(f.db, "folder", left, uuid(), {});
     assert.deepEqual(version(), original);
     const dir = mkdtempSync(join(tmpdir(), "aeolus-general-old-"));
     t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -318,11 +387,14 @@ test(
       o.enqueue(o.subject(id), "From the older one");
       o.db.exec("DELETE FROM owner"); o.db.close();
       const { Store } = await import(current + "/src/core/db.ts");
+      const { journaled } = await import(current + "/src/core/cleanup.ts");
       const db = new Store();
-      console.log(JSON.stringify({ before, same, refused, now: db.snapshot() }));
+      const now = db.snapshot();
+      const folders = journaled(db, "folder").map((x) => x.id);
+      console.log(JSON.stringify({ before, same, refused, now, folders }));
       db.db.close();
     `;
-    const { before, same, refused, now } = JSON.parse(
+    const { before, same, refused, now, folders } = JSON.parse(
       execFileSync(
         process.execPath,
         ["--input-type=module", "-e", script, checkout, dir, s.id],
@@ -338,5 +410,6 @@ test(
     assert.deepEqual([subject.key, subject.general], [s.cwd, true]);
     assert.equal(subject.last.text, "Done");
     assert.equal(subject.last.at, now.entries.at(-1).at);
+    assert.deepEqual(folders, [left]);
   },
 );

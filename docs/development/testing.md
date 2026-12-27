@@ -266,8 +266,8 @@ that list.
 
 Run `node --test tests/{general,general-daemon,latest,directories}.test.ts`
 for conversations without a project and for what the lists show. `general`
-checks the place, a failed creation, two conversations at once and adoption,
-and opens the state with v0.1.8, which
+checks the place, a failed creation, two conversations at once, adoption and
+the empty folder after a deletion, and opens the state with v0.1.8, which
 needs the release tag. `general-daemon` does the same in a real daemon with a
 scripted client, once inside a Git repository, and reads the guidance that
 the client received. `latest` moves the clock past model output and a held

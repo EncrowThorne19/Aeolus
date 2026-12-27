@@ -207,6 +207,13 @@ export class SessionRemovals {
       if (!unfinished.has(subject)) this.report(subject);
   }
 
+  // Whether a session of this conversation still needs its directory.
+  pending(subject: string) {
+    return journaled<Job>(this.db, "session", subject).some(({ body }) =>
+      open(body),
+    );
+  }
+
   // A look can stop at once. A request that was sent gets its answer, so
   // that a restart does not have to guess. It has a limit of its own.
   async shutdown() {

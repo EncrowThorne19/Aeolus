@@ -17,6 +17,7 @@ import { alive, childGroupAlive, home } from "./config.ts";
 import type { Exchange, Store } from "./db.ts";
 import { resetSummary } from "./archive.ts";
 import { isDeleted, projectQuestion } from "./deleted.ts";
+import { ownFolder } from "./general.ts";
 import { invalidate, publish, revise, withdraw, type Notice } from "./inbox.ts";
 
 type Process = { pid?: number; birth?: string };
@@ -44,7 +45,7 @@ export type Abandoned = {
 
 // Work that outlives the transaction of a deletion. A row leaves when its
 // work is done. An older daemon ignores the table.
-type Kind = "files" | "scratch" | "worktree" | "session";
+type Kind = "files" | "scratch" | "worktree" | "session" | "folder";
 export function journal(
   db: Store,
   kind: Kind,
@@ -451,7 +452,8 @@ export function forget(db: Store, key: string, record: Cleanup) {
   const { subject, runs, attempts } = record;
   if (isDeleted(db, subject)) return;
   const sql = db.db;
-  const { title } = db.subject(subject);
+  const s = db.subject(subject);
+  const { title } = s;
   sql
     .prepare("INSERT INTO deleted_subjects VALUES(?,?,?)")
     .run(subject, Date.now(), title);
@@ -523,6 +525,9 @@ export function forget(db: Store, key: string, record: Cleanup) {
     if (scratch.get(attempt)) journal(db, "scratch", attempt, subject, {});
   for (const item of record.checkouts ?? [])
     journal(db, "worktree", item.id, subject, { ...item, title });
+  // Its clients can still need the directory, so an empty one goes last.
+  const folder = ownFolder(s);
+  if (folder) journal(db, "folder", folder, subject, {});
   db.event("subject.deleted", key);
 }
 

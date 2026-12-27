@@ -3,7 +3,7 @@
 // blocks another. The notes beside the folders belong to all of them.
 import { mkdirSync, realpathSync, rmdirSync } from "node:fs";
 import { homedir } from "node:os";
-import { isAbsolute, join, resolve } from "node:path";
+import { basename, isAbsolute, join, resolve } from "node:path";
 import {
   canonical,
   checkGeneralDirectory,
@@ -94,4 +94,25 @@ export function unchanged({ cwd, key, general }: Place) {
     realpathSync(key) === key &&
     within(cwd, key)
   );
+}
+
+// The folder that Aeolus made for this conversation, if it did.
+export function ownFolder(s: Pick<Subject, "id" | "key" | "general">) {
+  return s.general && basename(s.key).endsWith("-" + s.id.slice(0, 8))
+    ? s.key
+    : undefined;
+}
+
+// After the deletion of its conversation. Only an empty folder goes, and only
+// if no other conversation works there.
+export function removeFolder(db: Store, path: string) {
+  const used = db
+    .all<Subject>("subjects")
+    .some((s) => within(s.cwd, path) || within(s.key, path));
+  if (used) return;
+  try {
+    rmdirSync(path);
+  } catch {
+    // It has files, or it is gone already.
+  }
 }
