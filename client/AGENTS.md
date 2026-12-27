@@ -32,6 +32,12 @@ them without a build step. The app's `tsc` checks their JSDoc types.
   translates the daemon's fixed texts about them. Change its cases in
   `tests/fixtures/archive.json` for the terminal too. An archived conversation
   is in `state.archived` and never in `subjects`.
+- `grouping.js` decides which project a conversation belongs to, the order of
+  both, and how two projects or two titles of the same name are told apart. The
+  terminal repeats these rules in `tui/src/shell/projects.rs`. An older daemon
+  sends neither `key` nor `last`. Then the directory and the order of the
+  snapshot count. Nothing that a model writes may move a row. The same module
+  keeps the folded projects of a device.
 - `usage.js` reduces every limit to one share for each architect and account
   and to an average for each role. It also decides when to ask again, with the
   timer of the caller.
