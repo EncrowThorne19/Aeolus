@@ -294,7 +294,7 @@ demand.
 | v0.1.3 | 4 | Subject work history and architect quota records |
 | v0.1.4 | 7 | Inbox items, local cleanup journal and executor state |
 | v0.1.5 | 7 through 10 | Held turns require 8, discussion 9 and job direction 10. |
-| v0.1.6 through v0.1.8 | 7 through 12 | Batches require 11 and verification-only jobs 12. |
+| v0.1.6 through v0.1.9 | 7 through 12 | Batches require 11 and verification-only jobs 12. |
 
 An ordinary batch requires schema 11 to protect sibling writers and
 dependencies. The first accepted batch containing a `verificationOnly`

@@ -49,7 +49,7 @@ To choose a release, name its version. ARM64 packages start with v0.1.7.
 For an older release on ARM64, [build from source](docs/guide/getting-started.md#build-from-source).
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/troy-mitchell/Aeolus/main/install.sh | sh -s -- --version 0.1.8
+curl -fsSL https://raw.githubusercontent.com/troy-mitchell/Aeolus/main/install.sh | sh -s -- --version 0.1.9
 ```
 
 [The installer](install.sh) checks every archive before it switches the
