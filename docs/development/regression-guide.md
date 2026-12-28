@@ -496,6 +496,12 @@ in both languages.
 Run `tests/browser-model.test.ts` when changing response ordering, deltas
 or the distinction between a delegated correction and a queued turn.
 
+A snapshot that claims a sequence number without its message leaves a client
+waiting, because the event with that number asks for nothing new. The fixtures
+of the app write from another process, so this showed as a reply that never
+arrived. [`tests/core.test.ts`](../../tests/core.test.ts) commits a message in
+the middle of a snapshot and requires the earlier number.
+
 Hold a disconnected listener down through the check in
 [`app/tests/access.mjs`](../../app/tests/access.mjs). Await the check
 before restarting the fixture. A reconnect requests a snapshot, keeps the

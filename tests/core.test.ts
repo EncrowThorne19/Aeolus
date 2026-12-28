@@ -505,6 +505,41 @@ test("historical trailing questions are readable without reopening completed wor
   }
 });
 
+test("a snapshot never claims a message that was committed while it was read", () => {
+  const db = new Store();
+  // The fixtures of the app write like this while a daemon reads.
+  const other = new DatabaseSync(join(home, "state.sqlite"));
+  const all = db.all;
+  const has = (state: ReturnType<typeof db.snapshot>) =>
+    state.entries.some((e) => e.id === "late");
+  try {
+    const before = db.seq();
+    db.all = function <T>(table: Parameters<typeof all>[0]) {
+      const rows = all.call(db, table) as T[];
+      if (table === "entries") {
+        db.all = all;
+        other.exec(`BEGIN IMMEDIATE;
+          INSERT INTO entries VALUES('{"id":"late","subject":"main","role":"You","text":"Late","at":1}');
+          INSERT INTO events(topic,entity,at) VALUES('message','late',1);
+          COMMIT`);
+      }
+      return rows;
+    };
+    const torn = db.snapshot();
+    assert.equal(db.seq(), before + 1);
+    assert.deepEqual([has(torn), torn.throughSeq], [false, before]);
+    const next = db.snapshot();
+    assert.deepEqual([has(next), next.throughSeq], [true, before + 1]);
+  } finally {
+    db.all = all;
+    other.close();
+    db.db.exec(
+      "DELETE FROM entries WHERE json_extract(body,'$.id')='late'; DELETE FROM owner",
+    );
+    db.db.close();
+  }
+});
+
 test("legacy child provenance requires the linked subject, role and recorded payload", () => {
   const db = new Store();
   try {

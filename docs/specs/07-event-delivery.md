@@ -225,6 +225,8 @@ the corresponding inbox items for all clients.
 ## Follow changes
 
 1. Read a snapshot and render it. Save its `throughSeq`.
+   A snapshot has every change up to that number and can already have a
+   newer one.
 2. Connect to the event stream with that value in `Last-Event-ID`. Omitting
    the header starts at zero. The daemon rejects negative, unsafe, or
    future sequence numbers with HTTP 400.
