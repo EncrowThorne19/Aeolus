@@ -516,14 +516,14 @@ async function desktop(open) {
   const results = page.locator('[data-testid^="result-"]');
   assert.equal(await results.count(), 8);
   await item("search").fill("atlas-web");
-  await item("results").getByText("Projects", { exact: true }).waitFor();
+  await item("results").getByText("Conversations", { exact: true }).waitFor();
   assert.equal(await results.count(), state.subjects.length);
   await item("scope-messages").click();
   await item("results")
-    .getByText("Projects", { exact: true })
+    .getByText("Conversations", { exact: true })
     .waitFor({ state: "detached" });
   await item("scope-projects").click();
-  await item("results").getByText("Projects", { exact: true }).waitFor();
+  await item("results").getByText("Conversations", { exact: true }).waitFor();
   assert.equal(await results.count(), state.subjects.length);
   await shot("search");
   await item("clear-search").click();
