@@ -1022,8 +1022,9 @@ const cases = {
     }
     await stop(run);
 
-    // Work moves its row to another group of the list meanwhile.
+    // A message moves its row above the one of a newer project meanwhile.
     const id = await idle();
+    await idle();
     const ui = await client("moved", { width: 1440 });
     await ui.knows(id);
     const row = ui.item("subject-" + id);
@@ -1032,9 +1033,7 @@ const cases = {
     await ui.floats(named);
     const next = await busy(id);
     await ui.of("stop").waitFor();
-    // For a moment it is in neither of them.
-    const now = async () => (await row.boundingBox())?.y ?? y;
-    await until(async () => (await now()) !== y, "another group");
+    await until(async () => (await row.boundingBox())?.y < y, "a row above");
     await ui.page.keyboard.press("Escape");
     await ui.landed();
     assert.equal(await ui.focused(), "subject-" + id);
