@@ -991,7 +991,7 @@ def test_daemon_places():
         assert first["general"] is True and Path(first["cwd"]).is_dir(), first
         back()
         # n on it asks for General again. Both have a folder of their own.
-        screen("New conversation in General", keys=["n"])
+        d["select"]("n", "New conversation in General")
         screen("Preview", keys=[*"hello", "Enter"])
         second = created(2)
         answered(d, second["id"])
@@ -1000,7 +1000,9 @@ def test_daemon_places():
         screen("▾ General 2")
 
         screen("Search a project", keys=["N"])
-        screen("one", "one more", keys=[*"~/pl", "Tab"])
+        # Tab completes from the folders that have arrived.
+        screen("~/pl", "places", keys=[*"~/pl"])
+        screen("one", "one more", keys=["Tab"])
         shown = screen("~/places/one/", "src", keys=["Down", "Tab"])
         show("places: completed by the daemon", shown)
         screen("This directory does not exist", keys=["x", "Enter"])
