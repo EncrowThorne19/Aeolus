@@ -427,7 +427,9 @@ function forgetArchived(
   if (!request)
     return rephrase(
       x,
-      "This message was about a conversation that is deleted.",
+      x.kind === "status"
+        ? "This overview showed a conversation that is deleted. Ask again for a new one."
+        : "This message was about a conversation that is deleted.",
     );
   rephrase(x, "The archived conversation is deleted. " + projectQuestion);
   Object.assign(x, {

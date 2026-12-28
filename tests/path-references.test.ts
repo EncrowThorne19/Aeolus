@@ -14,6 +14,55 @@ test("a missing workspace cannot match a path or stop scanning other candidates"
   assert.equal(workspaceHint("Inspect /tmp/site", "/tmp/site"), "/tmp/site");
 });
 
+test("a slash in prose is no path and a real path is found next to any script", () => {
+  for (const text of [
+    "Check that the input/output format agrees",
+    "检查 harbor 的输入/输出格式",
+    "输入/输出, 和/或",
+    "client / server",
+    "read and/or write at 10 MB/s",
+    "/init",
+    "/no-such-folder/file.txt",
+    "Close the tag with </div>",
+    "a // b",
+    "/",
+    "/usr-other/bin",
+    "/usr.old/bin",
+    "Which of ~ and ^ means approval?",
+  ])
+    assert(pathEvidence(text), text);
+  for (const text of [
+    "/usr",
+    "看下/usr下面的文件",
+    "就在/usr/share里",
+    "Stop /usr.",
+    "(/usr/bin)",
+    "输入/usr/输出",
+    "Compare ./a with b",
+    "../b",
+    "改到~/other 做",
+    "/init in /usr/share",
+  ])
+    assert(!pathEvidence(text), text);
+  // A proposed directory needs its literal text, whether or not it exists.
+  assert(pathEvidence("就在/usr/share下", "/usr/share"));
+  assert(pathEvidence("In /no-such-folder run it", "/no-such-folder"));
+  assert(pathEvidence("The client / server split in /usr/share", "/usr/share"));
+  assert(!pathEvidence("In /usr/share and /usr/lib", "/usr/share"));
+  assert(!pathEvidence("In the usual folder", "/usr/share"));
+});
+
+for (const text of ["检查输入/输出格式是否一致", "/init", "client / server?"])
+  test(`an ordinary slash asks no question: ${text}`, async (t) => {
+    const f = consoleFixture(t, (_req, exchangeId) =>
+      call("dispatch_to_subject", { exchangeId, subjectId: s.id }),
+    );
+    const s = focus(f);
+    const x = await f.ask(text);
+    assert.equal(x.kind, "dispatch", x.answer);
+    assert.equal(f.db.run(x.run!).text, text);
+  });
+
 function focus(f: Fixture, cwd = project) {
   const s: Subject = {
     id: randomUUID(),
@@ -77,10 +126,10 @@ test("web paths, queries and fragments cannot select or obscure a local project"
     assert(pathEvidence("Use " + cwd + " and see <" + url + ">", cwd), url);
     assert(pathEvidence("[details](" + url + ") in " + cwd, cwd), url);
     for (const suffix of [
-      " /other",
-      ",/other",
+      " /usr/other",
+      ",/usr/other",
       "\n~/other",
-      ") /other",
+      ") /usr/other",
       " ./trace",
     ]) {
       assert(
@@ -89,7 +138,7 @@ test("web paths, queries and fragments cannot select or obscure a local project"
       );
     }
   }
-  assert(!pathEvidence("Use /tmp/work and http://host:bad/+/ref", cwd));
+  assert(!pathEvidence("Use /tmp/work and http://host:bad/+/usr/ref", cwd));
 });
 
 test("only a complete, literal web link can be ignored in path metadata", async (t) => {
@@ -186,12 +235,12 @@ test("quoted report paths stay in a follow-up without changing the workspace or 
 
 test("paths in stack traces and quoted files may repeat while a project remains explicit", async (t) => {
   const refs = [
-    "/cache/build.rs",
+    "/usr/cache/build.rs",
     "./src/lib.rs",
     "../old.log",
     "~/sample log",
     "/tmp/second log",
-    "/cache/build.rs",
+    "/usr/cache/build.rs",
   ];
   const f = consoleFixture(t, (_req, exchangeId) =>
     call("dispatch_to_subject", {
@@ -204,7 +253,7 @@ test("paths in stack traces and quoted files may repeat while a project remains 
   const s = focus(f);
   const text = [
     "Investigate in " + project,
-    "at /cache/build.rs:24:7 and /cache/build.rs:30:2",
+    "at /usr/cache/build.rs:24:7 and /usr/cache/build.rs:30:2",
     "from (./src/lib.rs:17) and ../old.log.",
     'Compare with "~/sample log".',
     "Then check “/tmp/second log”.",
@@ -302,13 +351,13 @@ test("unverified references cannot cover a workspace conflict, a second path or 
     ["Inspect this report", ["/invented"]],
     ["Review /tmp/sample-old", ["/tmp/sample"]],
     ["Review /tmp/sample.rs", ["/tmp/sample"]],
-    ["Review /data/tmp/sample", ["/tmp/sample"]],
+    ["Review /usr/tmp/sample", ["/tmp/sample"]],
     ["Review https://example.test/tmp/sample", ["/tmp/sample"]],
     ['Review "/tmp/sample log"', ["/tmp/sample"]],
     ["Review /tmp/sample log", ["/tmp/sample log"]],
-    ["Review /tmp/sample and /other", ["/tmp/sample and /other"]],
-    ["Review /tmp/sample and /other", ["/tmp/sample"]],
-    ["Review /tmp/sample and /other", ["/tmp/sample", "/invented"]],
+    ["Review /tmp/sample and /usr/other", ["/tmp/sample and /usr/other"]],
+    ["Review /tmp/sample and /usr/other", ["/tmp/sample"]],
+    ["Review /tmp/sample and /usr/other", ["/tmp/sample", "/invented"]],
     ["Review /tmp/sample", ["sample"]],
     ["Review /tmp/sample", ["/"]],
     ["Review /tmp/sample", ["tmp/sample"]],
@@ -433,7 +482,7 @@ test("reference metadata is bounded and unavailable on session management propos
 });
 
 test("the largest allowed set of reference spans stays entirely in the original message", async (t) => {
-  const refs = Array.from({ length: 31 }, (_, i) => "/logs/frame-" + i);
+  const refs = Array.from({ length: 31 }, (_, i) => "/usr/logs/frame-" + i);
   refs.push("/" + "x".repeat(1023));
   const f = consoleFixture(t, (_req, exchangeId) =>
     call("dispatch_to_subject", {
@@ -514,7 +563,7 @@ test("a declined workspace suggestion never authorizes the earlier request", asy
     call("dispatch_to_subject", { exchangeId, subjectId: s.id }),
   );
   const s = focus(f);
-  const q = await f.ask("Follow this trace /cache/failure");
+  const q = await f.ask("Follow this trace /usr/cache/failure");
   const item = f.db.pendingNotices().find((n) => n.source === q.id)!;
   assert(item.form?.choices.length);
   f.answer(item, { decision: "decline" });
@@ -608,7 +657,7 @@ test("pasted lines cannot hide a new path, a conflicting project or a quote from
   );
   const other = focus(f, "/var");
   const s = focus(f);
-  const quote = "Option A /work/day\nOption B /work/night";
+  const quote = "Option A /usr/day\nOption B /usr/night";
   const request = quote + "\nCheck these options";
   f.db.entry(other.id, "Architect", quote);
   f.db.entry(s.id, "You", quote);
@@ -625,10 +674,10 @@ test("pasted lines cannot hide a new path, a conflicting project or a quote from
   for (const text of [
     request.replace("day", "daily"),
     request.replace("day\n", "day\n\n"),
-    request + " in /other",
+    request + " in /usr/other",
     quote,
-    "Option B /work/night\nOption C /var\nReview",
-    "Option A /work/day\nCheck it",
+    "Option B /usr/night\nOption C /var\nReview",
+    "Option A /usr/day\nCheck it",
     "/tmp/source\nCheck it",
   ]) {
     assert.equal((await f.ask(text)).kind, "clarify", text);
@@ -637,7 +686,7 @@ test("pasted lines cannot hide a new path, a conflicting project or a quote from
 });
 
 test("a report received during inference cannot turn a conflicting path into evidence", async (t) => {
-  const quote = "First /reports/one\nSecond /reports/two";
+  const quote = "First /usr/reports/one\nSecond /usr/reports/two";
   const f = consoleFixture(t, (_req, exchangeId) => {
     f.db.entry(s.id, "Architect", quote);
     return call("dispatch_to_subject", { exchangeId, subjectId: s.id });
@@ -682,7 +731,7 @@ test("rendered list excerpts can end with a request but cannot conceal a new wor
   );
   const excerpt =
     "• Remote checkout. Use ~/mirror for alpha.\n• Impact. All branches are included。";
-  for (const suffix of ["", "Switch to /elsewhere", "改到~/other 做"]) {
+  for (const suffix of ["", "Switch to /usr/elsewhere", "改到~/other 做"]) {
     assert.equal((await f.ask(excerpt + suffix)).kind, "clarify");
   }
   const text = excerpt + "只列计划，不要执行。";

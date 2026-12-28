@@ -15,12 +15,19 @@ check `aeolus doctor`. Restart the daemon when idle. The terminal keeps
 drafts for new projects and idle conversations while setup is incomplete.
 Use the inbox for questions attached to an existing turn.
 
-Press `i` in the console and send a request with the project path.
-The [console](configuration.md#configure-the-main-console) routes the request
-to a matching subject. If none fits and the directory is clear, it creates
-a subject and starts work with the configured architect. You can include
-a review link alongside the directory. The architect receives the link
-with the request.
+Press `i` in the console and send a request. The
+[console](configuration.md#configure-the-main-console) sends it to the
+subject that it belongs to. If none fits, it creates one and starts work
+with the configured architect:
+
+- In a project that Aeolus knows, call it by the name of its folder, for
+  example "Add a dark theme to example app". In a new project, give the path.
+- Work that needs no project's files goes to
+  [General](configuration.md#conversations-without-a-project), such as a
+  look at another machine, a one-off script or some research.
+
+You can include a review link alongside the directory. The architect
+receives the link with the request.
 
 **Console · Received** means the daemon has saved your message. Until the
 console answers, three lines below the message show its
@@ -53,8 +60,16 @@ If a path might refer to a different project, open the question with
 `Space n` and Enter. Review the suggested directory. Press Space then Enter to send
 the original request there, or `N` to decline and start a separate request.
 
-When the console asks where to work, reply with one directory, such as
-`~/demo` or `Use ~/demo for this task`. Quote a path containing spaces.
+When the console asks where to work, open the question in `Space n` and
+choose one of the offered projects or **General** for work without project
+files. The console then sends your original request there. You can also type
+a reply, here or in the console:
+
+- the name of a project that Aeolus knows
+- one directory, such as `~/demo` or `Use ~/demo for this task`. Quote a path
+  containing spaces.
+- `~` for your home directory, or its name in your own words
+
 If another conversation has taken focus, answer the original question in
 `Space n`. A separate question
 about a directory does not confirm the earlier request. You can also
@@ -67,10 +82,13 @@ The console displays the full report for work it routed. For future
 requests Pi keeps the task reference, status and a short conclusion when
 available. Ask the console to translate the last reply, explain a section
 or outline a plan without starting work. It can retrieve a page of the
-original report on demand. Ask for the next page of a long report or name
+original report on demand. If the report does not contain what you ask, the
+console sends your question to the architect of that conversation. Say so if
+you do not want that. Ask for the next page of a long report or name
 the conversation if several replies fit. To check the current project
 again, ask for fresh verification. A status check shows the current state without repeating the
-report. Open the subject to choose the recipient explicitly. The console
+report. Ask "How are all my projects going?" for an overview: each
+conversation with its state, its last result and when you last wrote. Open the subject to choose the recipient explicitly. The console
 shows these messages as folded turns and can later find their topics
 using [local retrieval](../specs/13-subject-retrieval.md).
 
@@ -89,8 +107,8 @@ When the console asks which conversation you meant, open `Space n` and
 choose the recipient. Aeolus sends the original request once.
 
 A topic match can be wrong. Check the dispatch label and open the subject
-directly when a specific recipient matters. A new task still needs a
-project or an explicit reference to a known project.
+directly when a specific recipient matters. If the console cannot tell which
+project a new task belongs to, it asks.
 
 Ask for a separate task to start an independent subject in the same
 directory. If either a new or existing subject would work, say so.
@@ -291,8 +309,9 @@ titles of up to three recently deleted conversations, so that it does not
 continue them. To work on the topic again, ask for a new conversation.
 
 Aeolus finds console messages by their link to the conversation, not by
-their words. A general question, a status list or a follow-up that only
-mentions the project stays visible and can still reach the console model.
+their words. A general question or a follow-up that only mentions the project
+stays visible and can still reach the console model. An overview that listed
+the conversation loses its text.
 
 To remove the current native conversation as well, say so explicitly.
 

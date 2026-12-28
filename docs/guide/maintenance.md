@@ -605,8 +605,10 @@ conversations in General as ordinary projects, one for each folder, and goes
 on with them. It does not mention `NOTES.md` to them. If the General
 directory is inside a Git repository, v0.1.8 refuses to continue these
 conversations with "Configuration or workspace changed". It keeps the new
-fields, so everything is back after the next update. An empty folder stays
-when v0.1.8 deletes its conversation. Remove it by hand.
+fields, so everything is back after the next update. An open question of the
+console for a project stays valid too. v0.1.8 accepts a chosen project whose
+path has no spaces, and may ask again for the others and for General. An
+empty folder stays when v0.1.8 deletes its conversation. Remove it by hand.
 
 ## Browser and language options
 

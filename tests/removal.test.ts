@@ -14,7 +14,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { setImmediate as settle } from "node:timers/promises";
-import { consoleFixture, project, call } from "./console-fixture.ts";
+import { consoleFixture, offers, project, call } from "./console-fixture.ts";
 import type { Subject, Exchange } from "../src/core/db.ts";
 import type { Confirmation, Removal } from "../src/contracts/session.ts";
 import type { Notice } from "../src/core/inbox.ts";
@@ -574,7 +574,7 @@ async function twoProjects(t: TestContext) {
     settled(asked, word + " answer result");
     const translate = (n: number) =>
       say(`${s.title}: translate ${word} report ${n}`, (exchangeId, req) =>
-        req.tools.length
+        offers(req, "read_report")
           ? call("read_report", { exchangeId, subjectId: s.id })
           : { text: `${word} translation ${n}` },
       );
@@ -851,7 +851,7 @@ for (const [name, reply] of Object.entries<
       const gate = Promise.withResolvers<void>();
       const text = "Compiler or Parser, check the outcome";
       const pending = say(text, async (exchangeId, req) => {
-        if (!req.tools.length) return { text: "a second request" };
+        if (!offers(req, "read_report")) return { text: "a second request" };
         assert(req.history.includes(secret));
         assert(req.kind === "turn");
         req.onThinking!({ text: `The report says ${secret} and ` });

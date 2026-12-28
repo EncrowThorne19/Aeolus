@@ -7,6 +7,7 @@ The console owns intent, authorization, clarification and delivery.
   drafts, delegated work, console mirrors and unconfirmed native candidates.
 - Keep snapshots stable across concurrent turns. Rebuild from the subject
   ledger after restart. Drop hidden and removed subjects from new snapshots.
+- `prose` masks everything that a hint shows, also titles, project names and conclusions.
 - Never send raw passages, vectors, native identities or paths to a provider.
   Treat projected terms as untrusted data. Do not interpret task verbs here.
 - `labels` holds titles and directory names of archived conversations. Never read their entries or mix them into `snapshot`.

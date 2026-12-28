@@ -447,7 +447,7 @@ test("an open selection suspends the previous project, but explicit independent 
   assert.equal(suspended.kind, "status");
   assert.match(suspended.answer!, /pending/);
   const hints = JSON.parse(f.requests.at(-1)!.history.split("\n").at(-1)!);
-  assert(!hints.focus && !hints.recentSubjectIds);
+  assert(!hints.focus && !hints.recent.length);
   assert.equal(f.db.snapshot().runs.length, 1);
   assert.equal((await f.ask("Use " + previous + " instead")).kind, "failed");
   const task = await f.ask(
@@ -909,7 +909,7 @@ test("a saved request needs a live decision and a stable native file", async (t)
   assert.match(empty.answer!, /No project request was selected/);
   assert.equal(lookups.mock.callCount(), 1);
   assert.equal(
-    (await reply("request", "Inspect /another/project")).kind,
+    (await reply("request", "Inspect /usr/another/project")).kind,
     "failed",
   );
   const task = "Look into the missing entries.";
@@ -1026,7 +1026,7 @@ test("several unresolved requests or one referring to a different project cannot
       answer: "Specify a directory.",
     });
   }
-  question("Look in /different/project");
+  question("Look in /usr/different/project");
   assert.equal(
     (await reply("closed", "The client has exited.")).kind,
     "failed",

@@ -451,7 +451,7 @@ export class MainStage {
     if (!fast) throw Error("Configure models.fast");
     if (estimate(x.text) + overhead(fast) > fast.contextWindow - fast.maxTokens)
       throw Error("Input too long. Split the message.");
-    const router = new Router(this.db, x, this.architects.ids());
+    const router = new Router(this.db, x, this.architects.ids(), this.cfg);
     const local = router.command();
     if (local) return local;
     // A turn can make several requests. Check before each one, because a
@@ -470,8 +470,14 @@ export class MainStage {
       fast,
       x,
       router.previous,
-      (room) =>
-        router.suggest(this.ledger, this.search, this.lifetime.signal, room),
+      (room, spare) =>
+        router.suggest(
+          this.ledger,
+          this.search,
+          this.lifetime.signal,
+          room,
+          spare,
+        ),
       !!router.adoption,
       profile,
     );
@@ -641,7 +647,11 @@ export class MainStage {
                   plan.refs,
                   plan.requestRange,
                 ),
-                ...(!plan.subject ? { cwd: plan.cwd, title: plan.title } : {}),
+                ...(plan.subject
+                  ? {}
+                  : plan.general
+                    ? { general: true, title: plan.title }
+                    : { cwd: plan.cwd, title: plan.title }),
               }
             : plan.kind === "answer"
               ? {
@@ -669,7 +679,7 @@ export class MainStage {
           "ms:" + (plan.receipt ?? x.id),
           JSON.stringify({ path, body }),
           () => {
-            if (plan.receipt || (plan.sources && plan.sources.length > 1)) {
+            if (plan.receipt || plan.sources?.some((id) => id !== x.id)) {
               const used = db
                 .all<Exchange>("exchanges")
                 .some(

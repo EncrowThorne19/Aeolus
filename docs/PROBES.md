@@ -113,6 +113,19 @@ the unrelated question. The runner checks `workspaceMatch` and `topicMatch` befo
 call, then the raw proposal and the validated plan. It stops before dispatch
 and ends on the first mismatch.
 
+For a separately approved check of where requests go, run
+`pnpm test:fast --allow-live --places MODEL_ID` with the exact approved
+endpoint model ID. It sends 23 requests in English and Chinese against six
+synthetic conversations with outdated titles, in three projects and in
+[General](specs/09-workspaces.md#general). They cover the
+[order of decisions](specs/03-mainstage.md#routing-rules): earlier work,
+approvals, new work in a known project, work without a project, direct
+answers, a missing place and its answer, a report that lacks the data and
+progress over all projects. The limit is 26 calls. The run continues after a
+difference, prints the expected and the actual result with the model's
+proposal and exits with an error at the end. Repeat single cases with a list
+such as `--places MODEL_ID 3,7,16`. It never starts work.
+
 For a separately approved path check, run
 `pnpm test:fast --allow-live --paths MODEL_ID` with the exact approved
 endpoint model ID. Up to six sequential calls cover a first request with

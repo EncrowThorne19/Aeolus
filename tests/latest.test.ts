@@ -221,7 +221,7 @@ test("one short line without credentials", () => {
     assert(!conclusion("x".repeat(n) + " " + token)!.includes("ghp_"), `${n}`);
 });
 
-test("a browser gets the project and the last message, the model neither", async (t) => {
+test("a browser and the fast model get the last message, the history does not", async (t) => {
   const { f, create, run } = fixture(t);
   const s = create("Parser");
   finish(f.db, run(s, "One"), "completed", "Long", undefined, "Zebrafish");
@@ -232,5 +232,9 @@ test("a browser gets the project and the last message, the model neither", async
   assert(!("session" in row), "the native binding stays private");
   await f.ask("What is going on?").catch(() => {});
   assert(f.requests.length);
-  assert(!JSON.stringify(f.requests).includes("Zebrafish"));
+  const [{ history, ...request }] = f.requests;
+  assert(!JSON.stringify(request).includes("Zebrafish"));
+  const lines = history.split("\n");
+  assert.equal(JSON.parse(lines.pop()!).latestReply.last, "Zebrafish");
+  assert(!lines.join().includes("Zebrafish"));
 });

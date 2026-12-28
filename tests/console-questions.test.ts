@@ -641,6 +641,71 @@ for (const mechanism of ["ask_user", "clarify_target"]) {
   }
 }
 
+// "~" and "~/" as they are typed, and any words that the model understands.
+for (const addressed of [true, false])
+  for (const reply of [
+    "~",
+    "~/",
+    "就放在家目录下",
+    "Dans mon dossier personnel",
+  ])
+    test(`the home directory answers a${addressed ? "n addressed" : ""} question for a directory: ${reply}`, async (t) => {
+      const home = process.env.HOME;
+      process.env.HOME = project;
+      t.after(() => {
+        if (home === undefined) delete process.env.HOME;
+        else process.env.HOME = home;
+      });
+      let id = "";
+      const f = consoleFixture(t, ({ text }, exchangeId) =>
+        text === task
+          ? call("clarify_target", { exchangeId, field: "project" })
+          : directoryProposal(exchangeId, id, "~"),
+      );
+      id = (await f.ask(task)).id;
+      const [item] = f.db.snapshot().inbox;
+      const result = addressed
+        ? await f.done(f.answer(item, { text: reply }).exchangeId!)
+        : await f.ask(reply);
+      assert.equal(result.kind, "dispatch", result.answer);
+      assert.equal(f.db.subject(result.subject!).cwd, project);
+      assert.equal(f.db.run(result.run!).text, task + "\n" + reply);
+      assert.equal(
+        f.requests.length,
+        addressed && reply.startsWith("~") ? 1 : 2,
+      );
+      assert.equal(f.db.snapshot().inbox.length, 0);
+    });
+
+test("only an answer to a question for a directory can name the home directory in words", async (t) => {
+  let args: object = {};
+  const f = consoleFixture(t, ({ text }, exchangeId) =>
+    text === task
+      ? call("clarify_target", { exchangeId, field: "project" })
+      : call("dispatch_to_subject", { exchangeId, ...args }),
+  );
+  const newTopic = { title: "Driver", cwd: "~" };
+  args = { newTopic };
+  const plain = await f.ask("Look for the driver in my home directory");
+  assert.equal(plain.clarify, "project", plain.answer);
+  f.answer(f.db.snapshot().inbox[0], { decision: "decline" });
+  const { id: replyTo } = await f.ask(task);
+  args = { newTopic, replyTo, directoryAnswer: true };
+  for (const text of [
+    "Is my home directory a good place?",
+    "Not at home but in /usr/share",
+  ]) {
+    const x = await f.ask(text);
+    assert.equal(x.clarify, "project", text);
+    assert.deepEqual(x.sources, [replyTo]);
+    args = { newTopic, replyTo: x.id, directoryAnswer: true };
+  }
+  // Without the model's explicit claim it corrects itself once, then asks.
+  args = { ...args, directoryAnswer: false };
+  assert.equal((await f.ask("At home")).clarify, "project");
+  assert.equal(f.db.active().length, 0);
+});
+
 test("an open question survives a failed link and restart, then accepts one correction", async (t) => {
   let id = "";
   const f = consoleFixture(t, ({ text, system }, exchangeId) => {
@@ -674,7 +739,7 @@ test("a rejected answer becomes a project clarification without forwarding the r
       : directoryProposal(exchangeId, id),
   );
   id = (await f.ask(task)).id;
-  const retry = await f.ask("Use " + project + " or /other");
+  const retry = await f.ask("Use " + project + " or /usr/other");
   assert.equal(retry.clarify, "project", retry.answer);
   assert.equal(f.requests.length, 3);
   assert.equal(f.db.active().length, 0);

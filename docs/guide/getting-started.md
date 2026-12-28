@@ -93,6 +93,9 @@ checkout does not select that project.
 Press `Space f` to inspect activity. Press `Space n` to see questions that
 need a reply. Press the keys in sequence.
 
+Later requests can call the project by the name of its folder. Work without
+a project, such as a question about one of your machines, needs no directory.
+
 ## Return to your work
 
 Press Ctrl+C to quit. The daemon keeps accepted work running. Aeolus saves

@@ -38,13 +38,21 @@ type Candidate = {
   title: string;
   terms?: string[];
   project?: string;
+  general?: boolean;
+  state: string;
+  age?: string;
+  last?: string;
+  recent?: number;
   workspaceMatch?: boolean;
   topicMatch?: boolean;
 };
 const hints = (input: ModelRequest) =>
   JSON.parse(input.history.split("\n").at(-1)!) as {
     candidates: Candidate[];
-    recentSubjectIds?: string[];
+    recent: Candidate[];
+    projects?: string[];
+    latestReplySubjectId?: string;
+    latestReply?: Candidate;
     questions?: { questionId: string }[];
     focus?: string;
   };
@@ -95,7 +103,8 @@ test("a topic beyond the most recent turns can resume from a direct subject disc
   const input = f.requests.at(-1)!;
   const snapshot = hints(input);
   assert.notEqual(snapshot.focus, subject.id);
-  assert(!snapshot.recentSubjectIds?.includes(subject.id));
+  assert.equal(snapshot.recent.length, 6);
+  assert(!snapshot.recent.some((c) => c.subjectId === subject.id));
   assert(!input.history.includes(direct));
   assert(!input.history.includes(subject.session));
   assert(!input.history.includes(project));
@@ -366,7 +375,13 @@ test("tight context drops optional evidence and never authorizes an omitted subj
   );
   assert(estimate(view) <= room);
   assert.deepEqual(JSON.parse(view).candidates, [
-    { subjectId: target.id, title: target.title },
+    {
+      subjectId: target.id,
+      title: target.title,
+      project: "project",
+      state: "idle",
+      age: "0m",
+    },
   ]);
   for (const id of [another.id, omitted.id]) {
     const dispatch = router.resolve({
@@ -403,7 +418,11 @@ test("a named project and a relevant subject within it survive older, unrelated 
   assert.equal(x.subject, target.id, x.answer);
   const view = hints(f.requests[0]);
   assert.equal(view.candidates[0].project, "project");
-  assert(!view.candidates.find((c) => c.subjectId === other.id)?.project);
+  const [last] = [...view.candidates, ...view.recent].filter(
+    (c) => c.subjectId === other.id,
+  );
+  assert.equal(last.project, "elsewhere");
+  assert.equal(last.recent, 1);
 });
 
 test("a bare directory with many conversations asks for a topic without choosing by insertion order", async (t) => {
@@ -452,7 +471,7 @@ test("a topic or shared directory does not expose another subject's pending ques
   assert.equal(f.db.run(runId).status, "waiting");
 });
 
-test("recent IDs yield to the prompt limit and hidden IDs cannot fill an empty slot", async (t) => {
+test("recent conversations yield to the prompt limit and hidden IDs cannot fill an empty slot", async (t) => {
   const f = consoleFixture(t, () => ({ text: "ok" }));
   const { Router } = await import("../src/modules/mainstage/router.ts");
   const first = create(f.db, "One", "An earlier topic");
@@ -470,7 +489,10 @@ test("recent IDs yield to the prompt limit and hidden IDs cannot fill an empty s
   );
   assert.deepEqual(room.candidates, []);
   assert.equal(room.focus, second.id);
-  assert.equal(room.recentSubjectIds, undefined);
+  assert.deepEqual(
+    room.recent.map((c: Candidate) => c.subjectId),
+    [second.id],
+  );
   assert.equal(
     router.resolve({
       name: "dispatch_to_subject",

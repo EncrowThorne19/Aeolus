@@ -356,12 +356,15 @@ dependencies (about 87 MiB on disk). It needs no API key or additional
 model configuration. The first lookup after a restart can take longer
 while the daemon rebuilds its index from the local subject transcripts.
 
-The configured fast provider may receive titles, project labels you
-mentioned and a few relevant terms of matching subjects. This
-includes direct project conversations and the visible excerpts of
-conversations you explicitly adopted. Treat those terms as potentially
-sensitive. Retrieval does not send full transcripts or inspect other
-client sessions. Only the title, the project label and the date of the last
+With each message to the console, the configured fast provider may receive
+facts about the conversations that match it or that you used recently: the
+title, the project name, whether work is running, when you last wrote, a few
+relevant terms and the first line of the last result, at most 160 characters.
+It also gets the names of up to twelve projects. This includes direct project
+conversations and the visible excerpts of conversations you explicitly
+adopted. Credentials, paths and links are removed first. Treat the rest as
+potentially sensitive. Retrieval does not send full transcripts or inspect
+other client sessions. Only the title, the project label and the date of the last
 activity of an [archived conversation](terminal.md#archive-and-restore) can
 reach the provider.
 To [name a conversation](terminal.md#name-a-conversation), the provider gets
@@ -488,8 +491,9 @@ a [downgrade](maintenance.md#archived-conversations).
 ## Conversations without a project
 
 General holds conversations that belong to no project, such as a question
-about a printer or a trip. Aeolus creates a private folder for each one in
-`~/.local/share/aeolus/general` when you start it. To keep them elsewhere,
+about a printer or a trip. The [console](terminal.md#start-and-follow-work) starts
+them for you when a request needs no project's files. Aeolus creates a private
+folder for each one in `~/.local/share/aeolus/general` when it starts. To keep them elsewhere,
 set an absolute path:
 
 ```json

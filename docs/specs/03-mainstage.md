@@ -69,6 +69,22 @@ the exchange snapshot. It has no vocabulary of task verbs, approval
 phrases or project path suffixes. History compaction remains independent
 of routing.
 
+The prompt states one order of decisions. The first rule that applies wins.
+
+1. The user names a conversation, a project or a directory.
+2. The message continues, corrects, approves or asks about the matter of an
+   existing subject. A message that also orders or approves work goes there
+   even if it asks something too.
+3. A new matter needs files or results of a known project. Start a subject in
+   that project.
+4. Hands-on work needs no project's files, such as a machine, a network, a
+   tool, settings of a program, a one-off script or research. Start a subject
+   in [General](09-workspaces.md#general), or continue the one there that it
+   belongs to. A machine that is only mentioned is no topic.
+5. Knowledge, wording or a translation. Answer directly.
+6. Several subjects really fit, or a project is meant but unknown. Ask. A
+   missing directory alone is no reason for a question.
+
 | Proposal | Daemon behavior |
 | --- | --- |
 | `dispatch_to_subject` | Validate the exchange ID and exactly one of `subjectId` or `newTopic`. Forward the original text. |
@@ -76,20 +92,32 @@ of routing.
 | `manage_subject` | Resolve a label change against visible subjects. Require a literal new title or an explicit regeneration request. Bind archive, restore and delete to an addressed user confirmation. Require a second confirmation for the current native session. |
 | `find_sessions` | Validate the named project and optional adapter. Link a managed conversation or offer an external session for confirmation. Ask the user to choose among multiple matches. Start no run. |
 | `continue_adoption` | Report client closure and choose no work, saved work or current work independently for one [pending selection](12-session-management.md#discover-and-adopt). The daemon owns the recipient and validates the source text. |
-| `ask_user` | Ask a question with optional single or multiple selections and a custom answer. |
+| `ask_user` | Ask what the console needs for its own answer, with optional single or multiple selections and a custom answer. Details of the work are for the architect to clarify. |
 | `answer_question` | Propose the original message as an answer to a visible question. Without a target show the explicit reply command. |
 | `cancel_run` | Show the cancellation command for each eligible run of the proposed subject. |
-| `read_report` | Retrieve one page of a visible architect reply for a text-only fast answer. |
-| `subject_list`, `subject_status`, `inbox_list` | Read task state or pending [inbox items](12-session-management.md) locally. A single status shows the title, state and any pending action. A live client quota wait includes its next retry time. |
+| `read_report` | Retrieve one page of a visible architect reply. The second request answers from it or passes the message on to its subject. |
+| `subject_list` | Show an [overview](#overview-of-all-projects) of all projects, written locally. |
+| `subject_status`, `inbox_list` | Read task state or pending [inbox items](12-session-management.md) locally. A single status shows the title, state and any pending action. A live client quota wait includes its next retry time. |
 
 Report reading is scoped to a suggested subject, a recent subject or the
 latest visible architect reply (including direct project chats) and the entries
 before this exchange. It excludes child runs. The default is the latest
 architect reply. Select an earlier reply by its run or by counting back
 up to 99 replies. Pages start at 1 and contain up to 4,096 Unicode code
-points. The second inference receives the page as untrusted history with
-no tools. It cannot send project input, answer a decision or run commands.
-The binding is checked again before the direct reply is saved.
+points. The second inference receives the page as untrusted history.
+It can answer in text or call `send_to_conversation`, its only tool. That
+tool takes no arguments. The daemon sends the user's original message to the
+subject that was read, with every check of a normal dispatch: its binding,
+its visibility, paths in the message and a waiting question. So a report
+cannot choose a recipient, change the message, answer a decision or run
+commands. The binding is checked again before a direct reply is saved.
+
+Pass the message on when the report lacks what the user asks about this
+matter, or when the message orders, corrects or approves work. "Not enough
+evidence" is no answer while the architect could give one. Answer from the
+report if the user does not want the message sent. A subject without any
+reply yet can get the message in the same way. This is also the only way to
+the subject of the latest reply if the hints do not offer it otherwise.
 
 A request to translate, summarize, explain or reformat a report stays
 in the console. A language change alone refers to the preceding answer.
@@ -121,11 +149,31 @@ the same project, `newTopic.sameProjectAs` references an offered subject.
 The daemon uses its bound directory even if the conversation spans several
 projects. Ask for clarification when the reference is ambiguous.
 
+A new subject has exactly one place. Two of them contradict each other and
+end in a question.
+
+| `newTopic` field | Place | Check |
+| --- | --- | --- |
+| `cwd` | A directory in the message. | Literal evidence as above. The path of the General directory means General, also before it exists. |
+| `project` | A project by its name. | The hints of this turn [showed the name](13-subject-retrieval.md#offered-subjects), and it stands for one project only. Its directory still exists under the same real path, now and at dispatch. |
+| `general` | A new folder in General. | None. |
+| `sameProjectAs` | The project of an offered subject. | As above. A subject in General leads to another folder there. |
+
+A path in the message that is neither a verified reference nor the directory
+of that place contradicts it and requires clarification.
+
 HTTP and HTTPS links travel with the original message. The console
 excludes them from local workspace matching and validation without
 visiting them. A link's path, query or fragment cannot supply a working
 directory or compete with one that the user named separately. Conflicting
 local directories still require clarification.
+
+A slash alone does not make a path. `input/output`, `client / server` and a
+command such as `/init` are ordinary words. An absolute path counts if its
+first folder exists on this computer. `~/`, `./` and `../` always count. The
+check lists the root directory once and opens nothing else. It accepts a
+path next to a script without spaces. A directory that a model proposes
+still needs its literal text in the message.
 
 Files, diagnostic output and quoted reports may mention paths outside
 the project. For an ordinary dispatch Pi can list up to 32 literal paths
@@ -162,8 +210,8 @@ adjacent topic words survive even without whitespace. Each subject in that
 directory carries `workspaceMatch` and a local `topicMatch` hint that says
 whether retrieval found a shared topic. Preserve the original
 request for delivery. An explicit subject ID takes precedence. A literal title
-is a hint. Keep recent subject IDs in user message order for references such
-as "the previous one". The model can return to older work by selecting a
+is a hint. Number the recent subjects in user message order for references
+such as "the previous one". The model can return to older work by selecting a
 retrieved subject outside this recent set. A topic match or shared
 directory alone does not expose another subject's pending questions.
 
@@ -189,6 +237,28 @@ request or a question mentioning a path cannot authorize earlier work.
 Check the single literal path against the reply, then verify the real
 directory and read and search permissions again at dispatch.
 
+The question for the place of new work is a choice. It offers up to four
+known projects by their directories, those of the search matches first and
+then the ones used last, and General. Leave out a directory that cannot be
+used now. A custom answer stays possible. A question that is bound to a
+subject offers no other place.
+
+| Answer | Place | Model call |
+| --- | --- | --- |
+| A choice, its exact text or the name of a known project as the whole reply | That project or General. The original request goes out alone. | None if the reply is addressed. |
+| `~`, `~/` or one path as the whole reply | That directory. | None if the reply is addressed. |
+| A sentence with one directory | That directory, by its literal text. | One, with `directoryAnswer`. |
+| A sentence with the name of a known project | That project. The reply must contain the name. | One, with `directoryAnswer`. |
+| Words for the home directory in any language | The model proposes `~`. | One, with `directoryAnswer`. |
+| Words for work without a project | The model proposes `general`. | One, with `directoryAnswer`. |
+
+Another path or a question in the reply asks again. No directory other than
+the home directory can come from the model alone. A path or a name that is
+the whole message is never sent as work while the question is open. If the
+model does not link it, it gets one correction. A choice whose directory
+changed asks again. An open question of a version without choices keeps
+working with a typed answer.
+
 Allow one correction of a malformed dispatch for the same open question.
 If still ambiguous, ask again. A failed attempt stays in the transcript
 and is excluded from subsequent instructions. A routing failure leaves
@@ -200,7 +270,9 @@ request without menu choices. The local directory selection stays out
 of inference and compaction. Competing replies must claim the source
 chain transactionally, so two clients cannot dispatch the request twice.
 An independent request omits the link. A model can reference the previous
-direct reply with `includePriorAnswer`. It remains untrusted context.
+direct reply with `includePriorAnswer`. It remains untrusted context. The
+flag has no effect if the previous request went to the same subject, because
+its architect knows its own reply.
 
 A full resubmission can retire one obsolete project reminder. The new
 request must independently pass dispatch validation for a new topic.
@@ -260,9 +332,10 @@ the same smaller view of that transcript.
   only metadata. No extra model call is needed to process a result.
 - Exclude intermediate replies, direct conversations inside a subject and
   native session histories from the global history and summaries. Per-turn
-  routing hints can include up to six matching subject IDs with titles,
-  project names mentioned in the request and short topic terms. Other hints
-  include up to six recent IDs, the focused ID, a pending
+  routing hints can include up to six matching subjects with short topic
+  terms and up to six recent ones, each with the
+  [facts of the offered subjects](13-subject-retrieval.md#offered-subjects).
+  Other hints include the focused ID, up to twelve project names, a pending
   clarification with its ordered choices, and up to four relevant questions
   clipped to 240 UTF-16 code units each. A pending adoption adds the
   selection and lookup turn numbers, observed activity and at most 480
@@ -275,6 +348,24 @@ and late project events are tracked separately so a late result can still
 reach the next turn. Compaction changes the input to inference while the
 original records remain in storage. An interrupted inference is surfaced
 to the user without silently resending the request.
+
+### Overview of all projects
+
+A question about the progress of all projects needs neither an architect nor
+a model that repeats what it read. The daemon writes the answer from the
+current records. The fast model does not see it, now or later.
+
+- One block for each project with its name and directory, and General at the
+  end. The project that the user wrote to last comes first, and so does the
+  conversation within its block.
+- One entry for each conversation: the title, the state, a waiting question
+  or quota wait with its ID, the age of the user's last message and the
+  first line of the last completed turn. Two equal titles in a block also
+  show the subject ID.
+- At most twelve projects and five conversations each, with the number of
+  those left out. Work that runs or waits is always listed.
+- Record the listed subjects with the answer. A deletion of one of them
+  replaces the whole text, because it can quote the conversation.
 
 ### Archived conversations
 

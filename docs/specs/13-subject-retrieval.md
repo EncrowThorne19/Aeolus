@@ -85,6 +85,40 @@ only the new suffix. Hiding a subject evicts the cached view. Restoring it
 rebuilds that view from the retained entries. No duplicate transcript or
 embedding file needs a separate deletion policy.
 
+## Offered subjects
+
+An ID alone says nothing, and a title is soon outdated. Describe every
+subject that a request may go to, whether local search found it or the
+console used it recently. The same description belongs to the latest visible
+architect reply if its subject is in neither list. A message reaches that one
+only [after reading the reply](03-mainstage.md#routing-rules).
+
+| Field | Content |
+| --- | --- |
+| `title` | At most 80 UTF-16 code units. |
+| `project`, `general` | The name of its project, or a mark for a conversation without one. |
+| `state` | `running`, `waiting` for the user or `idle`. |
+| `age` | The time since the user's last message there in whole minutes, hours or days, such as `3h`. |
+| `last` | The first line of its last completed turn, at most 160 Unicode code points. |
+| `recent` | Its place among the recent subjects of the console, 1 for the last one. |
+
+`projects` lists the names of at most twelve known projects, the one used
+last first. A name is the name of the folder. Equal names get the folder
+above them as well, and the home directory is `~`. Leave out a project whose
+name does not survive masking.
+
+Mask titles, names and conclusions with the rules of the index. They remove
+credentials, paths, links and IDs. The conclusions also describe work that
+the user started in a project without the console. Send them to the fast
+model for this one request only. Never copy them into the history, the
+summary, a stored entry or work for an architect.
+
+Short space costs the least useful facts first. Drop the conclusions of less
+likely subjects, then older recent subjects, search terms and project names,
+then deleted and archived titles and at last the search matches. The
+conclusions take only the space before the next compaction of the console
+history, but up to 1,024 estimated tokens in any case.
+
 ## Selection
 
 1. Freeze the caller's eligible subjects and history. Explicit identifiers,
