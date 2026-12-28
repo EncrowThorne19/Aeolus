@@ -140,7 +140,9 @@ export function Field(
   );
   if (bare) return field;
   return (
-    <View style={[styles.field, busy && styles.busy]}>
+    // It is a native view from the start. As `busy` made one of it, the field
+    // inside lost the focus and the keyboard stayed after its sheet.
+    <View collapsable={false} style={[styles.field, busy && styles.busy]}>
       <Text kind="label">{label}</Text>
       {inset ? (
         <View style={[styles.boxed, styles.group, outline]}>
