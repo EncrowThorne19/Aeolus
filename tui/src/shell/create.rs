@@ -1,20 +1,28 @@
-//! A new conversation in a known directory. `n` in the Subjects panel pins
-//! the console draft to `projects/create` with the selected subject's
-//! directory. Only this recipient carries a `cwd`. It bypasses console
-//! routing and never turns into a console send.
+//! A new conversation in a known place. `n` in the Subjects panel pins the
+//! console draft to `projects/create` with the project of the selected row,
+//! `N` with a chosen one. Only this recipient carries a `cwd` or asks for
+//! General. It bypasses console routing and never turns into a console send.
 use super::{App, Draft, Focus, items};
 use crate::i18n::tr;
 use serde_json::{Value, json};
 
 pub(crate) const ROUTE: &str = "projects/create";
 
-/// The directory a console draft creates a conversation in, if pinned.
-pub(crate) fn creation_dir(draft: &Draft) -> Option<&str> {
-    draft
-        .recipient
-        .as_ref()
-        .filter(|(path, _)| draft.id == "main" && path == ROUTE)
-        .and_then(|(_, body)| body["cwd"].as_str())
+pub(crate) enum Place<'a> {
+    General,
+    Directory(&'a str),
+}
+
+/// Where a console draft creates a conversation, if pinned.
+pub(crate) fn creation_place(draft: &Draft) -> Option<Place<'_>> {
+    let (path, body) = draft.recipient.as_ref()?;
+    if draft.id != "main" || path != ROUTE {
+        None
+    } else if body["general"] == true {
+        Some(Place::General)
+    } else {
+        body["cwd"].as_str().map(Place::Directory)
+    }
 }
 
 impl App {
@@ -23,23 +31,47 @@ impl App {
         self.data["profiles"].is_array()
     }
 
-    /// The directory `n` would use for the selected subject, when offered.
-    pub(crate) fn new_here_dir(&self) -> Option<String> {
+    fn offers_projects(&self, part: &str) -> bool {
+        items(&self.data["features"]["projects"])
+            .iter()
+            .any(|v| v == part)
+    }
+
+    /// The daemon creates conversations in General.
+    pub(crate) fn offers_general(&self) -> bool {
+        self.offers_projects("general")
+    }
+
+    /// The daemon lists the folders of a directory.
+    pub(crate) fn offers_directories(&self) -> bool {
+        self.offers_projects("directories")
+    }
+
+    /// Where `n` would create a conversation from the selected row, when
+    /// offered. Each one in General has a folder of its own, so its directory
+    /// never stands for General.
+    pub(crate) fn new_here_target(&self) -> Option<Value> {
         if !self.offers_create() || self.focus != Focus::Tree {
             return None;
         }
-        let id = self.tree().get(self.selected)?.clone();
-        items(&self.data["subjects"])
+        let row = self.selected_row()?;
+        let subject = items(&self.data["subjects"])
             .iter()
-            .find(|s| s["id"] == id)?["cwd"]
-            .as_str()
-            .filter(|cwd| cwd.starts_with('/'))
-            .map(str::to_owned)
+            .find(|s| s["id"] == row);
+        if row == super::GENERAL || subject.is_some_and(|s| s["general"] == true) {
+            return self.offers_general().then(|| json!({"general": true}));
+        }
+        let cwd = match subject {
+            Some(s) => s["cwd"].as_str(),
+            None => super::project_directory(&row),
+        };
+        cwd.filter(|cwd| cwd.starts_with('/'))
+            .map(|cwd| json!({ "cwd": cwd }))
     }
 
     /// The pinned creation recipient of the open console draft.
     pub(super) fn creation_recipient(&self) -> Option<(String, Value)> {
-        creation_dir(self.draft())?;
+        creation_place(self.draft())?;
         self.draft().recipient.clone()
     }
 
@@ -76,20 +108,33 @@ impl App {
             self.list.tree_changed = false;
             return;
         }
-        let Some(cwd) = self.new_here_dir() else {
-            return;
-        };
-        let target = (ROUTE.to_owned(), json!({ "cwd": cwd }));
+        if let Some(body) = self.new_here_target() {
+            self.address_creation(body);
+        }
+    }
+
+    /// Whether the console draft can take a new recipient. Text or an answer
+    /// to a question has to be sent or cleared first.
+    pub(super) fn console_free(&mut self) -> bool {
         // The console is always the first tab.
         let console = &self.tabs[0];
-        if !console.is_empty() || console.recipient.as_ref().is_some_and(|r| *r != target) {
+        let other = console.recipient.as_ref().is_some_and(|(p, _)| p != ROUTE);
+        let free = console.is_empty() && !other;
+        if !free {
             self.info = tr("Console draft is not empty. Send or clear it first.").into();
+        }
+        free
+    }
+
+    /// Open the console draft for the first message of a new conversation.
+    pub(super) fn address_creation(&mut self, body: Value) {
+        if !self.console_free() {
             return;
         }
         self.dismiss();
         self.tab = 0;
         self.feed_target = None;
-        self.tabs[0].address(target);
+        self.tabs[0].address((ROUTE.to_owned(), body));
         self.insert();
     }
 }

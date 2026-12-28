@@ -208,6 +208,15 @@ takes precedence over every automatic one, also one that is on its way.
 Labels change only in Aeolus. The project, native session and draft stay
 associated with the same subject ID.
 
+### Rename a conversation yourself
+
+Select the conversation in the Subjects panel (`Space e`) and press `r`. Edit
+the name and press Enter. Aeolus then keeps your name. To let Aeolus choose
+the name again, press `r`, then Tab for **Use an automatic name** and Enter.
+This choice appears only for a name that you gave. Esc leaves everything as it
+was. If the name cannot be saved, the dialog shows the reason and keeps your
+text.
+
 ## Archive and restore
 
 Aeolus [archives](configuration.md#archive-old-conversations) a conversation
@@ -342,10 +351,13 @@ See [recovery](maintenance.md#session-removal) for details.
 | `p` / Esc | Pin a preview as a tab or dismiss it. |
 | `H` / `L` | Move between pinned tabs and the main console. |
 | `Space b d` | Close the current pinned tab. Its work continues. |
+| `m` in Subjects | Open the [menu](#read-the-subjects-panel) of the selected row. |
+| `r` in Subjects (daemon offers it) | [Rename the selected conversation](#rename-a-conversation-yourself). |
 | `c` in Subjects (daemon offers it) | [Configure the selected conversation](#configure-a-conversation). |
 | `n` in Subjects (daemon offers it) | [Start another conversation in the same directory](#start-another-conversation-in-the-same-directory). |
+| `N` in Subjects (daemon offers it) | [Start a conversation somewhere else](#start-a-conversation-somewhere-else). |
 | `a` in Subjects (daemon offers it) | [Archive the selected conversation, or restore an archived one](#archive-and-restore). |
-| `z` in Subjects (daemon offers it) | Fold or unfold the **Archived** group from one of its rows. |
+| Enter or `z` in Subjects | Fold or unfold a [group](#read-the-subjects-panel). Enter works on its heading, `z` also on the rows below. |
 | `d` in Subjects (daemon offers it) | [Delete the selected conversation](#delete-a-conversation) after a confirmation with `Y`. |
 
 Return to NORMAL mode before using shortcuts. Pin or dismiss the preview
@@ -357,13 +369,46 @@ Ctrl+K to return to the same panel and selection. This also works after
 typing. If you close that sidebar or switch tabs, Ctrl+K goes to the
 current reader.
 
+### Read the Subjects panel
+
+Conversations stand below their project, which is the directory they work in.
+The project you wrote to last comes first. **General** holds conversations
+without a project and follows after all projects, then **Archived**.
+
+```text
+│ Needs you 1  Running 1       │
+│ ▾ parser 2                   │
+│   Choose a grammar        ? 1│
+│   Which gramma… No delegation│
+│   Parser investigation     2h│
+│   The check is … Can delegate│
+│ ▸ website 3        1 unread ●│
+│ ▸ Archived 4                 │
+```
+
+The first line of a conversation has its title. At the right end `?` counts
+decisions for you, `unread` counts messages and `●` marks running work.
+Without any of these you see the time since your last message. The second line
+says what the conversation waits for or does, or how its last answer ended.
+**Can delegate**, **No delegation** and **Finishing jobs** tell whether its
+architect can [hand work to executors](#configure-a-conversation).
+
+Press `m` for everything the selected row can do now. Choose with the arrows
+or `j` and `k` and press Enter, or press the key shown behind an entry. The
+same key works in the panel without the menu. Stopping and deleting still ask.
+
+In a project, conversations that wait for you come first, then those at work.
+A folded project still shows its decisions, unread messages and running work.
+All projects are unfolded when you start the client. If two projects have the
+same folder name, their headings include the parent folder. Two conversations
+with the same title in one project also show a short ID.
+
 ## Work through the inbox
 
 The header counts individual decisions under `Needs you`, ordinary messages
 under `Unread` and actively running subjects under `Running`. In very narrow
-windows `?` and `▶` stand for the decision and running counts. `Space e`
-groups subjects by attention, activity and idle state. Each section counts
-subjects. A subject can have both a decision and several unread messages.
+windows `?` and `▶` stand for the decision and running counts. A subject can
+have both a decision and several unread messages.
 Each reply appears in the project as soon as it arrives and stays there
 while the task continues. A task has at most one unread message. The newest
 reply to one of your messages replaces the earlier one, and the final report
@@ -616,8 +661,9 @@ Before sending during delegation or first using Ctrl+E or Ctrl+X, review the
 
 ## Manage a subject
 
-Open the subject before pressing `R` to rotate its native session or `X`
-to request cancellation. A rotation requested during active work waits for
+Open the subject and move to its reader before pressing `R` to rotate its
+native session or `X` to request cancellation. In Subjects and Activity these
+two keys do nothing. A rotation requested during active work waits for
 the subject to become idle. Unsent console and subject drafts
 are stored as private plaintext files under `$AEOLUS_HOME/drafts`. Reopen
 the same editor to continue. Restarting never submits a draft. If another
@@ -685,11 +731,11 @@ prompt is visible. It clears when the requested value arrives.
 
 Delegation controls Aeolus executor jobs. Turning it off leaves the
 architect in charge and lets it use [native subagents](delegation.md#turn-delegation-off-for-one-conversation).
-The Subjects panel uses the first cell of the title row. An amber **−**
-means executor jobs are off. **◒** means earlier jobs are finishing.
+In the Subjects panel **No delegation** means that executor jobs are off.
+**Finishing jobs** means that they are off and earlier jobs still run.
 Unstarted jobs are withdrawn. Open conversation settings with `c` to see
-the full state. Without assignments in `delegation.yaml` the
-switch reads **Not configured** and cannot be turned on. The key and its
+the full state. Without assignments in `delegation.yaml` the row has no label,
+and the switch reads **Not configured** and cannot be turned on. The key and its
 hint appear only when the daemon supports conversation settings.
 
 ### Start another conversation in the same directory
@@ -703,12 +749,29 @@ opens it. This works even when the console model is disabled. If the
 console draft already has text, Aeolus leaves it alone and asks you to
 send or clear it first. Press Esc on the empty draft to return to an
 ordinary console request. Ctrl+X and Ctrl+E do not apply to this draft.
+On the heading of a project `n` uses the directory of that project. In
+**General** every new conversation gets a folder of its own.
 
 Separate conversations can work in the same directory at once. They have
 independent histories and share files, the Git index and build outputs.
 Assign different areas or use separate worktrees when edits overlap.
 Stopping one conversation leaves the others running. See
 [workspace coordination](../specs/09-workspaces.md#coordinate-writers).
+
+### Start a conversation somewhere else
+
+Press `N` in the Subjects panel to choose where the conversation works:
+
+- **General** needs no project. Use it for questions and errands.
+- Type a part of a name to find a project that has conversations.
+- Type a path that starts with `/` or `~` for any other directory. The list
+  shows the matching folders. Tab completes the path, as in a shell.
+
+Select a row with the arrows and press Enter, or press Enter after a complete
+path. The draft then opens as with `n`. If the directory does not exist, the
+dialog says so and keeps your text. Esc leaves without a change.
+
+With an older daemon **General** and the completion are missing.
 
 ## Follow an architect step
 

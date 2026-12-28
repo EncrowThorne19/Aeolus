@@ -152,7 +152,7 @@ impl App {
             self.list.tree_changed = false;
             return;
         }
-        let Some(id) = self.tree().get(self.selected).cloned() else {
+        let Some(id) = self.selected_row() else {
             return;
         };
         if self.subject(&id).is_none() {
@@ -189,7 +189,7 @@ impl App {
         }
     }
 
-    fn toggle_delegation(&mut self) {
+    pub(super) fn toggle_delegation(&mut self) {
         let Some(mut s) = self.settings.take() else {
             return;
         };

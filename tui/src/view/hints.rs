@@ -1,9 +1,8 @@
 //! The context hint bar. One provider lists the keys that work in the
 //! focused pane right now, highest priority first; the status row drops
 //! hints from the end until the rest fit.
-use super::archive::owns;
 use crate::i18n::tr;
-use crate::shell::{ARCHIVED, App, Focus, items};
+use crate::shell::{App, Focus, is_heading, items};
 use unicode_width::UnicodeWidthStr;
 
 const SEPARATOR: &str = " · ";
@@ -30,28 +29,34 @@ pub(crate) fn hints(app: &App) -> Vec<&'static str> {
     // Each row is (shown in this state, hint). Add a hint with one row.
     let rows: Vec<(bool, &'static str)> = match app.focus {
         Focus::Tree => {
-            let selected = app.tree().get(app.selected).cloned();
+            let selected = app.selected_row();
             let stop = selected.as_deref().is_some_and(|s| app.can_stop(s));
             let notices = selected
                 .as_deref()
                 .is_some_and(|s| !app.tree_notices(s).is_empty());
-            let archived = selected.as_deref().is_some_and(|s| owns(app, s));
-            let row = selected.as_deref().is_some_and(|s| s != ARCHIVED);
-            let subject = row && !archived && selected.as_deref() != Some("main");
+            let heading = selected.as_deref().is_some_and(is_heading);
+            let archived = selected
+                .as_deref()
+                .is_some_and(|s| app.archived_subject(s).is_some());
+            let row = selected.is_some() && !heading && !archived;
+            let subject = row && selected.as_deref() != Some("main");
             vec![
                 (armed, tr("x again to stop · Esc cancel")),
-                (selected.is_some() && !archived, tr("Enter open")),
-                (archived && row, tr("Enter details")),
-                (archived && row, tr("a restore")),
-                (archived && !row, tr("Enter fold/expand")),
-                (archived && row, tr("z fold")),
+                (row, tr("Enter open")),
+                (archived, tr("Enter details")),
+                (archived, tr("a restore")),
+                (heading, tr("Enter fold/expand")),
+                (archived, tr("z fold")),
                 (stop && !armed, tr("x stop")),
+                (selected.is_some(), tr("m menu")),
                 (app.supports_disposition() && notices, tr("i ignore")),
+                (app.can_rename(), tr("r rename")),
                 (subject && app.supports_configure(), tr("c settings")),
-                (app.new_here_dir().is_some(), tr("n new here")),
+                (app.new_here_target().is_some(), tr("n new here")),
+                (app.offers_create(), tr("N new elsewhere")),
                 (subject && app.supports_archive(), tr("a archive")),
                 (
-                    (subject || archived && row) && app.supports_delete(),
+                    (subject || archived) && app.supports_delete(),
                     tr("d delete"),
                 ),
                 (true, tr("q close")),

@@ -10,10 +10,13 @@ import {
 } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { test, type TestContext } from "node:test";
+import { inChinese } from "./client-language.ts";
 import { call, consoleFixture, project } from "./console-fixture.ts";
 import type { Exchange, Store, Subject } from "../src/core/db.ts";
 import type { ModelRequest } from "../src/contracts/model.ts";
 import type { ModelService } from "../src/modules/models/index.ts";
+// @ts-expect-error Shared modules run directly without a compilation step.
+import { choice, spoken } from "../client/archive.js";
 
 const { infer, overhead } =
   await import("../src/modules/mainstage/inference.ts");
@@ -360,6 +363,16 @@ test("without a known project the question still offers General", async (t) => {
   await f.ask(task);
   const [item] = f.db.snapshot().inbox;
   assert.deepEqual(item.form, { choices: ["General"], custom: true });
+  // The clients translate these fixed texts. Change them there as well, with
+  // the case in tests/fixtures/archive.json.
+  assert.match(
+    inChinese(() => spoken(item.text)),
+    /哪个项目/u,
+  );
+  assert.equal(
+    inChinese(() => choice(item.text, "General")),
+    "通用",
+  );
 });
 
 test("a choice whose directory changed asks again and sends nothing", async (t) => {

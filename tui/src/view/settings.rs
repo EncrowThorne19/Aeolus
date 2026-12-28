@@ -1,4 +1,4 @@
-//! The conversation settings overlay and the delegation tag in the
+//! The conversation settings overlay and the delegation label in the
 //! Subjects panel. Values come from the snapshot and the overlay state.
 use super::{App, clear_overlay, head_cells, panel};
 use crate::i18n::tr;
@@ -57,9 +57,23 @@ pub(super) fn draw(f: &mut Frame, app: &App, middle: Rect) {
     );
 }
 
-/// Use the title's first padding cell, leaving the state row and
-/// notification counters independent of the delegation preference.
-pub(super) fn delegation_mark(app: &App, id: &str) -> Span<'static> {
+/// Whether the conversation may delegate, for its row in Subjects. Nothing
+/// without assignments. An older daemon has no switch to report as on.
+pub(super) fn delegation_label(app: &App, id: &str) -> Option<Span<'static>> {
+    if id == "main" || app.data["delegationAvailable"] == false {
+        None
+    } else if !app.delegation_off(id) {
+        app.supports_configure()
+            .then(|| tr("Can delegate").fg(MUTED))
+    } else if app.delegated_in_flight(id) {
+        Some(tr("Finishing jobs").fg(WARN))
+    } else {
+        Some(tr("No delegation").fg(WARN))
+    }
+}
+
+/// The same in one cell beside the value.
+fn delegation_mark(app: &App, id: &str) -> Span<'static> {
     if !app.delegation_off(id) {
         Span::raw(" ")
     } else if app.delegated_in_flight(id) {

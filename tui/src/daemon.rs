@@ -22,6 +22,9 @@ fn read_timeout(path: &str) -> Option<Duration> {
     {
         // Git inspects each worktree of the conversation, two seconds at most.
         Some(Duration::from_secs(30))
+    } else if path.starts_with("directories") {
+        // The daemon reads folders for two seconds once the disk answers.
+        Some(Duration::from_secs(10))
     } else {
         None
     }
@@ -120,6 +123,7 @@ fn a_deletion_waits_for_git_and_other_calls_keep_the_short_limit() {
     ] {
         assert!(read_timeout(path) > Some(Duration::from_secs(20)));
     }
+    assert!(read_timeout("directories?path=/work") > Some(Duration::from_secs(4)));
     for path in ["subjects/delete/send", "snapshot", "runs/deletion"] {
         assert_eq!(read_timeout(path), None);
     }

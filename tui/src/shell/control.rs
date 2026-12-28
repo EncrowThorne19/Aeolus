@@ -227,7 +227,7 @@ impl App {
             self.list.tree_changed = false;
             return;
         }
-        if let Some(id) = self.tree().get(self.selected).cloned() {
+        if let Some(id) = self.selected_row() {
             self.confirm_stop(&id, armed);
         }
     }

@@ -4,10 +4,14 @@ mod archive;
 mod delete;
 mod hints;
 mod inbox;
+mod menu;
+mod places;
+mod projects;
 mod quota;
+mod rename;
 mod settings;
 use crate::{
-    shell::{App, Draft, Focus, SendMode, ShortcutMenu, items},
+    shell::{App, Draft, Focus, Place, SendMode, ShortcutMenu, items},
     theme::*,
     transcript::{transcript, work},
 };
@@ -360,11 +364,15 @@ fn cursor_cell(text: &TextArea<'_>, inner: Rect) -> Option<Position> {
 /// Draw one draft. NORMAL paints a block into the cells. INSERT returns the
 /// position instead, because a cell cannot show a bar between two glyphs.
 fn editor(f: &mut Frame, app: &App, draft: &Draft, area: Rect, active: bool) -> Option<Position> {
-    let name = if let Some(cwd) = crate::shell::creation_dir(draft) {
+    let name = if let Some(place) = crate::shell::creation_place(draft) {
         let label = tr("New conversation in");
+        let place = match place {
+            Place::General => tr("General"),
+            Place::Directory(cwd) => cwd,
+        };
         // Panel borders and the spaces around the title take four cells.
         let room = usize::from(area.width.saturating_sub(4)).saturating_sub(label.width() + 1);
-        format!("{label} {}", tail_cells(cwd, room))
+        format!("{label} {}", tail_cells(place, room))
     } else if let Some((path, body)) = draft
         .recipient
         .as_ref()
@@ -463,76 +471,10 @@ fn editor(f: &mut Frame, app: &App, draft: &Draft, area: Rect, active: bool) -> 
     f.buffer_mut()[cell].set_style(Style::new().bg(CURSOR).fg(DARK));
     None
 }
-fn tree(f: &mut Frame, app: &App, rect: Rect, active: bool) {
-    let mut tree = vec![];
-    let mut sel = 0;
-    let groups = app.subject_groups();
-    let mut index = 0;
-    for (n, name) in [tr("Needs you"), tr("Running"), tr("Idle")]
-        .iter()
-        .enumerate()
-    {
-        tree.push(Line::from(
-            format!(" ▾ {name} {}", groups[n].len()).fg([DANGER, WARN, MUTED][n]),
-        ));
-        for &id in &groups[n] {
-            let (needs, unread) = app.counts(Some(id));
-            let mark = if needs > 0 {
-                format!("? {needs}")
-            } else if n == 1 {
-                "●".into()
-            } else {
-                " ".into()
-            };
-            let suffix = if unread > 0 {
-                format!(" · {unread} {loc0}", loc0 = tr("unread"))
-            } else {
-                String::new()
-            };
-            let width = usize::from(rect.width.saturating_sub(2));
-            let available = width
-                .saturating_sub(mark.width() + suffix.width() + 2)
-                .max(1);
-            let title = crate::markdown::wrap_plain_limited(
-                &crate::transcript::sanitize(app.title(id)),
-                available,
-                1,
-            )
-            .pop()
-            .unwrap_or_default();
-            let mut title_line = Line::from(vec![
-                settings::delegation_mark(app, id),
-                format!("{mark} {title}{suffix}").fg(FG),
-            ]);
-            if index == app.selected {
-                sel = tree.len();
-                title_line = title_line.bg(SELECT).bold();
-            }
-            tree.push(title_line);
-            index += 1;
-            if let Some(r) = app.active(id).filter(|_| !app.running(id)) {
-                let color = if r["status"] == "uncertain" {
-                    DANGER
-                } else {
-                    MUTED
-                };
-                tree.push(Line::from(
-                    format!("   {}", crate::transcript::state(r)).fg(color),
-                ));
-            }
-        }
-    }
-    let width = usize::from(rect.width.saturating_sub(2));
-    if let Some(line) = archive::rows(app, width, index, &mut tree) {
-        sel = line;
-    }
-    clear_overlay(f, rect);
-    f.render_widget(
-        Paragraph::new(tree)
-            .block(panel(tr("Subjects"), active))
-            .scroll(((sel as u16 + 3).saturating_sub(rect.height), 0)),
-        rect,
-    )
+/// A line of text in an overlay. Returns the place of the typed text.
+fn field(f: &mut Frame, text: &TextArea<'_>, area: Rect) -> Option<Position> {
+    f.render_widget(text, area);
+    cursor_cell(text, area)
 }
 fn preview(f: &mut Frame, app: &App, d: &Draft, area: Rect) -> ((Rect, usize), Option<Position>) {
     let w = ((area.width as u32 * 85 / 100) as u16)
@@ -574,8 +516,17 @@ fn menus(f: &mut Frame, app: &App, middle: Rect) {
                 if app.can_close_tab() {
                     lines.push(tr(" b   Tabs").into());
                 }
+                let tree = app.focus == Focus::Tree;
+                if tree && app.selected_row().is_some() {
+                    lines.push(tr(" m   Menu").into());
+                }
                 if app.uncertain().is_some() {
                     lines.push(tr(" r   Review interrupted run").into());
+                } else if app.can_rename() {
+                    lines.push(tr(" r   Rename").into());
+                }
+                if tree && app.offers_create() {
+                    lines.push(tr(" N   New conversation").into());
                 }
                 lines.push(tr(" n   Inbox").into());
                 if app.quota_enabled() {
@@ -731,13 +682,16 @@ fn menus(f: &mut Frame, app: &App, middle: Rect) {
 /// What the daemon offers for the selected conversation in Subjects.
 fn subject_keys(app: &App) -> String {
     let keys: Vec<_> = [
+        (!app.tree().is_empty(), tr("m menu")),
+        (app.supports_rename(), tr("r rename")),
         (app.supports_configure(), tr("c conversation settings")),
         (
             app.offers_create(),
             tr("n new conversation in the same directory"),
         ),
+        (app.offers_create(), tr("N new conversation elsewhere")),
         (app.supports_archive(), tr("a archive or restore")),
-        (app.supports_archive(), tr("z fold Archived")),
+        (!app.tree().is_empty(), tr("z fold a group")),
         (app.supports_delete(), tr("d delete conversation")),
     ]
     .into_iter()
@@ -765,8 +719,9 @@ pub struct ReaderViewport {
 pub struct Drawn {
     /// Set while the foreground reader has focus and nothing covers it.
     pub reader: Option<ReaderViewport>,
-    /// Where typed text goes. Set only in INSERT while nothing covers the
-    /// draft. The terminal shows its own cursor there and hides it otherwise.
+    /// Where typed text goes. Set in INSERT while nothing covers the draft,
+    /// and on the line of an overlay that takes text. The terminal shows its
+    /// own cursor there and hides it otherwise.
     pub caret: Option<Position>,
 }
 
@@ -792,17 +747,7 @@ fn draw_frame(f: &mut Frame, app: &App) -> Drawn {
         Constraint::Length(1),
     ])
     .areas(area);
-    let (needs, unread) = app.counts(None);
-    header(
-        f,
-        app,
-        top,
-        [
-            needs,
-            unread,
-            app.subject_ids().filter(|id| app.running(id)).count(),
-        ],
-    );
+    header(f, app, top, app.totals());
     let base = app.preview.is_none();
     let compact = middle.width < 100;
     let right = if app.feed {
@@ -827,7 +772,7 @@ fn draw_frame(f: &mut Frame, app: &App) -> Drawn {
         } else {
             Rect::new(middle.x, middle.y, middle.width.min(34), middle.height)
         };
-        tree(f, app, rect, base && app.focus == Focus::Tree)
+        projects::draw(f, app, rect, base && app.focus == Focus::Tree)
     }
     let mut caret = editor(f, app, pinned, input, base);
     if let Some(d) = &app.preview {
@@ -876,7 +821,18 @@ fn draw_frame(f: &mut Frame, app: &App) -> Drawn {
             Layout::horizontal([Constraint::Length(used), Constraint::Min(0)]).areas(status);
         f.render_widget(Line::from(hint.fg(MUTED)).right_aligned(), right);
     }
-    menus(f, app, middle);
+    let typed = match app.overlay.as_str() {
+        crate::shell::MENU => {
+            menu::draw(f, app, middle);
+            None
+        }
+        crate::shell::RENAME => rename::draw(f, app, middle),
+        crate::shell::PLACES => places::draw(f, app, middle),
+        _ => {
+            menus(f, app, middle);
+            None
+        }
+    };
     app.live.settle(f.buffer_mut());
     let uncovered = app.overlay.is_empty()
         && app.shortcuts.is_none()
@@ -888,6 +844,6 @@ fn draw_frame(f: &mut Frame, app: &App) -> Drawn {
             area: viewport.0,
             top: viewport.1,
         }),
-        caret: caret.filter(|_| uncovered),
+        caret: caret.filter(|_| uncovered).or(typed),
     }
 }

@@ -18,6 +18,7 @@ import tempfile
 import termios
 import threading
 import time
+from urllib.parse import unquote
 import uuid
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -383,9 +384,10 @@ def pane_screen(run, pane):
 
 
 @contextlib.contextmanager
-def loopback_pane(prefix, snapshot):
+def loopback_pane(prefix, snapshot, answers=lambda path, body: None):
     """Run the built terminal in a private tmux server against a disposable
-    socket that serves `snapshot` and records every POST as (path, body)."""
+    socket that serves `snapshot` and records every POST as (path, body).
+    `answers` may give another reply than {"ok": true}."""
     with tempfile.TemporaryDirectory(prefix=prefix, dir="/tmp") as tmp:
         path = tmp + "/fixture.sock"
         env = dict(HOME=tmp, PATH=os.environ["PATH"], TERM="xterm-256color",
@@ -418,9 +420,12 @@ def loopback_pane(prefix, snapshot):
                     if b"Content-Length" in head else 0
                 while len(body) < length:
                     body += conn.recv(4096)
-                answer = snapshot if "GET /v1/snapshot" in first else b'{"ok":true}'
+                path = first.split()[1]
+                body = json.loads(body or b"null")
                 if first.startswith("POST"):
-                    writes.append((first.split()[1], json.loads(body or b"null")))
+                    writes.append((path, body))
+                answer = snapshot if path == "/v1/snapshot" else \
+                    json.dumps(answers(path, body) or {"ok": True}).encode()
                 conn.sendall(b"HTTP/1.1 200 OK\r\nContent-Length: %d\r\n\r\n" % len(answer)
                              + answer)
 
@@ -451,6 +456,135 @@ def loopback_pane(prefix, snapshot):
                 stop.set()
                 listener.join()
                 server.close()
+
+
+def projects():
+    """Three conversations in two projects and General, as a daemon with
+    projects lists them."""
+    now = int(time.time() * 1000)
+    return dict(
+        throughSeq=5, inbox=[dict(id="q", subject="ready", kind="unread", text="Which port?")],
+        entries=[], exchanges=[], subjects=[
+            dict(id="notes", title="Shopping list", cwd="/data/general/one", key="/data/general/one",
+                 general=True, last=dict(at=now - 90_000, text="Three things are left.")),
+            dict(id="idle", title="Pause and stop", cwd="/work/parser/src", key="/work/parser",
+                 naming="manual",
+                 last=dict(at=now - 7_300_000, text="The parser stops at the end.")),
+            dict(id="ready", title="Check the server", cwd="/work/server", key="/work/server",
+                 last=dict(at=now - 90_000_000))],
+        runs=[dict(id="r1", subject="ready", status="running", attempt="a1")],
+        delegationAvailable=True,
+        features=dict(send=[], inbox=["ignore", "restore"], projects=["general", "directories"],
+                      subjects=["configure", "delete", "archive", "restore", "rename"]),
+        profiles=[dict(adapter="claude", model=None, reasoning=None,
+                       defaultLevel="economy", levels=[])])
+
+
+def test_rename():
+    """Rename a conversation. A refused name stays in its line."""
+    refused = []
+
+    def answer(path, body):
+        if path.endswith("/rename") and not refused:
+            refused.append(body)
+            return dict(error="A conversation has this title.")
+
+    with loopback_pane("aeolus-rename-", projects(), answer) as (screen, writes):
+        shown = screen("Shopping list", keys=["Space", "e"])
+        rows = [" ".join(row.split("││")[0].strip("│").split()) for row in shown.splitlines()[2:12]]
+        assert rows == [
+            "Unread 1 Running 1",
+            "▾ parser 1", "Pause and stop 2h", "The parser st… Can delegate",
+            "▾ server 1", "Check the server 1 unread ●", "Running Can delegate",
+            "▾ General 1", "Shopping list 1m", "Three things … Can delegate"], shown
+        shown = screen("Use an automatic name", "Enter save", keys=["r"])
+        assert "│ Pause and stop  " in shown, shown
+        screen("Use an automatic name", keys=["BSpace"] * 4 + ["r", "e", "s", "t"])
+        screen("│ Pause and rest", "A conversation has this title.", keys=["Enter"])
+        screen("Renamed · Pause and rest", keys=["Enter"], absent=("Use an automatic name",))
+        screen("Use an automatic name", keys=["r"])
+        screen("Aeolus names this conversation again.", keys=["Tab", "Enter"],
+               absent=("Use an automatic name",))
+    assert [path for path, _ in writes] == ["/v1/subjects/idle/rename"] * 3, writes
+    ids = [body.pop("requestId") for _, body in writes]
+    assert len(set(ids)) == 3, ids
+    assert [body for _, body in writes] == [
+        dict(title="Pause and rest"), dict(title="Pause and rest"), dict(automatic=True)], writes
+
+
+def test_places():
+    """Start conversations somewhere else: in General and in a typed path,
+    which the folders of the daemon complete."""
+    folders = {"/": ["data", "work"], "/work": ["parser", "parser old", "server"],
+               "/work/parser old": ["src"]}
+
+    def answer(path, body):
+        if path.startswith("/v1/directories?path="):
+            asked = unquote(path.split("=", 1)[1])
+            if asked not in folders:
+                return dict(error="This directory does not exist.")
+            return dict(path=asked, folders=folders[asked])
+        if path == "/v1/projects/create":
+            return dict(subjectId="idle", throughSeq=5)
+
+    with loopback_pane("aeolus-places-", projects(), answer) as (screen, writes):
+        screen("N new elsewhere", keys=["Space", "e"], last=True)
+        shown = screen("New conversation", "Search a project or type a path", keys=["N"])
+        rows = [" ".join(row.split()) for row in shown.splitlines()]
+        listed = [next(row for row in rows if f"│ {name}" in row and "/work" in row + "/work")
+                  for name in ("General", "parser", "server")]
+        assert "/work/parser" in listed[1] and "/work/server" in listed[2], shown
+        show("places: General and the known projects", shown)
+        screen("New conversation in General", keys=["Enter"], absent=("Search a project",))
+        screen("Pause and stop", keys=[*"Plan", "Enter"], absent=("New conversation in",))
+
+        screen("Subjects", keys=["Escape"], absent=("Preview",))
+        screen("N new elsewhere", keys=["C-h"], last=True)
+        screen("Search a project", keys=["N"])
+        screen("parser old", "server", keys=["/", "w", "Tab"])
+        shown = screen("/work/parser old/", "src", keys=["p", "Tab", "Down", "Down", "Tab"])
+        show("places: completed path", shown)
+        screen("This directory does not exist.", keys=["x", "Enter"])
+        screen("New conversation in /work/parser old", keys=["BSpace", "Enter"],
+               absent=("This directory does not exist.",))
+        screen("Pause and stop", keys=[*"Next", "Enter"], absent=("New conversation in",))
+    assert [path for path, _ in writes] == ["/v1/projects/create"] * 2, writes
+    ids = {body.pop("requestId") for _, body in writes}
+    assert len(ids) == 2, writes
+    assert [body for _, body in writes] == [
+        dict(text="Plan", general=True), dict(text="Next", cwd="/work/parser old")], writes
+
+
+def test_menu():
+    """The menu of a row runs the actions of the keys, with their questions."""
+    with loopback_pane("aeolus-menu-", projects()) as (screen, writes):
+        screen("Enter open · m menu · r rename", keys=["Space", "e"], last=True)
+        shown = screen("Delegation on/off", "Enter choose · Esc close", keys=["m"])
+        show("menu: a conversation at rest", shown)
+        rows = shown.splitlines()
+        top = next(i for i, row in enumerate(rows) if "╭ Pause and stop ─" in row)
+        left = rows[top].index("╭ Pause")
+        entries = [" ".join(row[left + 1:left + 43].split()) for row in rows[top + 1:top + 8]]
+        assert entries == [
+            "Open Enter", "Rename r", "Delegation on/off On", "Conversation settings c",
+            "New conversation in this project n", "Archive a", "Delete d"], shown
+        # Moving away and Esc change nothing. A key of the menu acts at once.
+        screen("m menu", keys=["j", "j", "Down", "k", "Escape"], last=True)
+        screen("Use an automatic name", keys=["m", "r"])
+        screen("m menu", keys=["Escape"], last=True)
+        # Stop asks for a second x, as without the menu.
+        screen("Mark as read", "Stop", keys=["j", "j", "m"])
+        screen("Press x again to stop", keys=["x"], absent=("Mark as read",))
+        assert writes == [], writes
+        screen("Stopping", keys=["x"])
+        screen("Unread 1", keys=["j", "m"], absent=("Mark as read",))
+        screen("▸ General 1", keys=["z"], absent=("Shopping list",))
+        screen("▾ General 1", "Shopping list", keys=["Space", "m", "j", "Enter"])
+        # The switch opens the settings, which show what became of it.
+        screen("Conversation settings", "Saving…", keys=["j", "m", "j", "j", "Enter"])
+    assert [path for path, _ in writes] == \
+        ["/v1/runs/r1/cancel", "/v1/subjects/notes/configure"], writes
+    assert writes[1][1]["delegation"] == "off", writes
 
 
 def claude_fixture():
@@ -627,7 +761,8 @@ def test_daemon_routes():
         screen("NORMAL  Draft", "●")
 
         # a. The hint row follows focus.
-        tree = bottom("Enter open", "c settings · n new here · a archive · d delete · q close", keys=["Space", "e"])
+        tree = bottom("Enter open · m menu", "c settings · n new here · N new elsewhere · a archive",
+                      keys=["Space", "e"])
         show("a: Subjects panel hint row", tree)
         # The generated title may arrive here.
         reader = select("Enter", "Enter details", last=True, absent=("c settings",))
@@ -656,13 +791,13 @@ def test_daemon_routes():
         overlay = screen("Delegation   Off", keys=["Space"])
         until(lambda s: s["subjects"][0].get("delegation") == "off", "delegation off")
         show("b: overlay off", overlay)
-        tree = screen("−  ", keys=["Escape"], absent=("Conversation settings", "Delegation off"))
+        tree = screen("No delegation", keys=["Escape"], absent=("Conversation settings", "Delegation off"))
         show("b: Subjects panel after Esc", tree)
         select("c", "Delegation   Off")
         overlay = screen("Delegation   On", keys=["Space"])
         until(lambda s: "delegation" not in s["subjects"][0], "delegation inherit")
         show("b: overlay back on", overlay)
-        screen("Subjects", keys=["Escape"], absent=("Conversation settings", "−  "))
+        screen("Can delegate", keys=["Escape"], absent=("Conversation settings", "No delegation"))
 
         # c. Stop from the Subjects panel, the Inbox and Ctrl+X on an empty draft.
         # The router fixture has named the conversation by now.
@@ -762,13 +897,13 @@ def test_daemon_routes():
         overlay = screen("Delegation   Off", "Running jobs finish first", keys=["Space"])
         until(lambda s: s["subjects"][0].get("delegation") == "off", "delegation off")
         show("e: overlay off with a running job", overlay)
-        # Only the project tree uses a compact marker. The adjacent
-        # console and preview report the remaining work on the live card.
+        # The list has a short label. The adjacent console and preview
+        # report the remaining work on the live card.
         receipt = "Delegation turned off. 1 job was in progress."
         finishing = "Delegation off · Finishing executor jobs 1"
-        tree = screen("◒● ", finishing, keys=["Escape"], absent=("Conversation settings",))
+        tree = screen("Finishing jobs", finishing, keys=["Escape"], absent=("Conversation settings",))
         subjects = "\n".join(line.split("││", 1)[0] for line in tree.splitlines() if "││" in line)
-        assert "◒● " in subjects and "Delegation off" not in subjects, subjects
+        assert "Finishing jobs" in subjects and "Delegation off" not in subjects, subjects
         show("e: Subjects panel while the job finishes", tree)
         transcript = screen(receipt, finishing, keys=["Enter"])
         show("e: conversation transcript", transcript)
@@ -784,8 +919,103 @@ def test_daemon_routes():
         reviewed = screen("Running 0", receipt, absent=("Reviewing", "Delegating", finishing))
         assert reviewed.count(receipt) == 1, reviewed
         show("e: transcript after the review", reviewed)
-        tree = screen("−  ", keys=["Escape"], absent=("◒● ", "Preview", "Delegation off"))
+        tree = screen("No delegation", keys=["Escape"], absent=("Finishing jobs", "Preview", "Delegation off"))
         show("e: Subjects panel after the review", tree)
+
+def answered(d, subject):
+    """Wait until the fixture architect has finished the turn."""
+    return d["until"](lambda s: any(r["subject"] == subject and r["status"] == "completed"
+                                    for r in s["runs"]), f"answer of {subject}")
+
+
+def test_daemon_rename():
+    """Rename a conversation with the built terminal and the real daemon."""
+    script = (ROOT / "tests/fixtures/interrupt.cjs").read_text()
+    with daemon_pane("aeolus-rename-", "codex", script, {"architect": {"adapter": "codex"}}) as d:
+        api, until, screen, select = d["api"], d["until"], d["screen"], d["select"]
+        assert "rename" in api()["features"]["subjects"]
+        subject = api("projects/create", text="hello", cwd=str(d["project"]))["subjectId"]
+        answered(d, subject)
+
+        def title():
+            return api()["subjects"][0]["title"]
+
+        def type_name(name):
+            d["run"]("send-keys", "-t", d["pane"], "-N", "80", "BSpace")
+            d["run"]("send-keys", "-t", d["pane"], "-l", name)
+
+        screen("r rename", keys=["Space", "e"], last=True)
+        # Aeolus chose the first name, so there is no way back to offer.
+        select("r", "Enter save · Esc close", absent=("Use an automatic name",))
+        type_name("Parser work")
+        screen("Renamed · Parser work", keys=["Enter"], absent=("Enter save",))
+        until(lambda s: s["subjects"][0]["title"] == "Parser work", "new name")
+        screen("  Parser work ")
+        # The daemon refuses a name that is too long. The dialog keeps it.
+        select("r", "Use an automatic name")
+        type_name("n" * 81)
+        shown = screen("Use a name of 1 to 80 characters", keys=["Enter"])
+        show("rename: refused by the daemon", shown)
+        assert title() == "Parser work"
+        screen("Renamed · " + "n" * 80, keys=["BSpace", "Enter"])
+        until(lambda s: s["subjects"][0]["title"] == "n" * 80, "longest name")
+        select("r", "Use an automatic name")
+        screen("Aeolus names this conversation again.", keys=["Tab", "Enter"])
+        # The console names it as soon as it can, which ends the manual name.
+        until(lambda s: s["subjects"][0]["title"] != "n" * 80, "automatic name")
+
+
+def test_daemon_places():
+    """Create conversations in General and in a completed path with the built
+    terminal and the real daemon."""
+    script = (ROOT / "tests/fixtures/interrupt.cjs").read_text()
+    with daemon_pane("aeolus-places-", "codex", script, {"architect": {"adapter": "codex"}}) as d:
+        api, until, screen, home = d["api"], d["until"], d["screen"], d["home"]
+        assert api()["features"]["projects"] == ["general", "directories"]
+        for name in ("places/one/src", "places/one more"):
+            (home / name).mkdir(parents=True)
+
+        def created(count):
+            return until(lambda s: len(s["subjects"]) == count, f"{count} conversations")["subjects"][-1]
+
+        def back():
+            screen("Subjects", keys=["Escape"], absent=("Preview",))
+            screen("m menu", keys=["C-h"], last=True)
+
+        screen("N new elsewhere", keys=["Space", "e"], last=True)
+        screen("General", "Search a project or type a path", keys=["N"])
+        screen("New conversation in General", keys=["Enter"], absent=("Search a project",))
+        screen("Preview", keys=[*"hello", "Enter"])
+        first = created(1)
+        answered(d, first["id"])
+        assert first["general"] is True and Path(first["cwd"]).is_dir(), first
+        back()
+        # n on it asks for General again. Both have a folder of their own.
+        screen("New conversation in General", keys=["n"])
+        screen("Preview", keys=[*"hello", "Enter"])
+        second = created(2)
+        answered(d, second["id"])
+        assert second["general"] is True and second["cwd"] != first["cwd"], second
+        back()
+        screen("▾ General 2")
+
+        screen("Search a project", keys=["N"])
+        screen("one", "one more", keys=[*"~/pl", "Tab"])
+        shown = screen("~/places/one/", "src", keys=["Down", "Tab"])
+        show("places: completed by the daemon", shown)
+        screen("This directory does not exist", keys=["x", "Enter"])
+        place = str(home / "places/one")
+        screen("New conversation in " + place, keys=["BSpace", "Enter"])
+        screen("Preview", keys=[*"hello", "Enter"])
+        third = created(3)
+        answered(d, third["id"])
+        assert third["cwd"] == place and not third.get("general"), third
+        back()
+        shown = screen("▾ one 1", "▾ General 2")
+        show("places: the projects afterwards", shown)
+        assert shown.index("▾ one 1") < shown.index("▾ General 2")
+        assert api()["exchanges"] == []
+
 
 def test_deletion():
     """Delete conversations with the built terminal and the real daemon. The
@@ -853,7 +1083,7 @@ def test_deletion():
 
         def choose(title):
             """Open the dialog of one row after another, from the top."""
-            press("k" * 8 + "d")
+            press("k" * 8 + "jd")  # The heading of the project is the first row.
             for _ in range(8):
                 shown = screen("Delete conversation", "Will stay")
                 rows = shown.splitlines()
@@ -879,7 +1109,7 @@ def test_deletion():
         screen("Delete conversation", "Y delete")
         assert names() == {"Parser", "Notes", "Kept", "Broken"}
         for key in ("N", "Escape", "q"):
-            screen("d delete", keys=[key], last=True)
+            screen("m menu", keys=[key], last=True)
             screen("Y delete", keys=["d"])
 
         # b. A change after the preview deletes nothing and shows the new state.
@@ -913,7 +1143,7 @@ def test_deletion():
         time.sleep(0.3)
         screen("r check again", keys=[])
         assert "Broken" in names()
-        screen("d delete", keys=["Escape"], last=True)
+        screen("m menu", keys=["Escape"], last=True)
 
         # d. The other session goes only after its own key, also in 80 columns.
         d["run"]("resize-window", "-t", d["pane"], "-x", "80", "-y", "24")
@@ -1043,13 +1273,13 @@ def test_archive():
 
         # e. a in the group restores, and the draft is there again.
         d["run"]("resize-window", "-t", d["pane"], "-x", "120", "-y", "30")
-        screen("NORMAL  Subjects", "q close", keys=["Escape"], last=True)
+        screen("NORMAL  Subjects", "m menu", keys=["Escape"], last=True)
         choose("Notes")
         screen("Restored · Notes", "▾ Archived 1", keys=["a"])
         assert "notes" in listed()
         choose("Notes")
         screen("Reply of notes", "unsent words", keys=["Enter"])
-        screen("NORMAL  Subjects", "q close", keys=["Escape"], last=True)
+        screen("NORMAL  Subjects", "m menu", keys=["Escape"], last=True)
 
         # f. The panel leads to the same deletion as everywhere.
         choose("Parser rewrite")
@@ -1077,7 +1307,7 @@ def test_stop_hints():
 
         bottom("NORMAL  Draft", "●", "i insert · Space menu")
         bottom("Reader", "i insert · Space menu · q quit", keys=["C-k"])
-        print(bottom("Subjects", "Enter open · x stop · q close · Space menu",
+        print(bottom("Subjects", "Enter open · x stop · m menu · q close · Space menu",
                      keys=["Space", "e"]))
         print(bottom("Press x again to stop Build", "x again to stop · Esc cancel",
                      keys=["x"]))
@@ -1166,7 +1396,7 @@ def test_settings_hints():
         "runs": [],
     }
     with loopback_pane("aeolus-settings-", snapshot) as (screen, writes):
-        row = screen("Subjects", "Enter open · c settings · n new here · q close",
+        row = screen("Subjects", "Enter open · m menu · c settings · n new here · N new elsewhere · q close",
                      keys=["Space", "e"], last=True)
         print(row)
         overlay = screen("Conversation settings", "Delegation   On",
@@ -1291,10 +1521,15 @@ if __name__ == "__main__":
     test_console_turn()
     test_stop_hints()
     test_settings_hints()
+    test_rename()
+    test_places()
+    test_menu()
     test_caret()
     test_deletion()
     test_archive()
     test_daemon_routes()
+    test_daemon_rename()
+    test_daemon_places()
     test_handoff()
     test_attention()
     test_open_session()

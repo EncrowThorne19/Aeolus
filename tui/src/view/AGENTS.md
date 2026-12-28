@@ -4,10 +4,13 @@ Apply these rules to ../view.rs and its child renderers. Derive visible
 state from the selected conversation, current layout and daemon snapshot.
 
 - Keep shortcut hints in the lower-right area. Reserve space for hints and status before wrapping content.
-- Draw conversation settings and the one-cell Subjects delegation mark from the
-  snapshot in settings.rs. Never show an unconfirmed value. Show a
-  directory in the editor title only for the explicit new-conversation
-  recipient.
+- Draw the Subjects panel in projects.rs. The right end of a line keeps its
+  place and the left end gives way, both measured in cells. A folded heading
+  names what waits, is unread or runs below it.
+- Draw conversation settings and the delegation label of a Subjects row from
+  the snapshot in settings.rs. Never show an unconfirmed value. Show a
+  directory or General in the editor title only for the explicit
+  new-conversation recipient.
 - Draw a deletion in delete.rs from the daemon's preview. Name what stays as
   clearly as what goes.
 - Draw the archived conversations and their panel in archive.rs. Show only
@@ -16,7 +19,8 @@ state from the selected conversation, current layout and daemon snapshot.
   leave titles, paths and the user's words alone.
 - Draw the block cursor of the focused draft in NORMAL. In INSERT report the
   caret and let terminal.rs show the terminal's own bar cursor there. Report
-  none while anything covers the draft.
+  none while anything covers the draft, except the caret of an overlay with a
+  line of text.
 - Give each mode label its own background. Keep its text and position.
 - Take pane hints from the single provider in hints.rs. Follow focus and state, show only keys that act now and drop the lowest priority first. Overlays keep their own hint lines.
 - Show the current message in the margin and heading across the console, floating previews and pinned tabs. Keep body styling, status colors, the cursor and explicit selections distinct.

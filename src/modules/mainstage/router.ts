@@ -74,7 +74,7 @@ const described = 1024;
 
 const generalChoice = "General";
 const placeQuestion =
-  "Which project should receive this request? Choose one, or General for work without project files. You can also reply with the name of a project or give one directory (absolute or ~/), on its own or in a sentence. Quote paths containing spaces.";
+  "Which project should receive this request? Choose one, or General for work without project files. You can also reply with a project name or a directory.";
 
 type Clues = { ids?: string[]; urls?: string[]; names?: string[] };
 type Topic = Subject & { clues?: Clues };

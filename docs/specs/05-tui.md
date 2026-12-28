@@ -33,6 +33,7 @@ For example, pressing `Space e` together draws the new panel layout directly.
 | `Space f` | Toggle activity on the right |
 | `Space n` | Open individual [inbox items](12-session-management.md) |
 | `Space u` (usage available) | Open [Usage](../guide/cli.md#inspect-architect-quota). Select a frame with `j/k`. Press `r` for the selected source or `R` for all. |
+| `Space m`, `Space r`, `Space N` in Subjects | Open the [menu](#menu-of-a-row), [rename](#rename-a-conversation) the subject or start a [conversation](#new-conversation) somewhere else |
 | `Space h` | Show help |
 | Enter on a subject | Open a preview |
 | `p` in a preview | Pin the subject |
@@ -246,9 +247,8 @@ on send and keep a stale draft for review.
 
 Show separate decision, unread and running counts in the header and inbox.
 Cycle nonempty inbox groups with Ctrl+J/K. Running rows open subjects and
-cannot acknowledge notifications. Group subjects by `Needs you`,
-`Running` and `Idle`. Count distinct subjects in each group. A muted
-decision still leaves a waiting or uncertain state visible. In the
+cannot acknowledge notifications. A muted decision still leaves a waiting
+or uncertain state visible. In the
 [inbox and subject lists](../guide/terminal.md#work-through-the-inbox),
 bind `i` to a single displayed revision. Open the filtered list for a
 subject with several items. In the inbox, `g` toggles ignored reminders.
@@ -387,7 +387,10 @@ by the usual priority, so a delegated run stops through its parent.
 Send nothing while offline, without a target or for an `uncertain` run,
 which needs `Space r` first. Closing a tab or the client never stops work.
 
-- `X` in a conversation in NORMAL stops with one press.
+- `X` in the reader or draft of an open conversation in NORMAL stops with one
+  press. `R` in the reader rotates its session. In Subjects and Activity
+  neither key does anything, because the selection there can be another
+  conversation than the open one.
 - Ctrl+X in a preview or pinned conversation, in the reader or the draft,
   stops with one press when the draft contains no characters and nothing
   is selected. Line breaks count as text and retain the draft recipient
@@ -407,6 +410,67 @@ which needs `Space r` first. Closing a tab or the client never stops work.
   requires a new selection first.
 - Ending a turn with Ctrl+X uses the same armed state. It is also bound to
   its purpose, sending the draft or releasing one specific held message.
+
+### Conversations by project
+
+The Subjects panel groups conversations by project. Subjects with
+`general: true` belong to **General**, the others to the project in `key`.
+With an older daemon the `cwd` is the key. A subject with neither stands
+above the projects without a heading, and so does the console while one of
+its notices is open.
+
+- The heading is the name of the folder. If two headings would read the same,
+  show the parent folder too.
+- Order projects by the newest `last.at` of their conversations. General
+  comes after all projects and **Archived** after General.
+- Within a project put conversations that wait for the user first, then those
+  with other work, then the rest by `last.at`, newest first. The order of the
+  snapshot decides between equal or missing values.
+- A heading is a row. Enter on it, or `z` on it and on the rows below, folds
+  and unfolds the group. It shows the number of its conversations, and while
+  folded also what waits for the user, is unread or runs. Folding is a view
+  state. It lasts until the client ends and is stored nowhere.
+- Above the projects one line repeats the counts of the header without the
+  zeros. Use its short form where the words do not fit.
+
+A conversation takes two lines. The first has the title and at the right end
+its open decisions, unread messages and a mark while it runs, or else the
+time since `last.at`. The second has the open question, the running step or
+the state of the work, or else `last.text`. At its right end it says whether
+the architect can hand work to Aeolus executors: **Can delegate**,
+**No delegation**, or **Finishing jobs** while delegation is off and earlier
+jobs still run. Without assignments there is no such label. Leave out the
+second line if it has nothing to say. The left text gives way to what stands
+at the right end, measured in terminal cells. If a project has the same title
+twice, add a short ID to both.
+
+Bind the selection to the row and keep it when a snapshot moves the row to
+another place or group. If the row disappears, take the next one that is
+left. Opening the panel selects a conversation, not the heading above it.
+
+### Menu of a row
+
+`m` without modifiers in the Subjects panel opens the menu of the selected
+row. An entry does exactly what its key does in the panel, with the same
+confirmation. List an entry only while it applies and the daemon offers it.
+
+| Row | Entries in this order, with their keys |
+| --- | --- |
+| Conversation | Open `Enter` · Rename `r` · Delegation on/off · Conversation settings `c` · Mark as read `i`, only with an unread message · Stop `x`, only while it can be stopped · New conversation in this project `n` · Archive `a` · Delete `d` |
+| Archived conversation | Open `Enter` · Restore `a` · Delete `d` |
+| Project and General | New conversation here `n` · Fold or Unfold `z` |
+| Archived | Fold or Unfold `z` |
+| Console | Open `Enter` · Mark as read `i` |
+
+**Delegation on/off** has no key. It shows the current value, opens the
+settings and changes the switch there, where the result appears. Leave it out
+when there is nothing to turn on. Delete has the danger color.
+
+The arrows or `j` and `k` select an entry, Enter or its key runs it. Esc or
+`q` closes the menu. Every other key does nothing. The menu belongs to its
+row. Keep the selected entry when others come and go, and return to the first
+one when it is gone. Close the menu when the row leaves the list, so that no
+other row receives the action.
 
 ### Conversation settings
 
@@ -438,10 +502,31 @@ retry. Clear the retry prompt as soon as the snapshot shows the requested
 value. The next press then starts a new change. The overlay
 closes without a request when the subject leaves the snapshot. Closing
 after turning delegation off with work in flight repeats the effect line
-in the status row. Replace the first padding cell of a subject title
-with an amber − while Aeolus executor jobs are off, or ◒ while previously
-delegated work is finishing. Keep the same panel width, title space,
-run state and counts. Native subagents do not alter this indicator.
+in the status row. The [row of the subject](#conversations-by-project)
+names the state in words. Native subagents do not alter it.
+
+### Rename a conversation
+
+When snapshot `features.subjects` contains `rename`, `r` without modifiers on
+a selected subject in the Subjects panel opens the **Rename** overlay. With an
+older daemon `r` asks for an update and sends nothing. The console, a heading
+and an archived row have no name to change.
+
+The overlay has one line with the current title. If `naming` is `manual`, the
+choice **Use an automatic name** stands below it, and Tab and the arrows switch
+between them. Enter sends one `subjects/{id}/rename` with `requestId` and
+either `title` or `automatic: true`, then closes the overlay. Esc closes it
+without a request. A pasted line break becomes a space. The row changes only
+with a snapshot.
+
+- Refuse an empty name with a hint.
+- A refusal of the daemon or a missing connection keeps the text and shows
+  the reason in the overlay.
+- After a lost response, Enter repeats the request with the same `requestId`
+  as long as the choice and the name are the same.
+- Close the overlay when the subject leaves the snapshot, or when the
+  automatic name is selected and `naming` is no longer `manual`. Enter would
+  otherwise save the text that the user had left.
 
 ### Delete a conversation
 
@@ -489,9 +574,8 @@ When snapshot `features.subjects` contains `archive` and `restore`, the last
 group of the Subjects panel is **Archived** with the number of rows in
 [`archived`](07-event-delivery.md#archive-and-restore). Hide the group when
 the list is empty, and hide everything below with an older daemon. The group
-is folded when the client starts. Enter on its heading, or `z` on any of its
-rows, folds and unfolds it. Keep that state until the client ends and store
-it nowhere.
+is folded when the client starts. It folds and unfolds like a
+[project](#conversations-by-project).
 
 List the conversation archived last first. A row has the title, the time
 since the last activity, the number of unread results and the directory,
@@ -528,28 +612,51 @@ nothing.
 
 Translate the daemon's line about the number of archived conversations and
 its [questions](03-mainstage.md) about an archived one with their fixed
-choices, also in the inbox and in a folded turn. A pressed choice reads the
+choices, also in the inbox and in a folded turn. Do the same with its question
+for the place of new work and the choice **General**. A pressed choice reads the
 same in the transcript. Titles, paths and the user's request stay as they
 are. The deletion question alone has the danger color. All clients share
 these rules through `tests/fixtures/archive.json`.
 
-### New conversation in the same directory
+### New conversation
 
-When the snapshot lists `profiles`, `n` without modifiers on a selected
-subject with a `cwd` in the Subjects panel pins the console draft to
-`projects/create` with that directory, switches to the console and enters
-INSERT. A console draft with text or another recipient stays unchanged
-and the status row asks to send or clear it first. The editor title reads
-**New conversation in** and the directory, shortened from the left to
-fit. Enter sends `projects/create` with exactly `requestId`, `cwd` and
-`text`, also when the console model is disabled, then opens the returned
+When the snapshot lists `profiles`, `n` and `N` in the Subjects panel start a
+conversation. Both pin the console draft to `projects/create` with a place,
+switch to the console and enter INSERT. A console draft with text, or with
+another recipient than a new conversation, stays unchanged and the status row
+asks to send or clear it first.
+
+- `n` without modifiers takes the place from the selected row: the `cwd` of a
+  subject or the directory of a project.
+- General is a place without a directory. Every conversation gets its own
+  folder there, so `n` on General or on one of its subjects sends
+  `general: true` and never the folder of the selected subject.
+- `N` opens the overlay **New conversation** with a line of text and a list.
+  Without a path the list has General and the known projects whose name or
+  path contains the text. General needs `general` in `features.projects`.
+
+Text that starts with `/` or `~` is a path. When `features.projects` contains
+`directories`, read `directories?path=` for the part in front of the last name
+and list the folders that begin with that name. Read a directory once while
+the user types in it, in the background, and ignore the answer for any other
+directory. Tab completes to the only match, to the selected one, or as far as
+all matches agree. On a project Tab continues with its path. The arrows select
+a row. Enter takes the selected row, or asks the daemon for the typed path and
+uses the directory in its answer. A refusal stays in the overlay with the
+text. An older daemon completes nothing and receives the path as typed.
+
+The editor title reads **New conversation in** and the place. A directory is
+shortened from the left to fit. Enter sends `projects/create` with exactly
+`requestId`, `text` and either `cwd` or `general`, also when the console model is disabled, then opens the returned
 `subjectId`. Ignore snapshots older than the creation receipt or the latest
 snapshot on this connection. A current snapshot can still retire the view.
 A rejection or lost response keeps the draft, the recipient
 and the retry identity. Ctrl+X and Ctrl+E do nothing for this recipient
 and it never becomes `mainstage/send`. Emptying the text by editing keeps
 it. Esc on the empty draft in INSERT clears it. A restored draft keeps the
-directory. Ordinary console and subject sends never carry `cwd`.
+place. An earlier terminal does not know a draft for General. It keeps the
+text and refuses to send it. Ordinary console and subject sends never carry
+`cwd` or `general`.
 
 ### Hint bar
 
@@ -606,8 +713,9 @@ Keep the text on rejection or uncertain delivery.
 Send a request with a project path from the console to start work. After
 dispatch, press Enter in the console reader to open the selected linked
 subject. Follow the exchange or mirrored entry ID, including older
-messages. An unlinked reply cannot select a different topic. Use `R` to request session rotation and `X` to request cancellation
-for the selected task.
+messages. An unlinked reply cannot select a different topic. In an open
+conversation use `R` in the reader to request session rotation and `X` to
+request cancellation.
 Esc dismisses a preview. Use Ctrl+C to quit the client. See
 [recovery](01-runtime-and-control.md#recovery) if the daemon disconnects
 during submission.

@@ -17,7 +17,9 @@ Own key transitions, focus, tab identity and per-editor draft storage.
 - Keep vim commands of the draft in vim.rs. Let an unfinished command
   consume the next key before any global shortcut. Store the recipient and
   retry identity with every undo step and start a new history after a send
-  or an explicit recipient. Leave `p`, `X`, `R`, `H` and `L` to their global actions.
+  or an explicit recipient. Leave `p`, `X`, `H` and `L` to their global actions.
+- Let `X` act only in the reader and draft of the open conversation and `R`
+  only in its reader. Neither may reach it from Subjects or Activity.
 - Keep draft files private. Serialize compare-and-replace across clients and preserve recipient and retry identity.
 - For draft format changes, test restoring an older file and saving it
   again. Preserve unfamiliar fields or refuse an unsafe overwrite.
@@ -28,14 +30,26 @@ Own key transitions, focus, tab identity and per-editor draft storage.
 - Keep conversation settings in settings.rs. Send each change as one
   explicit request with a stable retry identity and never show it before
   the snapshot reports it. Keep explicit creation in create.rs. Only its
-  `projects/create` recipient may carry a directory.
+  `projects/create` recipient may carry a directory or General.
+- Choose the place of a new conversation in places.rs. Number each read of a
+  directory and drop every answer but the newest. Never take the folder of a
+  conversation in General for another one.
+- Keep the menu of a row in menu.rs. It decides which entries apply and calls
+  the function of the key. Never give an entry an action of its own, and close
+  the menu when its row leaves the list.
+- Keep renaming in rename.rs. A failed request leaves the typed name in its
+  line. An overlay that takes text uses field.rs and receives pasted text in
+  `App::paste`, never the draft below it.
 - Keep deletion in delete.rs. Only `Y` on a preview that was on the screen to
   its end confirms, and a held key never confirms a second preview. Remove a
   row only when the snapshot does. Afterwards `d` needs a new selection.
+- Keep the groups and the order of the Subjects panel in projects.rs. Rows
+  have IDs, also the headings, so use `selected_row` and `is_heading` before
+  acting on a conversation. Folding is a view state of this process and is
+  never stored.
 - Keep the archive in archive.rs. `a` acts at once because it can be taken
   back, so a held key must not do both, and a row that moved up needs a new
-  selection. Move a row only when the snapshot does. The fold is a view state
-  of this process and is never stored.
+  selection. Move a row only when the snapshot does.
 - Keep stopping in control.rs. Bind a two-press `x` stop to subject, run ID, status and attempt. Send the observed status and attempt on every stop. Disarm on any other key, focus or overlay change and on a snapshot that changes the run or attempt. Never stop a run that needs review.
 - Keep Space j and Space x tied to the selected batch child. Verify parent, revision and attempt before submitting. Never reinterpret an older job draft as a project follow-up.
 - Never send a restored answer to a different question. Preserve unsent text on transport failure.

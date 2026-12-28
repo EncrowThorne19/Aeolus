@@ -5,17 +5,27 @@ mod create;
 mod delete;
 mod details;
 mod drafts;
+mod field;
 mod inbox;
 mod jobs;
+mod menu;
+mod places;
+mod projects;
+mod rename;
 mod settings;
 mod usage;
 mod vim;
 use crate::daemon;
 pub(crate) use archive::{GROUP as ARCHIVED, OVERLAY as ARCHIVE};
-pub(crate) use create::creation_dir;
+pub(crate) use create::{Place, creation_place};
 pub(crate) use delete::{OVERLAY as DELETION, Step};
+pub(crate) use menu::{Action, OVERLAY as MENU};
+pub(crate) use places::OVERLAY as PLACES;
+use projects::{GENERAL, project_directory};
+pub(crate) use projects::{Heading, is_heading, last_message};
 use ratatui::crossterm::event::{KeyCode, KeyCode::*, KeyEvent, KeyEventKind, KeyModifiers as M};
 use ratatui_textarea::TextArea;
+pub(crate) use rename::OVERLAY as RENAME;
 use serde_json::{Value, json};
 pub(crate) use settings::{Delegation, OVERLAY as SETTINGS};
 use std::collections::HashMap;
@@ -139,6 +149,12 @@ pub struct App {
     pub(crate) settings: Option<settings::Settings>,
     pub(crate) deletion: delete::Deletion,
     pub(crate) archive: archive::Archive,
+    pub(crate) menu: Option<menu::Menu>,
+    pub(crate) rename: Option<rename::Rename>,
+    pub(crate) places: Option<places::Places>,
+    pub(crate) listings: places::Listings,
+    /// The headings of the folded projects. Lives as long as the process.
+    pub(crate) folds: std::collections::HashSet<String>,
     pub info: String,
     pub(crate) quota: Option<Value>,
     pub(crate) quota_error: Option<String>,
@@ -187,9 +203,10 @@ impl App {
         // editors without saving a stale draft or targeting the next tab.
         let present =
             |id: &str| id == "main" || items(&next["subjects"]).iter().any(|s| s["id"] == id);
-        let selected = (self.focus == Focus::Tree || self.draft_return == Some(Focus::Tree))
-            .then(|| self.tree().get(self.selected).cloned())
-            .flatten();
+        // The rows move even while the list is only beside the reader.
+        let listed = self.focus == Focus::Tree || self.draft_return == Some(Focus::Tree);
+        let rows = self.tree();
+        let selected = rows.get(self.selected).cloned();
         let old_items: Vec<_> = selected
             .as_ref()
             .map(|id| self.tree_notices(id).into_iter().cloned().collect())
@@ -286,21 +303,30 @@ impl App {
         });
         self.data = next;
         let tree = self.tree();
-        self.selected = self.selected.min(tree.len().saturating_sub(1));
+        let place = |id: &String| tree.iter().position(|other| other == id);
         if let Some(id) = selected {
-            let place = tree.iter().position(|other| *other == id);
-            if let Some(index) = place.filter(|_| !selected_moved) {
+            if let Some(index) = place(&id).filter(|_| !selected_moved) {
                 self.selected = index;
-                self.list.tree_changed |= !self.tree_notices(&id).into_iter().eq(old_items.iter());
+                self.list.tree_changed |=
+                    listed && !self.tree_notices(&id).into_iter().eq(old_items.iter());
             } else {
-                self.list.tree_changed = true;
+                // The row that moved up, else the one above. A heading can
+                // leave with its last conversation.
+                let (above, below) = rows.split_at(self.selected);
+                let mut near = below.iter().skip(1).chain(above.iter().rev());
+                self.selected = near.find_map(place).unwrap_or(0);
+                self.list.tree_changed |= listed;
             }
+        } else {
+            self.skip_heading();
         }
         self.finish_disposition();
         self.check_pending_stop();
         self.check_settings();
         self.check_deletion();
         self.check_archive();
+        self.check_rename();
+        self.check_menu();
     }
     pub fn draft(&self) -> &Draft {
         self.preview
@@ -424,42 +450,14 @@ impl App {
                     }))
         })
     }
-    pub fn group(&self, id: &str) -> usize {
-        if self.counts(Some(id)).0 > 0 {
-            0
-        } else if self.running(id) {
-            1
-        } else {
-            2
-        }
-    }
-    pub(crate) fn subject_ids(&self) -> impl Iterator<Item = &str> {
-        let main = self
-            .inbox()
+    /// Decisions, other notices and conversations with running work.
+    pub(crate) fn totals(&self) -> [usize; 3] {
+        let (needs, unread) = self.counts(None);
+        let running = items(&self.data["subjects"])
             .iter()
-            .any(|i| i["subject"] == "main" && i["muted"] != true)
-            .then_some("main");
-        main.into_iter().chain(
-            items(&self.data["subjects"])
-                .iter()
-                .rev()
-                .filter_map(|s| s["id"].as_str()),
-        )
-    }
-    pub(crate) fn subject_groups(&self) -> [Vec<&str>; 3] {
-        let mut groups: [Vec<&str>; 3] = Default::default();
-        for id in self.subject_ids() {
-            groups[self.group(id)].push(id);
-        }
-        groups
-    }
-    pub fn tree(&self) -> Vec<String> {
-        self.subject_groups()
-            .into_iter()
-            .flatten()
-            .map(String::from)
-            .chain(self.archive_rows())
-            .collect()
+            .filter(|s| s["id"].as_str().is_some_and(|id| self.running(id)))
+            .count();
+        [needs, unread, running]
     }
     fn focus(&mut self, focus: Focus) {
         self.draft_mut().reader.get_mut().cancel();
@@ -881,7 +879,14 @@ impl App {
     pub fn paste(&mut self, s: &str) {
         self.pending_stop = None;
         self.pending.clear();
-        if self.focus == Focus::Input && self.overlay.is_empty() && self.shortcuts.is_none() {
+        if self.overlay == RENAME
+            && let Some(r) = self.rename.as_mut().filter(|r| !r.automatic)
+        {
+            r.name.paste(s);
+        } else if self.overlay == PLACES {
+            self.edit_place(|input| input.paste(s));
+        } else if self.focus == Focus::Input && self.overlay.is_empty() && self.shortcuts.is_none()
+        {
             self.edit(|t| {
                 t.insert_str(s);
             });
@@ -1084,6 +1089,18 @@ impl App {
                 self.deletion_key(k);
                 return false;
             }
+            if self.overlay == MENU {
+                self.menu_key(k);
+                return false;
+            }
+            if self.overlay == RENAME {
+                self.rename_key(k);
+                return false;
+            }
+            if self.overlay == PLACES {
+                self.places_key(k);
+                return false;
+            }
             if self.overlay == ARCHIVE {
                 self.archive_dialog_key(k);
                 return false;
@@ -1109,7 +1126,8 @@ impl App {
             return false;
         }
         if let Some(menu) = self.shortcuts {
-            if !k.modifiers.is_empty() {
+            // A terminal can report Shift with a capital letter.
+            if !k.modifiers.is_empty() && (k.modifiers, k.code) != (M::SHIFT, Char('N')) {
                 return false;
             }
             match (menu, k.code) {
@@ -1133,6 +1151,7 @@ impl App {
                         !self.tree_open
                     };
                     if self.tree_open {
+                        self.skip_heading();
                         self.focus(Focus::Tree)
                     } else if self.focus == Focus::Tree {
                         self.focus(Focus::Read)
@@ -1159,6 +1178,13 @@ impl App {
                         r["attempt"].clone(),
                     ));
                     self.overlay = "Review interrupted run".into();
+                }
+                (ShortcutMenu::Root, Char('m')) if self.focus == Focus::Tree => self.open_menu(),
+                (ShortcutMenu::Root, Char('r')) if self.can_rename() => self.open_rename(),
+                (ShortcutMenu::Root, Char('N'))
+                    if self.focus == Focus::Tree && self.offers_create() =>
+                {
+                    self.open_places()
                 }
                 (ShortcutMenu::Root, Char('u')) if self.quota_enabled() => {
                     self.quota_scroll.set(0);
@@ -1261,9 +1287,24 @@ impl App {
                     self.open_settings();
                 }
             }
+            Char('m') if self.focus == Focus::Tree => {
+                if k.modifiers.is_empty() && k.kind == KeyEventKind::Press {
+                    self.open_menu();
+                }
+            }
+            Char('r') if self.focus == Focus::Tree => {
+                if k.modifiers.is_empty() && k.kind == KeyEventKind::Press {
+                    self.open_rename();
+                }
+            }
             Char('n') if self.focus == Focus::Tree => {
                 if k.modifiers.is_empty() && k.kind == KeyEventKind::Press {
                     self.new_here();
+                }
+            }
+            Char('N') if self.focus == Focus::Tree => {
+                if (k.modifiers - M::SHIFT).is_empty() && k.kind == KeyEventKind::Press {
+                    self.open_places();
                 }
             }
             Char('d') if self.focus == Focus::Tree => {
@@ -1278,7 +1319,7 @@ impl App {
             }
             Char('z') if self.focus == Focus::Tree => {
                 if k.modifiers.is_empty() && k.kind == KeyEventKind::Press {
-                    self.archive_fold();
+                    self.fold_key();
                 }
             }
             // The draft has handled its own keys. From another pane the
@@ -1338,8 +1379,14 @@ impl App {
             }
             Enter if self.current() == "main" => self.open_linked_message(),
             Enter => self.toggle_details(),
-            Char('X') if self.current() != "main" => self.stop_current(),
-            Char('R') if self.current() != "main" => {
+            // Both act on the open conversation. A sidebar has a selection
+            // of its own, and the draft never names R.
+            Char('X')
+                if matches!(self.focus, Focus::Read | Focus::Input) && self.current() != "main" =>
+            {
+                self.stop_current()
+            }
+            Char('R') if self.focus == Focus::Read && self.current() != "main" => {
                 self.info = daemon::call(
                     &format!("subjects/{}/rotate", self.current()),
                     Some(json!({"requestId":uuid::Uuid::new_v4().to_string()})),
