@@ -894,7 +894,10 @@ async function scenario(options) {
   await block.waitFor();
   while (!live) await page.waitForTimeout(50);
   await d.drawer();
-  await item("project-list").getByText("Reader").first().click();
+  await item("project-list")
+    .getByTestId(/^subject-/)
+    .filter({ hasText: "Reader" })
+    .click();
   await item("float").getByTestId("draft").waitFor();
   await page.waitForTimeout(700);
   const seen = live;

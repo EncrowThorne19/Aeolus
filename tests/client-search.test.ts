@@ -38,7 +38,7 @@ test("search lists projects before messages and visits neither", () => {
   assert.deepEqual(
     groups.map((g: any) => [g.key, g.label, g.rows.length]),
     [
-      ["projects", "Projects", 3],
+      ["projects", "Conversations", 3],
       ["messages", "Messages", 60],
     ],
   );
@@ -189,7 +189,7 @@ test("without a query the projects used last are offered", () => {
     assert.equal(empty, undefined);
     assert.deepEqual(
       groups.map((g: any) => [g.label, g.rows.map((r: any) => r.open.id)]),
-      [["Recent projects", order.slice(0, 8)]],
+      [["Recent conversations", order.slice(0, 8)]],
     );
     assert.deepEqual(groups[0].rows[0].text, plain("/work/p5"));
   }
@@ -200,8 +200,8 @@ test("an empty result says why", () => {
   assert.deepEqual(search(snapshot(), ""), {
     groups: [],
     empty: {
-      title: "No projects yet",
-      hint: "Start a new project to see it here.",
+      title: "No conversations yet",
+      hint: "Start a conversation to see it here.",
     },
   });
   const state = snapshot({ subjects: [project("a")] });

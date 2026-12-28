@@ -1,17 +1,77 @@
-import { agentName, folder } from "./model.js";
-import { recent } from "./search.js";
+// The form for a new conversation: where it works, its first message and who
+// takes it. folders.js looks for a directory.
+import { refusedDirectory } from "./folders.js";
+import { GENERAL, projects } from "./grouping.js";
+import { agentName } from "./model.js";
 import { tr } from "./text.js";
 
 /**
+ * @typedef {import("./snapshot.js").State} State
  * @typedef {{ value: string, label: string }} Option
+ *
+ * `place` is GENERAL, the directory of a known project, or OTHER, which
+ * belongs to what was typed as `cwd`. It is empty until one is chosen.
  * @typedef {{
- *   cwd: string, title: string, text: string, architect: string,
- *   level: string,
+ *   place: string, cwd: string, title: string, text: string,
+ *   architect: string, level: string,
  * }} Values
  */
 
+/** A directory that belongs to no known project. */
+export const OTHER = "other";
+
+/** Whether this daemon starts conversations that need no project. @param {State} state */
+const general = (state) => !!state.features?.projects?.includes("general");
+
 /**
- * The choices for a new project. With a `notice` the daemon cannot start one.
+ * Whether a new conversation can start in a project of the list.
+ * @param {State} state @param {string} key See home() in grouping.js.
+ */
+export const startable = (state, key) =>
+  key === GENERAL ? general(state) : !!key;
+
+/**
+ * Where a new conversation can work. `known` has the projects, the one that
+ * the user wrote to last first. With `browses` the daemon shows its folders.
+ * @param {State} state
+ * @returns {{ general: boolean, browses: boolean, known: Option[] }}
+ */
+export const places = (state) => ({
+  general: general(state),
+  browses: !!state.features?.projects?.includes("directories"),
+  known: projects(state)
+    .filter(({ key }) => key && key !== GENERAL)
+    .map(({ key, label }) => ({ value: key, label })),
+});
+
+/** How many projects the form offers at once. */
+const FIRST = 5;
+
+/**
+ * What the form offers beside OTHER. Without any there is nothing to choose,
+ * and only a directory can be typed. After FIRST projects `more` counts them
+ * all until the user wants `all`. The one that is `chosen` is always there.
+ * @param {ReturnType<typeof places>} places
+ * @param {string} chosen
+ * @param {boolean} all
+ * @returns {{ options: Option[], more?: number }}
+ */
+export function offered({ general, known }, chosen, all) {
+  const shown = known.filter(
+    ({ value }, i) => all || i < FIRST || value === chosen,
+  );
+  return {
+    options: [
+      ...(general ? [{ value: GENERAL, label: tr("General") }] : []),
+      ...shown,
+    ],
+    more: shown.length < known.length ? known.length : undefined,
+  };
+}
+
+/**
+ * The choices for a new conversation. With a `notice` the daemon cannot start
+ * one.
  * @param {import("./snapshot.js").State} state
  * @returns {{
  *   title: string, notice?: string,
@@ -31,7 +91,7 @@ export function projectForm(state) {
     };
   const profiles = state.profiles ?? [];
   return {
-    title: tr("New project"),
+    title: tr("New conversation"),
     architects: profiles.map((p) => ({
       value: p.adapter,
       label: agentName(p.adapter),
@@ -49,56 +109,35 @@ export function projectForm(state) {
 }
 
 /**
- * The directories of the projects, the one used last first.
- * @param {import("./snapshot.js").State} state
+ * Where the kept values lead now. A project whose last conversation is gone
+ * is still a directory. A form of an older app has only that.
+ * @param {ReturnType<typeof places>} places
+ * @param {Partial<Values>} kept
  */
-export function directories(state) {
-  return [...new Set(recent(state).flatMap((s) => s.cwd || []))];
-}
-
-/**
- * At most five of the `known` directories for a field that holds `typed`.
- * After one of them was chosen the others stay, so that nothing moves and
- * another one can be chosen.
- * @param {string[]} known
- * @param {string} typed
- * @returns {{ cwd: string, label: string, chosen: boolean }[]}
- */
-export function suggestions(known, typed) {
-  const text = typed.trim();
-  const first = known.slice(0, 5);
-  // The daemon knows the home directory, a client does not.
-  const wanted = text.replace(/^~/, "").toLowerCase();
-  const offered = first.includes(text)
-    ? first
-    : known
-        .filter((cwd) => (cwd + "/").toLowerCase().includes(wanted))
-        .slice(0, 5);
-  /** @param {string} cwd */
-  const name = (cwd) => folder(cwd) ?? cwd;
-  return offered.map((cwd) => {
-    const same = offered.filter((other) => name(other) === name(cwd));
-    const label =
-      same.length > 1 ? cwd.split("/").slice(-2).join("/") : name(cwd);
-    return { cwd, label, chosen: cwd === text };
-  });
+function placed({ general, known }, { place = "", cwd = "" }) {
+  if (place === GENERAL ? general : known.some(({ value }) => value === place))
+    return { place, cwd };
+  const typed = place.startsWith("/") ? place : cwd;
+  const only = !general && !known.length;
+  return { place: typed || only || place === OTHER ? OTHER : "", cwd: typed };
 }
 
 /**
  * What the form shows for values kept from an earlier one. An architect or an
  * effort that is not offered now gives way to the default.
  * @param {ReturnType<typeof projectForm>} form
+ * @param {ReturnType<typeof places>} places
  * @param {Partial<Values> | null} [kept]
  * @returns {Values}
  */
-export function projectValues({ architects, architect }, kept) {
-  const { cwd = "", title = "", text = "", level = "" } = kept ?? {};
+export function projectValues({ architects, architect }, places, kept) {
+  const { title = "", text = "", level = "" } = kept ?? {};
   const chosen =
     architects.find((a) => a.value === kept?.architect) ??
     architects.find((a) => a.value === architect) ??
     architects[0];
   return {
-    cwd,
+    ...placed(places, kept ?? {}),
     title,
     text,
     architect: chosen?.value ?? "",
@@ -108,34 +147,30 @@ export function projectValues({ architects, architect }, kept) {
 
 /**
  * What the form says about a refusal, below its directory if that is the
- * reason. The daemon passes on what its system says about a path.
+ * reason.
  * @param {string} note
  * @returns {{ cwd?: string, form?: string }}
  */
 export function refusedProject(note) {
-  if (/\b(ENOENT|ENOTDIR)\b|^(Error: )?Invalid working directory$/.test(note))
-    return { cwd: tr("This directory does not exist") };
-  if (/\b(EACCES|EPERM)\b/.test(note))
-    return { cwd: tr("The daemon cannot open this directory") };
-  if (/Specify an absolute working directory$/.test(note))
-    return { cwd: tr("Start with / or ~/") };
-  if (/Cannot run in an application data directory$/.test(note))
-    return { cwd: tr("Aeolus keeps its own data in this directory") };
-  return { form: note };
+  const cwd = refusedDirectory(note);
+  return cwd ? { cwd } : { form: note };
 }
 
 /**
- * The request creates the project and sends its first message. The receipt
- * names the conversation in `subjectId`. `missing` tells for each field what
- * to enter first.
+ * The request starts the conversation with its first message. The receipt names
+ * it in `subjectId`. `missing` tells for each part of the form what to choose
+ * or to enter first.
  * @param {Values} values
- * @returns {{ missing: { cwd?: string, text?: string } } | { missing?: undefined, request: import("./run.js").Request }}
+ * @returns {{ missing: { place?: string, cwd?: string, text?: string } } | { missing?: undefined, request: import("./run.js").Request }}
  */
-export function createProject({ cwd, title, text, architect, level }) {
-  if (!cwd.trim() || !text.trim())
+export function createProject(values) {
+  const { place, title, text, architect, level } = values;
+  const cwd = place === OTHER ? values.cwd.trim() : place;
+  if (!cwd || !text.trim())
     return {
       missing: {
-        ...(!cwd.trim() && { cwd: tr("Enter a directory") }),
+        ...(!place && { place: tr("Choose a project or a folder") }),
+        ...(place && !cwd && { cwd: tr("Enter a directory") }),
         ...(!text.trim() && { text: tr("Enter a message") }),
       },
     };
@@ -143,7 +178,7 @@ export function createProject({ cwd, title, text, architect, level }) {
     request: {
       path: "projects/create",
       body: {
-        cwd: cwd.trim(),
+        ...(place === GENERAL ? { general: true } : { cwd }),
         text,
         title,
         profile: architect,

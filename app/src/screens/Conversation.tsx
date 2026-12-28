@@ -220,7 +220,7 @@ export function Conversation() {
                     title={empty.title}
                     detail={empty.text}
                     action={{
-                      label: tr("New project"),
+                      label: tr("New conversation"),
                       icon: "add",
                       onPress: () => actions.show("NewProject"),
                     }}

@@ -98,7 +98,9 @@ on an arm64 device with Android 7.0 or later.
 - **Follow the work as it happens.** Running tasks show their current step,
   their subagents and their delegated jobs. You also see [what the console
   is doing](docs/guide/web.md#watch-the-console-work) with a new message.
-- **Keep the list tidy.** Questions and unread replies have an
+- **Keep the list tidy.** Conversations stand under their projects, and
+  [General](docs/guide/configuration.md#conversations-without-a-project) holds those that
+  need no project files. Questions and unread replies have an
   [inbox](docs/guide/terminal.md#work-through-the-inbox). You can
   [archive](docs/guide/web.md#archive-a-conversation) or
   [delete](docs/guide/web.md#delete-a-conversation) conversations, and idle

@@ -10,7 +10,7 @@ import {
   agentName,
   duration,
   finished,
-  folder,
+  place,
   messages,
   replyPreview,
   title,
@@ -158,7 +158,7 @@ function source(state, id, entry) {
   const subject = state.subjects.find((s) => s.id === id);
   const name = title(state, id);
   return {
-    label: [folder(subject?.cwd), name].filter(Boolean).join(" · "),
+    label: [place(subject), name].filter(Boolean).join(" · "),
     title: name,
     open: { id, entry },
   };

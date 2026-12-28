@@ -557,13 +557,13 @@ function Components() {
         icon="wind"
         title="Nothing here"
         detail="An empty list explains itself."
-        action={{ label: "New project", icon: "add", onPress: nothing }}
+        action={{ label: "New conversation", icon: "add", onPress: nothing }}
       />
       {sheet === "short" && (
         <Sheet title="Short sheet" onClose={close}>
           <Text tone="mid">Swipe down anywhere.</Text>
           <Rows>
-            <Row icon="new" title="New project" onPress={nothing} />
+            <Row icon="new" title="New conversation" onPress={nothing} />
             <Row
               icon="search"
               title="Search"
@@ -576,7 +576,7 @@ function Components() {
       {sheet === "menu" && (
         <Sheet menu title="Menu" onClose={close}>
           <Rows>
-            <Row icon="new" title="New project" onPress={close} />
+            <Row icon="new" title="New conversation" onPress={close} />
             <Row icon="search" title="Search" onPress={close} />
           </Rows>
         </Sheet>

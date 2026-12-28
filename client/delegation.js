@@ -1,7 +1,9 @@
 // The conversation's delegation switch as data. The daemon owns the value.
 // This module has no page, storage or network access, so any client can use
-// it. Labels, effects and notes are interface strings for the caller to
-// translate, except a refusal, which is the daemon's own message.
+// it. The switch has interface strings for the caller to translate, except a
+// refusal, which is the daemon's own message.
+import { tr } from "./text.js";
+
 const OFF = "off",
   INHERIT = "inherit";
 
@@ -53,6 +55,31 @@ export function marks(state) {
   for (const run of state.runs)
     if (off.has(run.subject) && unfinished(run)) off.set(run.subject, true);
   return off;
+}
+
+/**
+ * What the row of each conversation says about its architect: whether it can
+ * hand work to executors, and "finishing" while it cannot any more but its
+ * jobs still run. Without assignments no row says anything. An older daemon
+ * has no switch that could be on.
+ * @param {State} state
+ * @returns {Map<string, { key: "on" | "off" | "finishing", label: string }>}
+ */
+export function labels(state) {
+  /** @type {ReturnType<typeof labels>} */
+  const all = new Map();
+  if (state.delegationAvailable === false) return all;
+  const off = marks(state);
+  for (const { id } of state.subjects) {
+    const finishing = off.get(id);
+    if (finishing)
+      all.set(id, { key: "finishing", label: tr("Finishing jobs") });
+    else if (finishing === false)
+      all.set(id, { key: "off", label: tr("No delegation") });
+    else if (supported(state))
+      all.set(id, { key: "on", label: tr("Can delegate") });
+  }
+  return all;
 }
 
 /**
@@ -130,6 +157,8 @@ export function delegationSwitch(id) {
     /** Where to post the request from `begin`. */
     path: "subjects/" + id + "/configure",
     observe,
+    /** Whether a change is on its way. It must not begin again then. */
+    busy: () => !!(sending || saving),
     /** @param {State} state @param {boolean} online */
     describe(state, online) {
       const current = view(state, id);

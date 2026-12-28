@@ -84,7 +84,11 @@ inside its frame, even when the keyboard changes the space available.
 
 Start conversation settings with the title and directory. Keep the
 architect and current work distinct from the controls that change them.
-For a new project show the selected architect's model next to the choice.
+Begin the form for a new conversation with its place, as short buttons that wrap,
+and keep one line below them for what the chosen one means. The browser of
+folders keeps its height from one folder to the next, its path stands above the
+list and its buttons stay at the lower edge.
+For a new conversation show the selected architect's model next to the choice.
 Keep the first message through a failed request. Disable the controls
 while waiting for its receipt.
 
@@ -133,6 +137,24 @@ mark, a dot for an unread reply. It has no icon, color or initial of its own.
 card, whatever the state, so that all names form one column. A state stands
 behind the name. Only the inbox, which is a list of states, puts it in front,
 in a column of one width.
+
+The project list has two lines for a conversation. Keep the title, the mark and
+the time on the first, and the text and the delegation label on the second.
+The marks form one column and the times end at one edge. The title and the text
+give way with an ellipsis, never the time or the label. Use the short forms of
+`since` for the time. Set the second line in the size and color of metadata, and
+only the reason of a wait in amber. A heading is quieter than the titles below
+it, and folding it leaves its height as it was. Compare the list in Chinese at
+390, 700 and 1440, because the labels there have other widths.
+
+The button for the menu of a row takes the place of the time while a mouse is on
+the row. A mark beside it stays, and the row keeps its height. The menu begins
+with the title on a wide window, because it can cover the row. A switch in a menu
+names its value at the end of its line and leaves the menu open.
+
+The plus in the heading of a project is always there, quieter than the name and in
+line with the marks and times below it. A count or a mark of a folded project
+stands before it.
 
 ## Run details
 

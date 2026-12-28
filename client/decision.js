@@ -1,5 +1,5 @@
 import { choice, deletes, spoken } from "./archive.js";
-import { agentName, attention, folder, quietReview, title } from "./model.js";
+import { agentName, attention, place, quietReview, title } from "./model.js";
 import { summary } from "./markdown.js";
 import { read } from "./transcript.js";
 import { date, number, tr } from "./text.js";
@@ -61,10 +61,10 @@ import { date, number, tr } from "./text.js";
 function source(state, id) {
   const subject = state.subjects?.find((s) => s.id === id);
   if (!subject) return;
-  const { adapter, cwd } = subject;
+  const { adapter } = subject;
   return {
     agent: adapter,
-    text: [agentName(adapter), folder(cwd)].filter(Boolean).join(" · "),
+    text: [agentName(adapter), place(subject)].filter(Boolean).join(" · "),
   };
 }
 

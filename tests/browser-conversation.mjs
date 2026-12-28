@@ -135,10 +135,11 @@ async function scenario(browser, listen, settle, f, token, theme, width) {
       })
       .first();
   // It ends with the directory, which the old client showed as a tooltip.
-  const label = async (title, cwd = f.cwd) => {
+  const says = async (wanted, title, cwd = f.cwd) => {
     const text = await row(title).getAttribute("aria-label");
     assert(text.endsWith(" · " + cwd), text);
-    return text.slice(0, -(" · " + cwd).length);
+    for (const part of wanted)
+      assert(text.includes(" · " + part + " · "), text);
   };
   const shows = async (value, label) => {
     await dialog
@@ -226,7 +227,9 @@ async function scenario(browser, listen, settle, f, token, theme, width) {
     for (const part of [name, f.cwd, "Claude", "Directory", "Architect"])
       assert(text.includes(part), part);
     assert.match(text, /may delegate according to delegation\.yaml/);
-    assert.equal(await row().getByTestId("off-mark").count(), 0);
+    await sidebar(() =>
+      row().getByTestId("on-mark").getByText("Can delegate").waitFor(),
+    );
     await check("-on");
     await page.keyboard.press("Space");
     await shows(false, "Off");
@@ -234,15 +237,15 @@ async function scenario(browser, listen, settle, f, token, theme, width) {
     const mark = row().getByTestId("off-mark");
     await sidebar(async () => {
       await mark.waitFor();
-      assert.equal(await mark.textContent(), "−");
-      assert.equal(await label(), name + " · Delegation off");
+      assert.equal(await mark.textContent(), "No delegation");
+      await says(["No delegation"]);
     });
     await check("-off");
     await page.keyboard.press("Enter");
     await shows(true, "On");
     await sidebar(async () => {
       await mark.waitFor({ state: "detached" });
-      assert.equal(await label(), name);
+      await says(["Can delegate"]);
     });
     assert.deepEqual(
       posts.map((p) => JSON.parse(p).delegation),
@@ -358,9 +361,8 @@ async function scenario(browser, listen, settle, f, token, theme, width) {
       const working = row(jobs);
       await sidebar(async () => {
         await working.getByTestId("finishing-mark").waitFor();
-        // The mark leaves the state of the run beside it alone.
-        const finishing = jobs + " · Delegation off · Finishing executor jobs";
-        assert.equal(await label(jobs, cwd), finishing + " · Delegating");
+        // The label leaves the state of the run beside it alone.
+        await says(["Delegating", "Finishing jobs"], jobs, cwd);
       });
       await check("-finishing");
       await closed();
@@ -372,7 +374,10 @@ async function scenario(browser, listen, settle, f, token, theme, width) {
         );
       });
       await drawer();
-      await working.getByTestId("off-mark").getByText("−").waitFor();
+      await working
+        .getByTestId("off-mark")
+        .getByText("No delegation")
+        .waitFor();
       await item("project-list")
         .locator('[aria-label*="Delegating"]')
         .waitFor({ state: "detached" });
@@ -399,7 +404,7 @@ async function scenario(browser, listen, settle, f, token, theme, width) {
     await elsewhere("off");
     await drawer();
     await mark.waitFor();
-    assert.equal(await mark.textContent(), "−");
+    assert.equal(await mark.textContent(), "No delegation");
     await row().click();
     await enter(page, name);
     assert.equal(await entry.count(), 0);

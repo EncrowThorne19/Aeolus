@@ -57,11 +57,14 @@ const start = Date.now();
 
 const projects = {
   shop: ["Duplicate orders", "storefront", "claude"],
+  cart: ["Cart totals", "storefront", "codex"],
   pay: ["Payment callbacks", "payments", "claude"],
   gallery: ["Gallery load time", "photo-gallery", "codex"],
   nightly: ["Flaky nightly tests", "pipeline", "claude"],
   search: ["Search ranking", "search-lab", "codex"],
   notes: ["Release notes 2.4", "handbook", "claude"],
+  // It needs no project.
+  talk: ["Outline of a talk", "general/2026-05-04-talk", "claude"],
 };
 /** The terminal shows the first eight characters of a running one. */
 const runs = { gallery: "a91f6b38-run", pay: "7d20c4e1-run" };
@@ -74,6 +77,7 @@ for (const [id, [title, folder, adapter]] of Object.entries(projects)) {
     title,
     cwd,
     key: cwd,
+    ...(id === "talk" && { general: true }),
     adapter,
     model: models[adapter],
     session: randomUUID(),
@@ -168,6 +172,18 @@ direct(
   1500,
   "Compare both rankers on last week's queries",
   "Ranker B wins on **61%** of the queries. The gain comes from short ones.",
+);
+direct(
+  "talk",
+  1300,
+  "Turn my notes into an outline for a talk of ten minutes",
+  "Four parts: the problem, the first attempt, what worked and one question.",
+);
+direct(
+  "cart",
+  400,
+  "Round the totals of the cart once, at the end",
+  "The totals are rounded once now. The sum of the lines no longer differs.",
 );
 direct(
   "pay",

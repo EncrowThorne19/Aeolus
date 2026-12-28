@@ -106,6 +106,7 @@ jobs:
           float $out/app
           navigation $out/app
           projects $out/app
+          list $out/app
           deletion $out/app
           web $out/gallery
           access $RUNNER_TEMP/aeolus-web/web

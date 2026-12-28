@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { View } from "react-native";
+import { View, type PressableProps } from "react-native";
 import { Icon, type IconId } from "./Icon";
 import { currentRow, line, link } from "./platform";
 import { Press } from "./Press";
@@ -19,9 +19,13 @@ export function Row(props: {
   detail?: ReactNode;
   /** Lines of the detail, 1 by default. */
   lines?: number;
+  detailTone?: Tone;
   icon?: IconId;
   leading?: ReactNode;
   trailing?: ReactNode;
+  /** At the end of the first line, and of the line of the detail. */
+  end?: ReactNode;
+  detailEnd?: ReactNode;
   tone?: Tone;
   selected?: boolean;
   /** Where a mouse can hit a lower line, in a docked panel or a menu. */
@@ -32,27 +36,55 @@ export function Row(props: {
   /** Announced instead of the title and the detail. */
   label?: string;
   onPress?: () => void;
+  /** Its other ways, such as a long press. */
+  ways?: Pick<
+    PressableProps,
+    "onLongPress" | "accessibilityActions" | "onAccessibilityAction"
+  >;
   href?: string;
 }) {
   const styles = useStyles();
-  const { tone, detail, selected } = props;
+  const { tone, detail, selected, end, detailEnd } = props;
+  const title = (
+    <Text
+      kind="label"
+      tone={tone}
+      lines={detail === undefined && !props.oneLine ? 2 : 1}
+      style={[!selected && styles.plain, !!end && styles.grow]}
+    >
+      {props.title}
+    </Text>
+  );
+  const below = !!detail && (
+    <Text
+      kind="small"
+      tone={props.detailTone}
+      lines={props.lines ?? 1}
+      style={!!detailEnd && styles.grow}
+    >
+      {detail}
+    </Text>
+  );
   const content = (
     <>
       {props.leading ??
         (props.icon && <Icon name={props.icon} tone={tone ?? "mid"} />)}
       <View style={styles.text}>
-        <Text
-          kind="label"
-          tone={tone}
-          lines={detail === undefined && !props.oneLine ? 2 : 1}
-          style={!selected && styles.plain}
-        >
-          {props.title}
-        </Text>
-        {!!detail && (
-          <Text kind="small" lines={props.lines ?? 1}>
-            {detail}
-          </Text>
+        {end ? (
+          <View style={styles.line}>
+            {title}
+            {end}
+          </View>
+        ) : (
+          title
+        )}
+        {detailEnd ? (
+          <View style={styles.line}>
+            {below || <View style={styles.grow} />}
+            {detailEnd}
+          </View>
+        ) : (
+          below
         )}
       </View>
       {props.trailing}
@@ -74,6 +106,7 @@ export function Row(props: {
       aria-disabled={props.disabled}
       disabled={props.disabled}
       onPress={props.onPress}
+      {...props.ways}
       {...(props.href && link(props.href))}
       fill={selected ? "selected" : "none"}
       style={[
@@ -125,6 +158,8 @@ const useStyles = themed((c) => ({
   },
   low: { minHeight: Math.max(44, line), paddingVertical: 6 },
   text: { flex: 1, minWidth: 0 },
+  line: { flexDirection: "row", alignItems: "center", gap: 8 },
+  grow: { flex: 1 },
   plain: { fontWeight: "400" },
   active: { backgroundColor: c.selected, boxShadow: "0 3px 10px " + c.lift },
   disabled: { opacity: 0.45 },

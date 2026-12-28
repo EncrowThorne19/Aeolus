@@ -2,8 +2,9 @@
 // Actions menu and the activity cards. `page` is "chat", "inbox" or
 // "settings", and `id` counts only on the chat page.
 import { archivable, archived, brief, spoken } from "./archive.js";
-import { marks, supported } from "./delegation.js";
+import { labels, supported } from "./delegation.js";
 import { deletable } from "./deletion.js";
+import { GENERAL, home, projects, twins } from "./grouping.js";
 import { summary } from "./markdown.js";
 import {
   active,
@@ -11,7 +12,7 @@ import {
   attention,
   backgroundCommands,
   command,
-  folder,
+  place,
   inputClosed,
   jobs,
   reasoningLevel,
@@ -28,6 +29,7 @@ import {
   currentAction,
   period,
 } from "./progress.js";
+import { startable } from "./project.js";
 import { mark, reason, status } from "./run.js";
 import { date, divider, number, stamp, tr } from "./text.js";
 
@@ -44,27 +46,33 @@ import { date, divider, number, stamp, tr } from "./text.js";
  * @typedef {object} Session
  * @property {string} key
  * @property {string} title
- * @property {string} label
+ * @property {string} [apart] What tells it from another one with this title.
  * @property {string} [hint] The directory.
- * @property {string} [folder] The end of it, if that tells two projects with one title apart.
  * @property {boolean} current
  * @property {Place} open
+ * @property {string} [text] The second line: what waits for the user, why the
+ *   work waits, its step, or else how the last turn ended.
+ * @property {number} [at] When the user last wrote to it.
+ * @property {{ key: "on" | "off" | "finishing", label: string }} [delegation]
+ * @property {{ label: string, waiting: boolean }} [status] Of its turn.
  * @property {Session} [shortcut] First pending notice on a conversation.
- * @property {string} [directory] Short folder for a second line.
  * @property {Notice} [question] Pass it through pending() first.
- * @property {{ mark: "question" | "alert" | "unread", text: string }} [notice]
- * @property {{ label: string, finishing: boolean }} [delegation] Set while it is off.
+ * @property {{ mark: "question" | "alert" | "unread", label: string }} [notice]
  * @property {string} [archived] Its directory and how long it rests.
- * @property {{ label: string, waiting: boolean, reason?: string }} [status]
- *   The reason stands in the row of a turn that waits.
  *
  * @typedef {object} Group
- * @property {"inbox" | "running" | "waiting" | "idle" | "archived"} key
+ * @property {string} key "inbox", "archived", or that of a project. See grouping.js.
+ * @property {"inbox" | "project" | "archived"} kind
  *   The inbox heading opens its page. The archive is folded at first.
- * @property {string} label
+ * @property {string} label Empty for conversations without a directory.
+ * @property {string} [hint] The directory.
  * @property {string} count
- * @property {{ key: "needs"|"unread", label: string, count: string, opens: boolean }[]} [counts]
- *   One that `opens` has notices to show. The other one is only a figure.
+ * @property {{ key: "needs"|"unread"|"running", label: string, count: string, opens: boolean }[]} [counts]
+ *   One that `opens` has something to show. The other one is only a figure.
+ * @property {boolean} [current] It has the open conversation.
+ * @property {boolean} [starts] Its heading offers a new conversation in it.
+ * @property {{ key: "question" | "alert" | "unread" | "running", label: string }} [mark]
+ *   What matters most of its rows, for a heading that folds them away.
  * @property {Session[]} rows
  * @property {string} [empty]
  *
@@ -96,8 +104,9 @@ import { date, divider, number, stamp, tr } from "./text.js";
  * @property {{ label: string, rows: Step[] }} [workers] Executor jobs.
  *
  * A row of the menu. One with a request asks its question first. `danger`
- * marks what destroys something.
- * @typedef {{ key: string, label: string, icon: string, danger?: boolean, request?: import("./compose.js").Request }} MenuRow
+ * marks what destroys something. `value` is what a switch is set to, and
+ * `detail` says why it could not change.
+ * @typedef {{ key: string, label: string, icon: string, danger?: boolean, value?: string, detail?: string, disabled?: boolean, request?: import("./compose.js").Request }} MenuRow
  * @typedef {{ key: string, title?: string, detail?: string, hint?: string, rows: MenuRow[] }} MenuGroup
  */
 
@@ -191,7 +200,7 @@ export function header(state, page, id) {
         : tr("Settings");
   return {
     title: name,
-    crumb: folder(subject?.cwd),
+    crumb: place(subject),
     peers: workspaceLabel(subject?.workspacePeers),
     hint: subject?.cwd || name,
     configurable: !!subject && supported(state),
@@ -234,91 +243,113 @@ export function links(state, page, id) {
 }
 
 /**
- * The drawer's conversations. A notice stands beside its running session
- * and only one of the two rows is current. The archive comes last, the newest
- * first, and only if there is something in it.
+ * The drawer's conversations: the inbox, each project in the order of
+ * grouping.js and the archive, the newest first. An empty archive is left out.
+ * A notice stands beside its conversation and only one of the two rows is
+ * current.
  * @param {State} state
  * @param {string} page
  * @param {string} id
  * @returns {Group[]}
  */
 export function sidebar(state, page, id, now = Date.now()) {
-  const { inbox, running, waiting, idle } = workspaceGroups(state);
-  const counts = outstanding(state);
+  const { inbox, running, waiting } = workspaceGroups(state);
+  const counts = { ...outstanding(state), running: running.length };
   const selected = page === "chat" ? id : undefined;
-  const off = marks(state);
+  const can = labels(state);
+  const all = projects(state);
+  const runs = new Map([...running, ...waiting].map((r) => [r.subject, r]));
   const subjects = new Map(state.subjects.map((s) => [s.id, s]));
+  const apart = new Map(all.flatMap((p) => [...twins(p.subjects)]));
   /** @type {Map<string, number>} */
-  const names = new Map();
-  /** @param {string} id */
-  const where = (id) => folder(subjects.get(id)?.cwd);
-  for (const { id } of state.subjects)
-    for (const name of [title(state, id), title(state, id) + "\n" + where(id)])
-      names.set(name, (names.get(name) ?? 0) + 1);
-  // An inbox item keeps its own target, independent of the session's
-  // position. A question precedes an unread reply for the same session.
-  /** @type {Map<string, Session>} */
-  const shortcuts = new Map();
-  const notices = inbox.map((notice) => {
-    const item = session(notice.subject, { notice });
-    if (!shortcuts.has(notice.subject)) shortcuts.set(notice.subject, item);
-    return item;
-  });
-  /** @param {string} id @param {{ run?: Run, notice?: Notice }} [of] @returns {Session} */
-  function session(id, { run, notice } = {}) {
-    const name = title(state, id),
-      finishing = off.get(id),
-      unread = notice && (notice.needs ? tr("Needs you") : tr("Unread"));
-    const delegation =
-      finishing !== undefined &&
-      join(tr("Delegation off"), finishing && tr("Finishing executor jobs"));
+  const titles = new Map();
+  for (const { title } of state.subjects)
+    titles.set(title, (titles.get(title) ?? 0) + 1);
+  const places = new Map(all.map(({ key, label }) => [key, label]));
+
+  /** An inbox item has its own target and no project above it. @param {Notice} item @returns {Session} */
+  function notice(item) {
+    const { id, subject: of, text = "", needs, questionId } = item;
+    const subject = subjects.get(of);
+    const name = title(state, of);
+    const twin = (titles.get(name) ?? 0) > 1;
+    const label = needs ? tr("Needs you") : tr("Unread");
     return {
-      key: notice ? "notice-" + notice.id : "subject-" + id,
+      key: "notice-" + id,
       title: name,
-      label: join(unread, name, delegation),
-      hint: subjects.get(id)?.cwd,
-      folder:
-        (names.get(name) ?? 0) > 1 && names.get(name + "\n" + where(id)) === 1
-          ? where(id)
+      apart:
+        subject && twin
+          ? (apart.get(of) ?? places.get(home(subject)))
           : undefined,
-      current: selected === id && !notice,
-      shortcut: !notice ? shortcuts.get(id) : undefined,
-      directory: where(id) !== name ? where(id) : undefined,
-      open: notice ? { id, entry: notice.id, visit: true } : { id },
-      question:
-        notice?.questionId && !notice.requiresResolution ? notice : undefined,
-      notice: notice && {
-        mark: !notice.needs
-          ? "unread"
-          : notice.questionId
-            ? "question"
-            : "alert",
-        text: summary(spoken(notice.text ?? "")) || (unread ?? ""),
+      hint: subject?.cwd,
+      current: false,
+      open: { id: of, entry: id, visit: true },
+      question: questionId && !item.requiresResolution ? item : undefined,
+      notice: {
+        mark: !needs ? "unread" : questionId ? "question" : "alert",
+        label,
       },
-      delegation: delegation ? { label: delegation, finishing } : undefined,
-      status: run && turn(state, run),
+      text: summary(spoken(text)) || label,
     };
   }
-  /** @param {Group["key"]} key @param {string} label @param {Session[]} rows @param {string} [empty] @returns {Group} */
-  const group = (key, label, rows, empty) => ({
-    key,
-    label,
-    count: number(rows.length),
-    rows,
-    empty,
+  // A question precedes an unread reply for the same conversation.
+  /** @type {Map<string, Session>} */
+  const shortcuts = new Map();
+  const notices = inbox.map((item) => {
+    const row = notice(item);
+    if (!shortcuts.has(item.subject)) shortcuts.set(item.subject, row);
+    return row;
   });
-  /** @param {Run[]} runs */
-  const sessions = (runs) => runs.map((run) => session(run.subject, { run }));
+  /** @param {State["subjects"][number]} subject @returns {Session} */
+  function session({ id, title, cwd, last }) {
+    const run = runs.get(id);
+    const shortcut = shortcuts.get(id);
+    const asks = shortcut && shortcut.notice?.mark !== "unread";
+    return {
+      key: "subject-" + id,
+      title,
+      apart: apart.get(id),
+      hint: cwd,
+      current: selected === id,
+      open: { id },
+      text:
+        (asks && shortcut.text) ||
+        (run && doing(state, run)) ||
+        summary(last?.text) ||
+        shortcut?.text,
+      at: last?.at || undefined,
+      delegation: can.get(id),
+      status: run && {
+        label: status(run),
+        waiting: mark(run) !== "running",
+      },
+      shortcut,
+    };
+  }
+  /** @param {(typeof all)[number]} project @returns {Group} */
+  function project({ key, label, subjects }) {
+    const rows = subjects.map(session);
+    return {
+      key,
+      kind: "project",
+      label,
+      hint: key === GENERAL ? undefined : key || undefined,
+      count: number(rows.length),
+      current: rows.some((row) => row.current),
+      starts: startable(state, key),
+      mark: foremost(rows),
+      rows,
+    };
+  }
   const resting = [...archived(state)].reverse().map((s) => ({
     key: "archived-" + s.id,
     title: s.title,
-    label: join(tr("Archived"), s.title),
     hint: s.cwd,
     current: false,
     open: { id: s.id },
     archived: brief(s, now),
   }));
-  /** @param {"needs"|"unread"} key @param {string} label */
+  /** @param {"needs"|"unread"|"running"} key @param {string} label */
   const counter = (key, label) => ({
     key,
     label,
@@ -327,46 +358,89 @@ export function sidebar(state, page, id, now = Date.now()) {
   });
   return [
     {
-      ...group("inbox", tr("Inbox"), notices),
+      key: "inbox",
+      kind: "inbox",
+      label: tr("Inbox"),
       count: number(counts.total),
       counts: [
         counter("needs", tr("Needs you")),
         counter("unread", tr("Unread")),
+        counter("running", tr("Running")),
       ],
+      rows: notices,
     },
-    group("running", tr("Running"), sessions(running), tr("No active work")),
-    ...(waiting.length
-      ? [group("waiting", tr("Waiting"), sessions(waiting))]
+    ...(all.length
+      ? all.map(project)
+      : [
+          {
+            ...project({ key: "", label: "", subjects: [] }),
+            empty: tr("No conversations yet"),
+          },
+        ]),
+    ...(resting.length
+      ? [
+          /** @type {Group} */ ({
+            key: "archived",
+            kind: "archived",
+            label: tr("Archived"),
+            count: number(resting.length),
+            rows: resting,
+          }),
+        ]
       : []),
-    group(
-      "idle",
-      tr("Idle"),
-      idle.map((s) => session(s.id)),
-      tr("No idle sessions"),
-    ),
-    ...(resting.length ? [group("archived", tr("Archived"), resting)] : []),
   ];
 }
 
-/** @param {State} state @param {Run} run @returns {Session["status"]} */
-function turn(state, run) {
-  const label = status(run);
-  const waiting = mark(run) !== "running";
-  return {
-    label,
-    waiting,
-    reason: waiting ? (reason(state, run) ?? label) : undefined,
-  };
+/** The mark that matters most among these. @param {Session[]} rows @returns {Group["mark"]} */
+function foremost(rows) {
+  const notices = rows.flatMap((row) => row.shortcut?.notice ?? []);
+  const first =
+    notices.find((n) => n.mark !== "unread") ??
+    notices.find((n) => n.mark === "unread");
+  if (first) return { key: first.mark, label: first.label };
+  return rows.some((row) => row.status && !row.status.waiting)
+    ? { key: "running", label: tr("Running") }
+    : undefined;
+}
+
+/** What a turn does now, or why it does not go on. @param {State} state @param {Run} run */
+const doing = (state, run) =>
+  mark(run) === "running"
+    ? progress(run).text
+    : (reason(state, run) ?? status(run));
+
+/**
+ * All that a row says, for a screen reader and beside a resting mouse. `age`
+ * is how long ago the user wrote, as since() in model.js has it.
+ * @param {Session} row
+ * @param {string} [age]
+ */
+export function described(row, age) {
+  const { notice, status, archived, text } = row;
+  return [
+    archived !== undefined ? tr("Archived") : notice?.label,
+    row.title,
+    row.apart,
+    status?.label,
+    archived || (text !== notice?.label && text !== status?.label && text),
+    row.delegation?.label,
+    age && age + " " + tr("ago"),
+    row.hint,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 /**
- * A compact sidebar keeps a direct path to each notice. Console decisions,
- * removed projects and further notices with no shortcut stay in the inbox.
- * Expanding a count additionally shows the targets beside project names.
+ * The rows that show. Those of a `folded` group do not. The inbox keeps only
+ * what has no conversation with a mark in the list, such as a decision of the
+ * console, a removed project or a second notice. An expanded count adds the
+ * others, also those below a folded heading.
  * @param {Group[]} groups
  * @param {"needs"|"unread"} [expanded]
+ * @param {string[]} [folded] The keys of groups.
  */
-export function withInbox(groups, expanded) {
+export function withInbox(groups, expanded, folded = []) {
   const linked = new Set(
     groups.flatMap((g) =>
       g.rows.flatMap((s) => (s.shortcut ? [s.shortcut.key] : [])),
@@ -374,9 +448,12 @@ export function withInbox(groups, expanded) {
   );
   return groups.map((group) => ({
     ...group,
+    folded: folded.includes(group.key),
     data:
-      group.key !== "inbox"
-        ? group.rows
+      group.kind !== "inbox"
+        ? folded.includes(group.key)
+          ? []
+          : group.rows
         : group.rows.flatMap((item) => {
             if (!linked.has(item.key)) return [item];
             return (item.notice?.mark === "unread" ? "unread" : "needs") ===
@@ -432,7 +509,7 @@ export function menu(state, page, id) {
     icon: "history",
   };
   const general = [
-    { key: "new", label: tr("New project"), icon: "new" },
+    { key: "new", label: tr("New conversation"), icon: "new" },
     { key: "search", label: tr("Search"), icon: "search" },
     { key: "inbox", label: tr("Inbox"), icon: "inbox" },
     ...(subject ? [] : [history]),
@@ -472,7 +549,7 @@ export function menu(state, page, id) {
     {
       key: "conversation",
       title: subject.title,
-      detail: join(folder(cwd), agentName(adapter), model),
+      detail: join(place(subject), agentName(adapter), model),
       hint: join(cwd, agentName(adapter), model),
       rows: [
         ...(supported(state)

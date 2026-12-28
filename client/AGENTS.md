@@ -32,6 +32,24 @@ them without a build step. The app's `tsc` checks their JSDoc types.
   translates the daemon's fixed texts about them. Change its cases in
   `tests/fixtures/archive.json` for the terminal too. An archived conversation
   is in `state.archived` and never in `subjects`.
+- `grouping.js` decides which project a conversation belongs to, the order of
+  both, and how two projects or two titles of the same name are told apart. The
+  terminal repeats these rules in `tui/src/shell/projects.rs`. An older daemon
+  sends neither `key` nor `last`. Then the directory and the order of the
+  snapshot count. Nothing that a model writes may move a row. The same module
+  keeps the folded projects of a device.
+- `menu.js` decides what the menu of a conversation offers and where it opens
+  beside a row. The terminal lists the same entries in the same order in
+  `tui/src/shell/menu.rs`. Build it for the ID and the present state, never for
+  what a row showed.
+- `project.js` decides where a new conversation can work, and which part of its
+  form is missing or refused. The list and the menu ask it with `startable()`.
+  `folders.js` is the browser for the daemon's folders. It ignores an answer that
+  is late and words what the daemon says about a directory for both.
+- `rename.js` is the form for the title of a conversation, by the same rules as
+  `tui/src/shell/rename.rs`. The daemon decides whether a name is valid.
+- `moves.js` names the rows of a list whose order changes, so that a browser
+  holds the others in place. Take the keys of such a list from it.
 - `usage.js` reduces every limit to one share for each architect and account
   and to an average for each role. It also decides when to ask again, with the
   timer of the caller.

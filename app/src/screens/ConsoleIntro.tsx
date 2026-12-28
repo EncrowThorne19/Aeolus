@@ -4,7 +4,7 @@ import { useActions } from "../session";
 import { Brand, Button, Glass, radius, Text, themed, useKeyboard } from "../ui";
 import { Orbit } from "./Welcome";
 
-/** Before the first message the console is also the way into a project. */
+/** Before the first message the console is also the way to a conversation. */
 export function ConsoleIntro() {
   const styles = useStyles();
   const { show } = useActions();
@@ -17,14 +17,14 @@ export function ConsoleIntro() {
         {tr("What are we working on?")}
       </Text>
       <Text tone="mid" style={styles.detail}>
-        {tr("Start a project or send a message to Console.")}
+        {tr("Start a conversation or send a message to Console.")}
       </Text>
       <View style={styles.buttons}>
         <Button
           id="intro-new"
           icon="add"
           kind="contrast"
-          label={tr("New project")}
+          label={tr("New conversation")}
           onPress={() => show("NewProject")}
         />
         <Glass round={radius.pill}>

@@ -7,7 +7,7 @@ import {
 } from "react-native";
 import { search, type Excerpt, type Result } from "../../../client/search.js";
 import { number, stamp, tr } from "../../../client/text.js";
-import { useActions } from "../session";
+import { useActions, useSession } from "../session";
 import {
   Field,
   Icon,
@@ -22,7 +22,8 @@ import {
   Text,
   themed,
 } from "../ui";
-import { resultKeys } from "../ui/platform";
+import { resultKeys, unselectable } from "../ui/platform";
+import { MORE, useConversationMenu } from "./ConversationMenu";
 
 /** Projects and messages that contain a text, or the last projects. */
 export function Search({ close }: { close: () => void }) {
@@ -34,8 +35,19 @@ export function Search({ close }: { close: () => void }) {
   const [{ groups, empty }, setFound] = useState(() => search(state(), ""));
   const list = useRef<ScrollViewInstance>(null);
   const looked = useRef({ query, scope });
+  // The menu of a result can change what stands here.
+  const names = useSession(({ state: { subjects, archived = [] } }) =>
+    [...subjects, ...archived].map(({ id, title }) => ({ id, title })),
+  );
+  const named = useRef(names);
+  useEffect(() => {
+    if (named.current === names) return;
+    named.current = names;
+    const { query, scope } = looked.current;
+    setFound(search(state(), query, scope));
+  }, [names, state]);
   // Look through all messages once for a frame, however fast the input is,
-  // and never because a snapshot arrived.
+  // and never because a message arrived.
   useEffect(() => {
     if (looked.current.query === query && looked.current.scope === scope)
       return;
@@ -58,7 +70,7 @@ export function Search({ close }: { close: () => void }) {
               id="search"
               ref={input}
               label={tr("Search")}
-              placeholder={tr("Search projects and messages")}
+              placeholder={tr("Search conversations and messages")}
               autoCapitalize="none"
               autoCorrect={false}
               returnKeyType="search"
@@ -93,7 +105,7 @@ export function Search({ close }: { close: () => void }) {
               onChange={select}
               options={[
                 { label: tr("All"), value: "all" },
-                { label: tr("Projects"), value: "projects" },
+                { label: tr("Conversations"), value: "projects" },
                 { label: tr("Messages"), value: "messages" },
               ]}
             />
@@ -148,14 +160,25 @@ const ResultRow = memo(function ResultRow({ result }: { result: Result }) {
   const { peek, show } = useActions();
   const { key, kind, title, text, at, open: place } = result;
   const styles = useStyles();
+  const { near, around, ways, more } = useConversationMenu(
+    "result-" + key,
+    title.before + title.match + title.after,
+    place,
+    kind === "archived",
+  );
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, unselectable]} {...around}>
       <Rows>
         <Row
           id={"result-" + key}
+          ways={ways}
           trailing={
             <View style={styles.trailing}>
-              {!!at && <Text kind="small">{stamp(at)}</Text>}
+              {near ? (
+                <View style={styles.more} />
+              ) : (
+                !!at && <Text kind="small">{stamp(at)}</Text>
+              )}
               <Icon name="right" tone="muted" size={15} />
             </View>
           }
@@ -168,6 +191,7 @@ const ResultRow = memo(function ResultRow({ result }: { result: Result }) {
               : peek(place.id, place.entry)
           }
         />
+        {more(11 + 15 + 8)}
       </Rows>
     </View>
   );
@@ -215,6 +239,7 @@ const useStyles = themed((c) => ({
     paddingVertical: 4,
   },
   trailing: { flexDirection: "row", alignItems: "center", gap: 8 },
+  more: { width: MORE },
   list: { flex: 1 },
   groups: { gap: 10, paddingHorizontal: side + 2, paddingBottom: 14 },
   heading: { paddingTop: 6, paddingBottom: 4, fontWeight: "500" },

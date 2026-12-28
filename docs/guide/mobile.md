@@ -123,7 +123,7 @@ phone's light or dark mode and the daemon's language until you choose.
 
 ## Use the console
 
-On an empty console, start with **New project**, look for previous work
+On an empty console, start with **New conversation**, look for previous work
 with **Search** or tap **Write**. A disabled console shows its setup
 instructions instead.
 
@@ -237,33 +237,46 @@ text you send answers it.
 
 ## Projects, inbox and questions
 
-**Projects** holds every conversation.
+**Projects** holds every conversation under its project, which is a directory
+on the computer.
 
 | Group | What it lists |
 | --- | --- |
 | **Inbox** | Tap **Needs you** or **Unread** to expand that group. A count of 0 has nothing to expand. Select the heading for the [whole list](#work-through-the-inbox). |
-| **Running** | Work in progress |
-| **Waiting** | Queued or blocked work. The group appears only when there is some. |
-| **Idle** | Everything else, the latest first |
+| **Running** | The number of conversations at work. Tap it to open Activity. |
+| Your projects | The one with the latest activity first. Tap the name to fold or unfold it. The phone remembers that. Tap the plus to start a conversation there. |
+| **General** | Conversations without a project |
 | **Archived** | [Archived conversations](#archive-a-conversation). Press the heading to show or hide them. The group appears only when there are some. |
 
-Select a project by name to open its conversation. Select the question
-mark beside it to answer a question, or the blue dot to go to a reply.
-These shortcuts keep the project in its group while a notice is pending.
-A minus sign means that [delegation is off](delegation.md#turn-delegation-off-for-one-conversation).
-A half-filled circle means that executor jobs still have to finish.
+Inside a project the conversations that wait for you come first, then the
+ones at work, then the latest. Each shows its title with the time since its
+last activity, and below that the current step or the last message. Select one
+to open it. Select the question mark beside it to answer a question, or the
+blue dot to go to a reply. At the end of the second line you see whether the
+architect may [delegate work](delegation.md#turn-delegation-off-for-one-conversation).
+**Finishing jobs** means that it no longer may and that executor jobs still
+have to finish.
 
-Use **New** in the bottom bar to start a project. **Search** begins with
-your recent projects. Type to search titles, directories and messages.
-Choose **Projects** or **Messages** to narrow the results. The highlight
-marks the match. Clear the field to return to recent projects. Archived
+Keep your finger on a conversation for its menu. There you can
+[rename](web.md#rename-a-conversation) it, open its
+[settings](#settings-of-a-conversation), turn its delegation on or off, mark its
+replies as read, stop its task, start another conversation in the same project,
+archive or delete it without opening it. The results of the search and the cards
+under Activity have the same menu.
+
+Use **New** in the bottom bar to start a conversation. **Search** begins with
+your recent conversations. Type to search titles, directories and messages.
+Choose **Conversations** or **Messages** to narrow the results. The highlight
+marks the match. Clear the field to return to recent conversations. Archived
 conversations come last. Only their title and directory are searched.
 
-**New project** asks for a directory on the computer, not on the phone, and
-for a first message. Below the field you can select a directory that already
-has a project. If the daemon cannot use the directory, the field says why.
-The app keeps the form until the daemon has accepted it, also when you close
-the form or the app.
+**New conversation** first asks where to work: in **General**, in one of your
+projects or in **Another folder**. That one shows the folders of the computer,
+not of the phone. Tap a folder to look into it and **Use this folder** to take
+it, or go back and type the path. See [start a
+conversation](web.md#start-a-conversation). If the daemon cannot use the
+directory, the form says why. The app keeps the form until the daemon has
+accepted it, also when you close the form or the app.
 
 ### Answer a question
 
@@ -307,6 +320,9 @@ architect in this conversation or its configured default when available.
 switch changes after the daemon has saved it and is disabled while the app is
 offline.
 
+The pen beside the title [renames](web.md#rename-a-conversation) the
+conversation.
+
 **Activity history** lists the runs of this project. **Rotate session**
 starts a new native session at the next idle point and asks you first.
 The button with the three dots in the header opens **Actions**. In a project
@@ -314,7 +330,8 @@ that fills a tablet, what concerns it stands first there.
 
 ### Archive a conversation
 
-Open the project, tap its name and select **Archive conversation**. The
+Keep your finger on the conversation in Projects and select **Archive**, or tap
+its name in the open conversation and select **Archive conversation**. The
 conversation leaves the list at once. Select **Undo** in the message to take it
 back. Aeolus does the same by itself [after 30 days without
 activity](configuration.md#archive-old-conversations). **Settings → General**
@@ -326,7 +343,8 @@ Open **Archived** at the end of Projects and press a conversation.
 
 ### Delete a conversation
 
-Open the project, tap its name and select **Delete conversation** at the end.
+Keep your finger on the conversation in Projects and select **Delete**, or tap
+its name in the open conversation and select **Delete conversation** at the end.
 The app lists what will be deleted and what stays before anything happens. The
 project directory and its Git history always stay. Only an empty folder of a
 conversation in General goes with it. The [browser

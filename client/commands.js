@@ -5,7 +5,7 @@ import { tr } from "./text.js";
 /**
  * What the daemon recorded for a command. Which of the IDs it has depends on
  * the command.
- * @typedef {{ subjectId?: string, runId?: string, exchangeId?: string, inputId?: string, itemId?: string, throughSeq?: number }} Receipt
+ * @typedef {{ subjectId?: string, runId?: string, exchangeId?: string, inputId?: string, itemId?: string, throughSeq?: number, path?: string }} Receipt
  *
  * What became of a send. It is empty if the path already has a send in
  * flight or the client was abandoned.
@@ -33,6 +33,17 @@ import { tr } from "./text.js";
 export function refusal(error) {
   if (error?.rejected) return error.message;
 }
+
+/**
+ * Why a form is still open after submit(). The next press repeats a request
+ * without an answer under its ID.
+ * @param {Outcome} outcome
+ */
+export const problem = ({ note, refused }) =>
+  note &&
+  (refused
+    ? tr(note.replace(/^Error: /, ""))
+    : tr("Not confirmed. Press again to send the same request."));
 
 /**
  * Commands of one connection. The store keeps an unconfirmed request, also

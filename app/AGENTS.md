@@ -130,6 +130,8 @@ Import them from `src/ui`. The comments there describe the properties.
   follows the height of its content. One that is `fixed` does not, and its
   content scrolls itself. With `menu` it opens on a wide window below the button
   inside `MenuPlace`, and with `wide` it has room for two columns there. With
+  `at` a menu opens beside a row or a mouse instead, where `spot()` in
+  `client/menu.js` puts it. With
   `float` it is a whole screen above the one it was opened from, in the middle
   of a wide window. What it shows keeps clear of the lower edge by itself.
   It is visible in its first frame, so draw what takes long after that one.
@@ -309,6 +311,15 @@ Android differs from a browser where no scenario in Chromium shows it:
   each conversation.
 - Add a sheet to `Sheets` in `session.tsx` and to the table in `Shell.tsx`.
   It receives its parameters and `close`.
+- `useConversationMenu()` gives the row of a conversation every way to its menu:
+  a long press, the right button, the menu key, a button and an action for a
+  screen reader. Give it to each new list of conversations. It shows the menu
+  with `over()`, which leaves a drawer below it open. So does `show()` from a
+  sheet, so open the next sheet before you close the menu.
+- `focusFirst()` brings the focus back into a list whose pressed row is gone, as
+  in the browser of folders. The app has no focus to bring back.
+- `useDelegation()` is the only way to the switch of a conversation. The session
+  keeps one for each, so two views never send the same change twice.
 - `Shell` is split into parts that each select one thing, and passes on
   elements that never change. Opening or closing something must not draw the
   page, a panel or the composer. The `quiet` case of the float scenario fails if
@@ -489,7 +500,8 @@ a browser that signs in, moves around and reads what it stores.
 `tests/conversation.mjs` measures every painted frame of a conversation, and
 `tests/conversation-emulator.mjs` repeats the scrolling, reading and writing
 with a release build. Its `floating` case opens a project above the console
-and types on the software keyboard.
+and types on the software keyboard. Its `holding` case opens the menu of a
+conversation with a finger that stays on its row.
 Check gestures, the keyboard and the system bars on a device. The optional
 [linkedReading case](../docs/development/testing.md#mobile-client) checks read
 receipts with a browser and the TUI on the same fixture daemon. Run it alone on

@@ -21,11 +21,13 @@ import { Activity } from "./screens/Activity";
 import { ArchivedConversation } from "./screens/ArchivedConversation";
 import { AttemptDetail } from "./screens/AttemptDetail";
 import { Conversation } from "./screens/Conversation";
+import { ConversationMenu } from "./screens/ConversationMenu";
 import { ConversationName } from "./screens/ConversationName";
 import { ConversationSettings } from "./screens/ConversationSettings";
 import { Decision } from "./screens/Decision";
 import { DeleteConversation } from "./screens/DeleteConversation";
 import { Float } from "./screens/Float";
+import { Folders } from "./screens/Folders";
 import { History } from "./screens/History";
 import { Offline } from "./screens/Offline";
 import { Inbox } from "./screens/Inbox";
@@ -33,6 +35,7 @@ import { JobMessage } from "./screens/JobMessage";
 import { Navigator, SearchButton } from "./screens/Navigator";
 import { NewProject } from "./screens/NewProject";
 import { PhoneDock } from "./screens/PhoneDock";
+import { Rename } from "./screens/Rename";
 import { Search } from "./screens/Search";
 import { Settings } from "./screens/Settings";
 import { Shortcuts, useEverywhere } from "./screens/Shortcuts";
@@ -79,9 +82,12 @@ const sheets: {
   Actions,
   ArchivedConversation,
   Decision,
+  ConversationMenu,
   DeleteConversation,
   ConversationSettings,
+  Folders,
   NewProject,
+  Rename,
   Search,
   AttemptDetail,
   History,

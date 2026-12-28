@@ -149,10 +149,13 @@ The project panel shows separate counts for decisions and unread replies.
 Opening a group lists the notices inline. A count of 0 keeps its row, which is
 then text and not a control: it takes no press and no focus. A group closes when
 its count falls to 0 and stays closed when the count grows again. The Inbox
-heading opens the page at any count. Each project keeps its place under Running,
-Waiting or Idle, with a separate target for the first notice. A question takes
-precedence over an unread reply. Both the inline entry and the shortcut verify
-the question identity again at the time of a press.
+heading opens the page at any count. One more row counts the running work and
+opens Activity, unless that is beside the list.
+
+The conversations follow in the groups of the [project list](#project-list),
+each with a separate target for its first notice. A question takes precedence
+over an unread reply. Both the inline entry and the shortcut verify the question
+identity again at the time of a press.
 
 A project in a window with drawers has a back arrow in the header. Dialogs are
 sheets and the composer stays above the keyboard. Pressing the recipient
@@ -217,7 +220,7 @@ The console is where the user works. Looking at a project does not leave it: the
 project floats above the console, which stays where it is. `floats` in
 [one module](../../client/trail.js) decides this for every press that leads to a
 project. Those are the card of a turn, a folded turn, the name at a request, the
-activity panel, the list on the left, the inbox, the search, a new project,
+activity panel, the list on the left, the inbox, the search, a new conversation,
 **Open conversation**, **Restore and open** and the **Undo** of an archived one.
 
 - A project floats above the console, the inbox and the settings. Inside a
@@ -524,8 +527,8 @@ no screen has to.
   browser keeps the choice for its next visit. The content follows the panel,
   and the focus moves to the button that brings it back. The app has no such
   choice, and a hidden panel is still a drawer in a narrow window.
-- Project rows keep a 44-point hit area with a mouse too. Compact menu
-  controls may use a lower line with a fine pointer.
+- The rows of conversations keep a 44-point hit area with a mouse too. Compact
+  menu controls may use a lower line with a fine pointer.
 - A resting mouse shows the name of an icon and the whole of a cut text, and
   nothing for a text that is complete.
 - Text of messages can be selected.
@@ -533,8 +536,8 @@ no screen has to.
   nothing else. An input method keeps its own Escape. In the composer the first
   one [leaves the field](#keys-of-a-browser).
 - What one of them covers cannot take the focus. Closing it returns the focus
-  to where it was, also to a button that was busy meanwhile. A project that
-  moves to another group takes the focus along.
+  to where it was, also to a button that was busy meanwhile. A row that moves
+  to another place takes the focus along.
 
 ### Keys of a browser
 
@@ -587,7 +590,8 @@ the terminal. The app on a phone has none of them.
   at once. The row of the console has the focus until then.
 - While the list has visible focus, move between its rows. Begin with
   Console. Continue through the Inbox heading, counts above 0 and expanded
-  entries, then the projects with their adjacent notices. Follow with the archive
+  entries, then each project with its heading, its conversations and their
+  adjacent notices. Follow with the archive
   heading and any visible archive rows, then Usage when enabled and finally
   Settings. On a phone the bar and the heading of the list hold Console, Usage
   and Settings, so the keys move through the rest. Tab reaches every control in
@@ -617,6 +621,128 @@ the terminal. The app on a phone has none of them.
   out.
 - Settings offer the preference where there is a fine pointer, or once a key was
   pressed outside of a field.
+
+## Project list
+
+The list holds every conversation under the project that it belongs to. [One
+module](../../client/grouping.js) decides the groups, their order and what tells
+two equal names apart, by the same rules as the terminal.
+
+- A project is a real directory. The snapshot's `key` groups the conversations,
+  and with an older daemon `cwd` does. Its name is the last part of the
+  directory. Two projects of the same name show the parent directory too.
+- [General](09-workspaces.md#general) is one group, whatever folders its
+  conversations have. It stands after all projects, and the
+  [archive](#archive-and-restore) stands last.
+- The project with the latest activity comes first. Inside a project a
+  conversation that waits for the user comes before running and waiting work,
+  and the rest follows by its latest activity. That is `last.at` of the
+  snapshot, so nothing that an architect writes on its way moves a row. Without
+  the field the order of the snapshot counts.
+- A row has two lines. The first has the title, the mark of the state and the
+  time since the last activity. The second has the reason of a wait, the
+  current step or the last message, on one line without its Markdown marks. At
+  its end it says whether the conversation can delegate, if the daemon can.
+- Two conversations of one project with the same title show the day when they
+  began, or their short ID if nobody knows it.
+- A press on a heading folds a project. It then shows the number of its
+  conversations and the most urgent mark among them, and stands for the open
+  one. A device keeps that under `aeolus.folded` until the project is gone from
+  the snapshot.
+- The time in a row moves on by itself, without drawing the list.
+- A row or a project that goes to another place leaves the visible rows where
+  they are, also while it has the focus. React would move all others instead,
+  and a browser then loses the row that it holds in place.
+  [One module](../../client/moves.js) gives whatever has moved a new key.
+
+### Menu of a conversation
+
+The row of a conversation has a menu in the project list, in the search and in
+Activity. [One module](../../client/menu.js) decides its entries, which have the
+same names and order in the terminal: Open, Rename, Delegation on/off,
+Conversation settings, Mark as read, Stop, New conversation in this project,
+Archive and Delete. It leaves out what an older daemon cannot do and what does
+not apply now, such as Stop without a running turn.
+
+- A finger that stays on a row opens it, and one that begins to scroll does not.
+  With a mouse the right button opens it, and so does a button that shows on the
+  row below the mouse or with the focus of a key. The menu key and Shift+F10
+  work on every row. A screen reader of the app offers it as an action. The
+  console has no menu. The row of an archived conversation leads to its
+  [sheet](#archive-and-restore) each way.
+- The press that opens the menu does not also open the conversation. The finger
+  is still down then, so lifting it presses nothing in the menu. The row selects
+  no text. A right button inside a selected text keeps the browser's own menu.
+- It is a sheet below 800 points. On a wider window it opens beside the mouse,
+  the button or the row, on the other side where there is no room, and never
+  beyond an edge. The way back and Escape close it before anything else.
+- What opens from it stands above the list, which stays where it is, also in a
+  drawer. The list is not drawn anew for that. Only Open leads into the
+  conversation.
+- It belongs to the ID of the conversation and not to the row. It follows every
+  snapshot, and each entry acts on the state at the moment of the press. If the
+  conversation is archived or deleted meanwhile, the menu closes and says so.
+- Stop asks as in the conversation and sends the turn and the attempt that the
+  question was about.
+- Mark as read sends one request after the other for each reply that nobody has
+  read and stops at the first refusal. A decision stays.
+- The switch for the delegation answers in the menu, which stays open for that.
+  A conversation has one switch for its menu and its settings. A change on its
+  way shows in both and is not sent a second time.
+
+### Rename a conversation
+
+If the daemon lists [`rename`](07-event-delivery.md#rename-a-conversation), the
+menu and the settings of a conversation open a small sheet with its title.
+[One module](../../client/rename.js) decides what it offers.
+
+- **Save** and Enter send the title without the blanks around it, also an
+  unchanged one, which then stays. An empty field says what is missing and sends
+  nothing. The field takes 80 characters.
+- **Use an automatic name** shows only for a name that the user gave, which is
+  `naming: "manual"` in the snapshot.
+- Until the user types, the field follows the title of the snapshot. Whatever was
+  typed stays when the title changes elsewhere.
+- A refusal, a lost answer and a missing connection keep the text and say why
+  below it. The same press again repeats the request with the same ID after a
+  lost answer.
+- The sheet closes once the snapshot has the name, with a message. The title in
+  the list, the header and the settings comes from the snapshot only.
+- If the conversation is archived or deleted meanwhile, the sheet closes and says
+  so.
+
+### New conversation
+
+One form starts a conversation, whether it opens from the header, the bar of a
+phone, an empty console, the menu of a conversation or the heading of a project.
+The last two begin with that project. [One
+module](../../client/project.js) decides what it offers and what is missing.
+
+- The place comes first: General, the known projects and another folder. The
+  projects stand in the order of the list. Five of them and the chosen one show
+  at first, then all. The order stays while the form is open. Nothing is chosen
+  by itself.
+- General and a project's directory go to the daemon as they are in the
+  snapshot. What was typed for another folder stays in the form and out of the
+  request.
+- Another folder opens a browser for the [folders of the
+  daemon's computer](07-event-delivery.md#choose-a-directory). It begins at the
+  typed path, or in the home directory if there is none. Leaving it keeps the
+  field for the path.
+- [The browser](../../client/folders.js) shows only what the daemon has
+  answered. A listing stays until the next one is there, and only the last press
+  counts. A folder that cannot be opened leaves the present one with the reason.
+  A new folder opens once the daemon has made it. A lost answer keeps the name,
+  and the same press repeats the request with the same ID.
+- What is missing or refused is named at its field, and what has no field beside
+  the button. The first missing part takes the focus.
+- The device keeps the form under `aeolus.project` until the daemon has accepted
+  it. A place that is no longer in the list becomes a typed directory. So does
+  the directory that an older app has kept.
+- A project that is folded unfolds for the conversation that begins in it.
+- Without `general` in `features.projects` the form and the list offer nothing
+  for General. Without `directories` another folder is only a field. If there is
+  nothing to choose between, only that field shows.
 
 ## Messages on their way
 

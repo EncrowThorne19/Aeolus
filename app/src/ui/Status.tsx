@@ -1,6 +1,6 @@
 import { useCallback, useSyncExternalStore } from "react";
 import { AppState, View } from "react-native";
-import { age, duration } from "../../../client/model.js";
+import { age, duration, since as brief } from "../../../client/model.js";
 import { number } from "../../../client/text.js";
 import { useCover, useCovered } from "./cover";
 import { useReducedMotion } from "./motion";
@@ -64,29 +64,59 @@ export function Spinner(props: {
   );
 }
 
-// One timer moves every clock. It rests while none is on the screen.
-const clocks = new Set<() => void>();
-let timer: ReturnType<typeof setInterval> | undefined;
-function subscribe(clock: () => void) {
-  clocks.add(clock);
-  timer ??= setInterval(() => {
-    if (AppState.currentState !== "background")
-      for (const clock of [...clocks]) clock();
-  }, 1000);
-  return () => {
-    clocks.delete(clock);
-    if (clocks.size) return;
-    clearInterval(timer);
-    timer = undefined;
+// One timer moves every clock of a kind. It rests while none is on the screen.
+function timers(period: number) {
+  const clocks = new Set<() => void>();
+  let timer: ReturnType<typeof setInterval> | undefined;
+  return (clock: () => void) => {
+    clocks.add(clock);
+    timer ??= setInterval(() => {
+      if (AppState.currentState !== "background")
+        for (const clock of [...clocks]) clock();
+    }, period);
+    return () => {
+      clocks.delete(clock);
+      if (clocks.size) return;
+      clearInterval(timer);
+      timer = undefined;
+    };
   };
+}
+const seconds = timers(1000);
+/** For what counts minutes. It is late by this much at most. */
+const minutes = timers(15_000);
+
+/**
+ * In the app a clock rests below a sheet too. The page there is one picture,
+ * and a single clock that goes on would have all of it drawn again while a
+ * sheet moves.
+ */
+function useResting(subscribe: typeof seconds) {
+  const cover = useCover();
+  return useCallback(
+    (tell: () => void) => {
+      if (!nativeDriver) return subscribe(tell);
+      const tick = () => {
+        if (!cover.get()) tell();
+      };
+      const offs = [subscribe(tick), cover.subscribe(tick)];
+      return () => offs.forEach((off) => off());
+    },
+    [cover, subscribe],
+  );
+}
+
+/** How long ago `at` was, for the end of a row. It repaints with the text. */
+export function useSince(at?: number) {
+  const read = () => (at ? brief(Date.now() - at) : undefined);
+  const run = useResting(minutes);
+  return useSyncExternalStore(at ? run : still, read, read);
 }
 
 /**
  * A running time that repaints only itself. `since` is when the clock
  * started and `elapsed` what earlier intervals add, both in milliseconds.
  * Without `since` it stands still. With `ago` it tells how long that was ago.
- * In the app it rests below a sheet too. The page there is one picture, and a
- * single clock that goes on would have all of it drawn again while a sheet moves.
  */
 export function Elapsed(
   props: { since?: number; elapsed?: number; ago?: boolean } & Pick<
@@ -96,18 +126,7 @@ export function Elapsed(
 ) {
   const styles = useStyles();
   const { since, elapsed = 0, kind = "small", tone } = props;
-  const cover = useCover();
-  const run = useCallback(
-    (tell: () => void) => {
-      if (!nativeDriver) return subscribe(tell);
-      const tick = () => {
-        if (!cover.get()) tell();
-      };
-      const offs = [subscribe(tick), cover.subscribe(tick)];
-      return () => offs.forEach((off) => off());
-    },
-    [cover],
-  );
+  const run = useResting(seconds);
   const read = () =>
     (props.ago ? age : duration)(
       elapsed + (since ? Math.max(0, Date.now() - since) : 0),

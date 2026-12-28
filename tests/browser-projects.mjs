@@ -235,6 +235,10 @@ async function workers(browser, f, listen, width) {
     readFileSync(f.dir + "/state/web.token", "utf8").trim(),
   );
   await go("new-project");
+  // Leave the folder browser and type the directory.
+  await item("place-other").click();
+  await item("folder-use").waitFor();
+  await page.keyboard.press("Escape");
   await item("project-cwd").fill(f.cwd);
   await item("project-title").fill("Reader " + width);
   await item("project-text").fill("select");
@@ -551,12 +555,11 @@ async function workers(browser, f, listen, width) {
     s.runs.some((r) => r.parent === solo.runId && r.slotWait === "account"),
   );
   assert(!held.runs.find((r) => r.parent === solo.runId).attempt);
-  // The same directory can have several sessions, including one
-  // currently visible only as a notification in the navigation list.
+  // The same directory can have several sessions, and it has a heading.
   const choose = async (path, title = "") => {
     if (narrow) await openDrawer(page);
     await item("project-list")
-      .locator(`[role=button][title*="${path}"]`)
+      .locator(`[data-testid^="subject-"][title*="${path}"]`)
       .filter({ hasText: title })
       .first()
       .click();
@@ -568,10 +571,7 @@ async function workers(browser, f, listen, width) {
     .waitFor();
   await sidebar(async (list) =>
     assert.equal(
-      await list
-        .getByText("Running", { exact: true })
-        .locator("..")
-        .innerText(),
+      await list.getByTestId("summary-running").innerText(),
       "Running\n1",
     ),
   );

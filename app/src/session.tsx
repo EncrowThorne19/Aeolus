@@ -10,12 +10,19 @@ import {
 } from "react";
 import { parseAddress } from "../../client/address.js";
 import { move, resting } from "../../client/archive.js";
-import { commands, type Outcome as Result } from "../../client/commands.js";
+import {
+  commands,
+  refusal,
+  type Outcome as Result,
+} from "../../client/commands.js";
 import type { Request } from "../../client/compose.js";
 import { connection, ConnectionError } from "../../client/connection.js";
+import { delegationSwitch } from "../../client/delegation.js";
 import { drafts, type Sent } from "../../client/draft.js";
+import { folding } from "../../client/grouping.js";
 import type { problems } from "../../client/labels.js";
 import { liveTurns } from "../../client/live.js";
+import type { Anchor } from "../../client/menu.js";
 import { title } from "../../client/model.js";
 import { positions } from "../../client/position.js";
 import { usageLayout, type UsageLayout } from "../../client/preferences.js";
@@ -52,9 +59,15 @@ export type Sheets = {
   ArchivedConversation: { subject: string };
   /** `id` of an inbox item */
   Decision: { id: string };
+  /** `entry` is where its row leads and `at` where the menu opens. */
+  ConversationMenu: { subject: string; entry?: string; at?: Anchor };
   ConversationSettings: { subject: string };
   DeleteConversation: { subject: string };
-  NewProject: {};
+  /** `choose` gets the folder. `at` is where the browser begins. */
+  Folders: { at?: string; choose: (path: string) => void };
+  /** `place` is the key of the project that it begins in. */
+  NewProject: { place?: string };
+  Rename: { subject: string };
   Search: {};
   Usage: {};
   /** `run` and the attempt it showed when it was opened */
@@ -90,6 +103,8 @@ export type View = {
   sent: Record<string, Sent>;
   /** How Usage lists its sources, on every client of the daemon. */
   usageLayout: UsageLayout;
+  /** The projects of this daemon that show only their heading here. */
+  folded: string[];
   /** The language of tr(). Changing it draws every screen again. */
   language: string;
   preferences: { theme: Theme; language: Language; keys: boolean };
@@ -155,6 +170,7 @@ function createSession() {
     online: false,
     sent: {},
     usageLayout: "overview",
+    folded: [],
     language: "en",
     preferences: {
       theme: preference("theme", ["system", "light", "dark"]),
@@ -208,6 +224,8 @@ function createSession() {
     drafts: ReturnType<typeof drafts>;
     places: ReturnType<typeof positions>;
     layout: ReturnType<typeof usageLayout>;
+    folds: ReturnType<typeof folding>;
+    switches: Map<string, ReturnType<typeof delegationSwitch>>;
   };
   let live: Live | undefined;
   // Beside the view, so that nothing but a block of the console is drawn when
@@ -303,6 +321,8 @@ function createSession() {
                 online: () => live?.client === client && view.get().online,
                 changed: (layout) => update({ usageLayout: layout }),
               }),
+              folds: folding(own),
+              switches: new Map(),
             };
             // The connection before this one can have changed them since.
             messages.load();
@@ -317,6 +337,7 @@ function createSession() {
               online: true,
               sent: messages.sent(state),
               usageLayout: live.layout.follow(state),
+              folded: live.folds.follow(state),
               problem: undefined,
             });
             end({ connected: true });
@@ -346,6 +367,7 @@ function createSession() {
             online: true,
             sent: messages.sent(state),
             usageLayout: layout,
+            folded: live.folds.follow(state),
             problem: undefined,
             ...(gone && { ...root, entry: undefined }),
             ...(sinks && { float: undefined }),
@@ -454,6 +476,14 @@ function createSession() {
     else toast(tr("Restored") + " · " + title(view.get().state, subject));
     return true;
   }
+  /** See actions.delegation(). */
+  function delegation(subject: string) {
+    const { switches } = live!;
+    const change = switches.get(subject) ?? delegationSwitch(subject);
+    switches.set(subject, change);
+    return change;
+  }
+
   /** See actions.open(). */
   function open(subject: string, entry?: string, visit = false) {
     const next: Place = { page: "chat", subject };
@@ -593,6 +623,34 @@ function createSession() {
         });
       },
       restore,
+      /**
+       * The switch of a conversation of the snapshot. Its menu and its settings
+       * have the same one, so that neither sends a change that is on its way.
+       */
+      delegation,
+      /** Turn it and resolve with what went wrong. Its views draw themselves. */
+      async delegate(subject: string) {
+        const target = live;
+        if (!target) return;
+        const { state } = view.get();
+        const change = delegation(subject);
+        const request = change.begin(state, view.get().online, newRequestId);
+        if (!request) return;
+        update({});
+        await target.client.api(change.path, request).then(
+          (receipt) => change.accept(view.get().state, receipt),
+          (error) => change.fail(view.get().state, refusal(error)),
+        );
+        if (live !== target) return;
+        update({});
+        return change.describe(view.get().state, true).note;
+      },
+      /** Nothing shows it any more. What it said before is over then. */
+      undelegate(subject: string) {
+        const change = live?.switches.get(subject);
+        change?.observe(view.get().state);
+        if (!change?.busy()) live?.switches.delete(subject);
+      },
       /** Fold every turn of the console, or unfold them. */
       fold: (folded: boolean) => update({ fold: { folded, seq: ++count } }),
       /** Show a page. It closes the drawer and every sheet. */
@@ -603,16 +661,40 @@ function createSession() {
         way.clear();
         update({ ...home, returned: true });
       },
-      /** Show a sheet above the others. It closes the drawer. */
+      /**
+       * Show a sheet above the others. The first one closes the drawer, unless
+       * over() has put it there.
+       */
       show<Name extends keyof Sheets>(
         name: Name,
         ...[params]: {} extends Sheets[Name] ? [Sheets[Name]?] : [Sheets[Name]]
       ) {
+        const { drawer, sheets } = view.get();
         const next = sheet(name, (params ?? {}) as Sheets[Name]);
-        update({ drawer: undefined, sheets: [...view.get().sheets, next] });
+        update({
+          drawer: sheets.length ? drawer : undefined,
+          sheets: [...sheets, next],
+        });
+      },
+      /**
+       * Show the menu of a row, or what is known of an archived conversation.
+       * The list below stays, also if it is in a drawer.
+       */
+      over(params: Sheets["ConversationMenu"]) {
+        const { sheets, state } = view.get();
+        const { subject } = params;
+        if (sheets.at(-1)?.name === "ConversationMenu") return;
+        const next = resting(state, subject)
+          ? sheet("ArchivedConversation", { subject })
+          : sheet("ConversationMenu", params);
+        update({ sheets: [...sheets, next] });
       },
       hide: (key: number) =>
         update({ sheets: view.get().sheets.filter((s) => s.key !== key) }),
+      /** Fold a project of the list on this device, or unfold it. */
+      foldProject(key: string, hidden: boolean) {
+        if (live) update({ folded: live.folds.fold(key, hidden) });
+      },
       /** Show the projects or the activity of a phone, or its console. */
       tab: (tab?: "left" | "right") => update({ tab }),
       /** Open a side panel that is a drawer at this width, or close it. */

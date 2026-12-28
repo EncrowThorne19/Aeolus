@@ -92,9 +92,11 @@ even if no reference survives in the global transcript.
 
 Pi interprets intent and identifies path boundaries. The router checks
 the structured proposal against the user's message and the candidates
-available to that turn. New project work enters through the console or
-`aeolus ask`. Clients can send follow-ups directly to an existing subject
-by ID.
+available to that turn. New work enters through the console or `aeolus ask`, or
+as a [new conversation](specs/07-event-delivery.md#explicit-project-creation) of
+a client, in a project directory or in
+[General](specs/09-workspaces.md#general). Clients can send follow-ups directly
+to an existing subject by ID.
 
 The dispatcher creates or resumes a subject, checks the workspace, and
 records the attempt before launching a worker. A running architect can

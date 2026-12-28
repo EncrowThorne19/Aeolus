@@ -953,7 +953,7 @@ const cases = {
       const tabbed = await tabs();
       // A count of 0 is no stop, neither for these keys nor for the tab key.
       const empty = await item("panel-left")
-        .getByLabel(/^(Needs you|Unread) 0$/)
+        .getByLabel(/^(Needs you|Unread|Running) 0$/)
         .evaluateAll((nodes) => nodes.map((node) => node.dataset.testid));
       assert(empty.includes("summary-unread"));
       const first = [
@@ -964,7 +964,7 @@ const cases = {
       ].filter((id) => !empty.includes(id));
       assert.deepEqual(all.slice(0, first.length + 1), [
         ...first,
-        all.find((id) => /^(notice|subject)-/.test(id)),
+        all.find((id) => /^(notice-|group-\/)/.test(id)),
       ]);
       assert(!tabbed.some((id) => empty.includes(id)));
       assert.deepEqual(all.slice(-2), ["usage-link", "settings-link"]);
@@ -1258,7 +1258,7 @@ const cases = {
       const response = await route.fetch({ url });
       const json = await response.json();
       for (let i = 0; i < 600; i++)
-        json.state.subjects.unshift({
+        json.state.subjects.push({
           id: "many" + i,
           title: "Project " + i,
           cwd: "/work/many",
@@ -1520,8 +1520,14 @@ const cases = {
     await reach("subject-gone");
     const after = await item("subject-gone").evaluate((row) => {
       const all = [...row.closest("#panel-left").querySelectorAll("button")];
-      return all[all.indexOf(row) + 1].dataset.testid;
+      const { testid } = all[all.indexOf(row) + 1].dataset;
+      return testid.startsWith("more-")
+        ? all[all.indexOf(row) + 2].dataset.testid
+        : testid;
     });
+    // The button for its menu has the focus and goes with it.
+    await page.keyboard.press("Tab");
+    await at("more-subject-gone");
     data.detach("gone");
     await ui.gone("subject-gone");
     await at(after);

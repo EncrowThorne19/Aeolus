@@ -65,6 +65,13 @@ export function folder(cwd) {
   return cwd?.split("/").filter(Boolean).at(-1);
 }
 /**
+ * Where a conversation works, in a word or two. One in General has a folder of
+ * its own, whose name is a date and a number.
+ * @param {{ general?: boolean, cwd?: string }} [subject]
+ */
+export const place = (subject) =>
+  subject?.general ? tr("General") : folder(subject?.cwd);
+/**
  * The selected level for this architect. A preference for a previous
  * architect does not follow a handoff to a different one.
  * @param {State} state
@@ -674,12 +681,8 @@ export function duration(ms) {
     .filter(Boolean)
     .join(" ");
 }
-/**
- * How long something is over, in one unit. It changes less often than a
- * running time, so a line that shows it stays calm.
- * @param {number} ms
- */
-export function age(ms) {
+/** Whole days, hours, minutes or seconds. @param {number} ms */
+function span(ms) {
   const s = Math.max(0, Math.floor(ms / 1000));
   const [unit, label] =
     s >= 86400
@@ -689,8 +692,20 @@ export function age(ms) {
         : s >= 60
           ? [60, "m"]
           : [1, "s"];
-  return Math.floor(s / Number(unit)) + label + " " + tr("ago");
+  return Math.floor(s / Number(unit)) + label;
 }
+/**
+ * How long something is over, in one unit. It changes less often than a
+ * running time, so a line that shows it stays calm.
+ * @param {number} ms
+ */
+export const age = (ms) => span(ms) + " " + tr("ago");
+/**
+ * The same at the end of a row. It does not count seconds, so a list of them
+ * changes once a minute at most.
+ * @param {number} ms
+ */
+export const since = (ms) => (ms < 60_000 ? "<1m" : span(ms));
 /** @param {{ type?: string, unit?: string, total?: number, remaining?: number }} item */
 export function remaining({ type, unit = "", total = 0, remaining }) {
   if (

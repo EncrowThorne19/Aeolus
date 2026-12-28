@@ -4,7 +4,7 @@ The desktop and phone views share the terminal's daemon. Closing a browser
 leaves work running. Open **Projects** on a phone to find a conversation,
 or pick one from the sidebar on a desktop.
 
-An empty console offers **New project** and **Search**. You can also
+An empty console offers **New conversation** and **Search**. You can also
 type your first message directly. A connection indicator stays in the
 activity panel or beside the conversation. If the connection drops,
 the browser keeps trying. Choose **Reconnect** to try sooner. It checks
@@ -14,10 +14,31 @@ The sidebar counts **Needs you** and **Unread** separately. Select either
 count to expand its notices in place or **Inbox** for the full list,
 including ignored decisions. A count of 0 has nothing to expand. A group
 closes with its last notice and stays closed when a new one arrives.
-Beside a project, select the question mark to answer a question or the
-blue dot to visit an unread reply. A project keeps its place in
-**Running**, **Waiting** or **Idle** while it has notices.
+**Running** counts the work in progress. While the Activity panel is closed,
+select it to open that.
+
+Your conversations stand under their projects. A project is a directory on the
+daemon host, and the one with the latest activity comes first. Conversations
+without a project stand under **General** below them. Select the name of a
+project to fold it. The browser remembers that. The plus beside the name
+[starts a conversation](#start-a-conversation) there. Inside a project the
+conversations that wait for you come first, then the ones at work, then the
+latest. Each shows its title with the time since its last activity, and below
+that the current step or the last message. **Can delegate** or **No
+delegation** says whether [its architect may start
+jobs](delegation.md#turn-delegation-off-for-one-conversation). Beside a
+conversation, select the question mark to answer a question or the
+blue dot to visit an unread reply.
 A new reply and work in progress can belong to the same conversation.
+
+Right-click a conversation for its menu, or select the three dots that show on
+its row. From there you can [rename](#rename-a-conversation) it, turn its
+[delegation](#configure-a-conversation) on or off, open its settings, mark its
+replies as read, stop its task, start another conversation in the same project,
+archive or delete it, all without opening it. With the keyboard press the menu
+key or Shift+F10, and on a touchscreen keep your finger on the row. The results
+of the search and the cards under Activity have the same menu.
+
 On short screens, **Usage**, **Settings** and the light or dark mode switch
 share a row. When only their icons fit, hover to see their names.
 
@@ -32,9 +53,9 @@ Its details can also stop or redirect the work and lead to its conversation.
 The clock at the top of the panel and **Actions → Activity history** open older
 runs. It starts with the latest 20 and adds older ones as you scroll. Use
 Ctrl+K or Command+K to find a title, directory or message. The search begins
-with the projects you used last. After typing, choose **All**, **Projects**
-or **Messages**. The arrow keys move through the results and Enter in the
-field opens the first one. Clear the search to return to recent projects.
+with the conversations you used last. After typing, choose **All**,
+**Conversations** or **Messages**. The arrow keys move through the results and Enter in the
+field opens the first one. Clear the search to return to recent conversations.
 
 The browser's Back and Forward buttons move between the places you opened, and
 a conversation [continues where you left it](#continue-reading). Back closes an
@@ -269,10 +290,8 @@ settings.
   Existing console
   management operations, such as renaming or archiving a conversation,
   still follow the daemon's confirmation rules.
-- **New project** requires a directory on the daemon host and an initial
-  message. Below the field it offers directories that already have a
-  project. Select an architect to see its configured model. Choose a
-  supported reasoning level or keep the configured default. Later sends
+- **New conversation** asks where to work and for a first message. See
+  [start a conversation](#start-a-conversation). Later sends
   cannot override the model. The editor shows the running model or
   the [next configured model](configuration.md#per-architect-models) when
   idle. The actions menu shows it too and can request session rotation.
@@ -476,7 +495,8 @@ dialog or a question is open, only its own keys and buttons work.
   open page. If a project is open above the console, it closes.
 - While a row of that list has a frame, `j` and `k` move through the list, from
   **Console** to **Settings**. On a phone these two are not in the list. You
-  can stop on an Inbox count above 0 and on the notice beside a project. The
+  can stop on an Inbox count above 0, on the heading of a project and on the
+  notice beside a conversation. Enter on a heading folds the project. The
   arrow keys work even with the single keys off. Press `i` to write. Escape
   closes the list on a narrow window or returns to the messages beside an open
   panel.
@@ -484,9 +504,11 @@ dialog or a question is open, only its own keys and buttons work.
   the open project it goes back to the messages. `e` leads to the list again.
   After a project above the console, you are back on its row. With the single
   keys off, the frame stays on the row.
-- A project keeps the focus as it moves from Running to Idle. A new
+- The tab key leads from the row of a conversation to the three dots for its
+  menu. The menu key and Shift+F10 open the menu too.
+- A conversation keeps the focus as it moves to another place. A new
   notice appears beside it. When a focused notice disappears, the frame
-  goes to another row of the same project or to a neighboring row.
+  goes to another row of the same conversation or to a neighboring row.
 
 **Settings → General → Single-key shortcuts** turns off every key without Ctrl.
 The browser remembers the choice, also after you sign out. Turn the keys off if
@@ -598,9 +620,45 @@ it reads **Not configured** and cannot be turned on.
 Below it, **Activity history** lists the runs of this conversation. **Rotate
 session** starts a new native session at the next idle point and asks first.
 
-In the sidebar an amber **−** means executor jobs are off for that
-conversation. **◒** means earlier jobs are finishing. With an older daemon
-that has no such setting, the button and the menu entry are hidden.
+In the sidebar **No delegation** means executor jobs are off for that
+conversation. **Finishing jobs** means earlier jobs are finishing. With an older
+daemon that has no such setting, the button and the menu entry are hidden.
+
+## Start a conversation
+
+Select **New conversation** at the top of the sidebar, the plus beside a project
+or **New conversation in this project** in the menu of a conversation. The last
+two choose the project for you. Otherwise choose where the agent works:
+
+- **General** is for work that needs no project files, such as a question or a
+  plan. The conversation gets a [folder of its
+  own](configuration.md#conversations-without-a-project).
+- One of your projects. The five with the latest activity are there at once, and
+  **Show all** adds the others.
+- **Another folder** lists the folders on the daemon host, beginning in your home
+  directory. Select a folder to look into it, or a part of the path to go back
+  up. **New folder** makes one there. **Use this folder** takes the open one. You
+  can also close the list and type the path. Hidden folders are not listed, and
+  a typed path reaches them.
+
+Then write the first message. The title is optional. Select an architect to see
+its configured model. Choose a supported reasoning level or keep the configured
+default.
+
+The browser keeps the form until the daemon has accepted it, also when you close
+it. If the daemon cannot use the directory, the form says why. An older daemon
+offers your projects and the field for a path, but no folders and no General.
+
+## Rename a conversation
+
+Select **Rename** in the menu of the conversation, or the pen beside the title in
+its settings. Enter a title of up to 80 characters and select **Save**. Your
+title stays until you change it. If the daemon refuses it, the dialog says why
+and keeps your text.
+
+Aeolus chooses the titles of all other conversations. To return to that, select
+**Use an automatic name**. The present title stays until a new one arrives. With
+an older daemon that cannot rename, both entries are missing.
 
 ## Archive a conversation
 

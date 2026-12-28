@@ -1,9 +1,8 @@
-import { useEffect, useReducer, useState, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { View } from "react-native";
 import { archivable } from "../../../client/archive.js";
 import { deletable } from "../../../client/deletion.js";
-import { refusal } from "../../../client/commands.js";
-import { delegationSwitch } from "../../../client/delegation.js";
+import { renamable } from "../../../client/rename.js";
 import {
   configurable,
   facts,
@@ -11,19 +10,20 @@ import {
   rotation,
 } from "../../../client/navigation.js";
 import { tr } from "../../../client/text.js";
-import { newRequestId } from "../platform";
 import { useActions, useSession } from "../session";
 import {
   AgentMark,
   Button,
   Dot,
   Icon,
+  IconButton,
   Sheet,
   Switch,
   Text,
   themed,
 } from "../ui";
 import { useFirst } from "./ConversationDevice";
+import { useDelegation } from "./useDelegation";
 
 /** What a conversation runs with and has done, what it may do, and its end. */
 export function ConversationSettings(props: {
@@ -32,20 +32,17 @@ export function ConversationSettings(props: {
 }) {
   const { subject, close } = props;
   const styles = useStyles();
-  const { api, archive, perform, show, state } = useActions();
-  const [change] = useState(() => delegationSwitch(subject));
-  const [, repaint] = useReducer((n: number) => n + 1, 0);
-  const online = useSession((s) => s.online);
+  const { archive, perform, show } = useActions();
+  const { look, toggle } = useDelegation(subject);
   const view = useSession(({ state, online }) => {
     if (!configurable(state, subject)) return;
-    // Settles only what this snapshot already contains. It may run again.
-    change.observe(state);
     return {
       ...facts(state, subject),
       working: header(state, "chat", subject).working,
-      delegation: change.describe(state, online),
+      delegation: look(state, online),
       archivable: archivable(state, subject),
       deletable: deletable(state, subject),
+      renamable: renamable(state, subject),
     };
   });
   useEffect(() => {
@@ -55,16 +52,6 @@ export function ConversationSettings(props: {
   const { on, enabled, label, effect, note } = view.delegation;
   const rotate = tr("Rotate session");
 
-  async function toggle() {
-    const request = change.begin(state(), online, newRequestId);
-    if (!request) return;
-    repaint();
-    await api(change.path, request).then(
-      (receipt) => change.accept(state(), receipt),
-      (error) => change.fail(state(), refusal(error)),
-    );
-    repaint();
-  }
   return (
     <Sheet title={tr("Conversation settings")} onClose={close}>
       <View style={styles.intro}>
@@ -86,6 +73,16 @@ export function ConversationSettings(props: {
             <Text kind="small" tone="green">
               {tr("Running")}
             </Text>
+          </View>
+        )}
+        {view.renamable && (
+          <View style={styles.rename}>
+            <IconButton
+              id="rename"
+              icon="pen"
+              label={tr("Rename")}
+              onPress={() => show("Rename", { subject })}
+            />
           </View>
         )}
       </View>
@@ -181,6 +178,8 @@ const useStyles = themed((c) => ({
     alignItems: "center",
     gap: 5,
   },
+  // Its icon is below the one that closes the sheet.
+  rename: { marginRight: -12 },
   facts: { backgroundColor: c.raised, paddingHorizontal: 16, borderRadius: 20 },
   fact: {
     minHeight: 50,

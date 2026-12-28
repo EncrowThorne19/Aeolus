@@ -46,55 +46,145 @@ const current = (groups: any[]) =>
 const counters = ([inbox]: any[]) =>
   inbox.counts.map((c: any) => [c.key, c.count, c.opens]);
 
-test("the drawer groups conversations and hides an empty waiting group", () => {
+test("the drawer shows each project with what its conversations do", () => {
   const state = snapshot({
-    runs: [run("one"), run("two", { status: "waiting_quota" })],
+    runs: [
+      run("one", { activity: { current: "Reading the parser" } }),
+      run("two", { status: "waiting_quota" }),
+    ],
     inbox: [notice("one"), notice("two", { muted: true })],
   });
-  const groups = web.sidebar(state, "chat", "main");
+  Object.assign(state.subjects[0], {
+    key: "/work/shop",
+    last: { at: 5, text: "The **check** passed" },
+  });
+  Object.assign(state.subjects[2], { key: "/work/shop", last: { at: 9 } });
+  const groups = web.sidebar(state, "chat", "three");
   assert.deepEqual(
-    groups.map((g: any) => [g.key, g.count, g.rows.map((r: any) => r.key)]),
+    groups.map((g: any) => [
+      g.key,
+      g.kind,
+      g.label,
+      g.count,
+      g.rows.map((r: any) => r.key),
+    ]),
     [
-      ["inbox", "1", ["notice-note-one"]],
-      ["running", "1", ["subject-one"]],
-      ["waiting", "1", ["subject-two"]],
-      ["idle", "1", ["subject-three"]],
+      ["inbox", "inbox", "Inbox", "1", ["notice-note-one"]],
+      ["/work/shop", "project", "shop", "2", ["subject-one", "subject-three"]],
+      ["/work/two", "project", "two", "1", ["subject-two"]],
     ],
   );
-  assert.deepEqual(groups[1].rows[0].status, {
-    label: "Running",
-    waiting: false,
-    reason: undefined,
-  });
-  assert.deepEqual(groups[2].rows[0].status, {
+  const [, shop, two] = groups;
+  const [one, three] = shop.rows;
+  assert.deepEqual(
+    [shop.hint, shop.current, shop.mark.key],
+    ["/work/shop", true, "unread"],
+  );
+  assert.deepEqual([two.current, two.mark], [false, undefined]);
+  assert.deepEqual(one.status, { label: "Running", waiting: false });
+  assert.equal(one.at, 5);
+  assert.deepEqual(
+    [three.text, three.at, three.status],
+    [undefined, 9, undefined],
+  );
+  // Why it waits stands in the row, not only in its label.
+  assert.equal(two.rows[0].text, "Waiting for quota");
+  assert.deepEqual(two.rows[0].status, {
     label: "Waiting for quota",
     waiting: true,
-    // Stands in the row, not only in its label.
-    reason: "Waiting for quota",
   });
+  assert.equal(
+    web.described(two.rows[0], "2h"),
+    "Project two · Waiting for quota · Can delegate · 2h ago · /work/two",
+  );
+  assert.deepEqual(counters(groups), [
+    ["needs", "0", false],
+    ["unread", "1", true],
+    ["running", "1", true],
+  ]);
   const quiet = web.sidebar(snapshot({ subjects: [] }), "inbox", "main");
   assert.deepEqual(
-    quiet.map((g: any) => [g.key, g.count, g.empty]),
+    quiet.map((g: any) => [g.key, g.label, g.count, g.empty]),
     [
-      ["inbox", "0", undefined],
-      ["running", "0", "No active work"],
-      ["idle", "0", "No idle sessions"],
+      ["inbox", "Inbox", "0", undefined],
+      ["", "", "0", "No conversations yet"],
     ],
   );
   assert.deepEqual(counters(quiet), [
     ["needs", "0", false],
     ["unread", "0", false],
+    ["running", "0", false],
   ]);
   // A client that waits for its quota has not stopped, but it does not work.
-  const [, running] = web.sidebar(
+  const [, retry] = web.sidebar(
     snapshot({
       runs: [run("one", { nativeQuotaRetryAt: Date.now() + 60000 })],
     }),
     "chat",
     "main",
   );
-  assert.equal(running.rows[0].status.waiting, true);
-  assert.match(running.rows[0].status.reason, /^Client retry at /);
+  assert.equal(retry.rows[0].status.waiting, true);
+  assert.match(retry.rows[0].text, /^Client retry at /);
+});
+
+test("the second line says what matters most now", () => {
+  const last = { at: 1, text: "The **check** passed" };
+  const line = (change: object, subject: object = { last }) => {
+    const state = snapshot(change);
+    Object.assign(state.subjects[0], subject);
+    return web.sidebar(state, "chat", "main")[1].rows[0].text;
+  };
+  const working = { runs: [run("one")] };
+  const asks = notice("one", { needs: true, questionId: "q", text: "Which?" });
+  assert.equal(line({}), "The check passed");
+  assert.equal(line(working), "Running");
+  assert.equal(line({ ...working, inbox: [asks] }), "Which?");
+  // The user ignores the question, so it is not what matters.
+  assert.equal(line({ inbox: [{ ...asks, muted: true }] }), "The check passed");
+  // A new message counts less than what its turn came to.
+  assert.equal(line({ inbox: [notice("one")] }), "The check passed");
+  assert.equal(line({ inbox: [notice("one")] }, {}), "Done");
+  assert.equal(line({}, {}), undefined);
+});
+
+test("a folded project hides its rows and tells what is among them", () => {
+  const state = snapshot({ runs: [run("three")] });
+  for (const s of state.subjects) s.key = "/work/shop";
+  const shown = (inbox: object[], folded = ["/work/shop"]) => {
+    const groups = web.sidebar({ ...state, inbox }, "chat", "main");
+    return web.withInbox(groups, "needs", folded);
+  };
+  const asks = notice("two", { needs: true, questionId: "q" });
+  const [inbox, shop] = shown([notice("one"), asks]);
+  assert.deepEqual([shop.folded, shop.data, shop.count], [true, [], "3"]);
+  assert.deepEqual(shop.mark, { key: "question", label: "Needs you" });
+  // Its decision stays within reach.
+  assert.deepEqual(
+    inbox.data.map((r: any) => r.key),
+    ["peek-notice-note-two"],
+  );
+  const mark = (inbox: object[]) => shown(inbox)[1].mark.key;
+  assert.equal(mark([notice("one")]), "unread");
+  assert.equal(mark([]), "running");
+  assert.equal(mark([notice("one", { needs: true })]), "alert");
+  const [, open] = shown([], []);
+  assert.deepEqual([open.folded, open.data.length], [false, 3]);
+});
+
+test("the headings where a conversation can begin offer one", () => {
+  const starts = (projects?: string[]) => {
+    const state = snapshot({ features: { projects } });
+    state.subjects[0].general = true;
+    delete state.subjects[1].cwd;
+    return web
+      .sidebar(state, "chat", "main")
+      .filter((group: any) => group.starts)
+      .map((group: any) => group.key);
+  };
+  const project = snapshot().subjects[2].cwd;
+  assert.deepEqual(starts(["general"]), [project, "general"]);
+  // An older daemon has no General, and nobody knows a missing directory.
+  assert.deepEqual(starts(), [project]);
 });
 
 test("one row at most is current, and never outside the chat", () => {
@@ -136,26 +226,27 @@ test("a project keeps its place and a separate shortcut as its inbox changes", (
     ],
     runs: [run("one", { status: "waiting" })],
   });
-  const [inbox, , waiting, idle] = web.sidebar(state, "chat", "one");
+  const [inbox, one, two, three] = web.sidebar(state, "chat", "one");
   assert.deepEqual(
     inbox.counts.map((c: any) => [c.key, c.count]),
     [
       ["needs", "1"],
       ["unread", "2"],
+      ["running", "0"],
     ],
   );
-  assert.deepEqual(waiting.rows[0].open, { id: "one" });
-  assert.equal(waiting.rows[0].shortcut.question, request);
+  assert.deepEqual(one.rows[0].open, { id: "one" });
+  assert.equal(one.rows[0].shortcut.question, request);
   assert.deepEqual(
-    idle.rows.map((r: any) => [r.open.id, r.shortcut?.key]),
+    [two, three].map(({ rows: [r] }) => [r.open.id, r.shortcut?.key]),
     [
-      ["three", undefined],
       ["two", "notice-note-two"],
+      ["three", undefined],
     ],
   );
   state.inbox = [notice("one")];
-  const [newInbox, , same] = web.sidebar(state, "chat", "one");
-  assert.equal(same.rows[0].key, waiting.rows[0].key);
+  const [newInbox, same] = web.sidebar(state, "chat", "one");
+  assert.equal(same.rows[0].key, one.rows[0].key);
   assert.equal(same.rows[0].shortcut.key, "notice-note-one");
   assert.equal(newInbox.counts[0].count, "0");
 });
@@ -187,25 +278,32 @@ test("console decisions, further replies and removed projects have a direct inbo
   assert.deepEqual(counters(groups), [
     ["needs", "1", true],
     ["unread", "3", true],
+    ["running", "0", false],
   ]);
 });
-test("projects with the same title show their folder", () => {
-  const state = snapshot();
+test("equal titles are told apart where they meet", () => {
+  const state = snapshot({ inbox: [notice("one"), notice("two")] });
   state.subjects[2].title = "Project one";
-  const folders = () =>
+  const apart = () =>
     web
-      .sidebar(state, "chat", "main")[2]
-      .rows.map((r: any) => [r.key, r.folder]);
-  assert.deepEqual(folders(), [
-    ["subject-three", "three"],
-    ["subject-two", undefined],
-    ["subject-one", "one"],
+      .sidebar(state, "chat", "main")
+      .map((g: any) => g.rows.map((r: any) => r.apart));
+  // The heading says enough in the list. An item of the inbox has none.
+  assert.deepEqual(apart(), [
+    ["one", undefined],
+    [undefined],
+    [undefined],
+    [undefined],
   ]);
-  // The same folder would not tell them apart.
-  state.subjects[2].cwd = "/other/one";
-  assert.deepEqual(
-    folders().map(([, folder]: any) => folder),
-    [undefined, undefined, undefined],
+  state.subjects[2].cwd = "/work/one";
+  assert.deepEqual(apart(), [
+    ["one", undefined],
+    ["one", "three"],
+    [undefined],
+  ]);
+  assert.match(
+    web.described(web.sidebar(state, "chat", "main")[1].rows[1]),
+    /^Project one · three · /,
   );
 });
 
@@ -214,20 +312,24 @@ test("a notice opens its question or visits its entry", () => {
     web.sidebar(snapshot({ inbox: [notice("one", change)] }), "chat", "main")[0]
       .rows[0];
   const unread = row({ text: " All\n done " });
-  assert.equal(unread.label, "Unread · Project one");
+  assert.equal(
+    web.described(unread),
+    "Unread · Project one · All done · /work/one",
+  );
   assert.equal(unread.question, undefined);
   assert.deepEqual(unread.open, { id: "one", entry: "note-one", visit: true });
-  assert.deepEqual(unread.notice, { mark: "unread", text: "All done" });
+  assert.deepEqual(unread.notice, { mark: "unread", label: "Unread" });
+  assert.equal(unread.text, "All done");
   const asked = { needs: true, questionId: "q" };
-  assert.equal(row(asked).label, "Needs you · Project one");
+  assert.match(web.described(row(asked)), /^Needs you · Project one · /);
   assert.equal(row(asked).notice.mark, "question");
   assert.equal(row(asked).question.questionId, "q");
   // A decision that needs more than an answer opens the conversation.
   assert.equal(row({ ...asked, requiresResolution: true }).question, undefined);
-  assert.deepEqual(row({ needs: true, text: undefined }).notice, {
-    mark: "alert",
-    text: "Needs you",
-  });
+  const bare = row({ needs: true, text: undefined });
+  assert.deepEqual(bare.notice, { mark: "alert", label: "Needs you" });
+  assert.equal(bare.text, "Needs you");
+  assert.equal(web.described(bare), "Needs you · Project one · /work/one");
   const [idle] = web.sidebar(snapshot(), "chat", "main").at(-1).rows;
   assert.deepEqual(idle.open, { id: "three" });
   const [gone] = web.sidebar(
@@ -333,26 +435,6 @@ test("the panel, its button and the window count the same things", (t) => {
     "项目，1 项待处理，1 条未读",
     count,
   ]);
-});
-
-test("delegation marks say whether jobs still run", (t) => {
-  t.after(() => language("en"));
-  const state = snapshot({ runs: [run("one", { status: "delegated" })] });
-  for (const s of state.subjects.slice(0, 2)) s.delegation = "off";
-  const rows = () => {
-    const [, running, idle] = web.sidebar(state, "chat", "main");
-    return [running.rows[0], ...idle.rows.toReversed()];
-  };
-  const [busy, quiet, on] = rows();
-  assert.deepEqual(busy.delegation, {
-    label: "Delegation off · Finishing executor jobs",
-    finishing: true,
-  });
-  assert.equal(quiet.label, "Project two · Delegation off");
-  assert.equal(quiet.delegation.finishing, false);
-  assert.equal(on.delegation, undefined);
-  language("zh-CN");
-  assert.equal(rows()[0].label, "Project one · 委派已关闭 · 等待执行器结束");
 });
 
 test("the header and the menu describe the open conversation", () => {
