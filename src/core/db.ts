@@ -831,6 +831,9 @@ export class Store {
     slotWait?: ReadonlyMap<string, "account" | "capacity">,
     limits?: import("../contracts/parallel.ts").Limits,
   ) {
+    // First, so that nothing committed during the reads below is claimed. A
+    // client that has this number does not ask again.
+    const throughSeq = this.seq();
     const allSubjects = this.all<Subject>("subjects");
     const detached = new Set(
       allSubjects.filter((s) => s.detached).map((s) => s.id),
@@ -942,7 +945,7 @@ export class Store {
         .map((i) => i.id),
     );
     return {
-      throughSeq: this.seq(),
+      throughSeq,
       features: {
         inbox: ["ignore", "restore"],
         send: ["queue", "interrupt"],
