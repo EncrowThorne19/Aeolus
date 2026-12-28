@@ -123,7 +123,7 @@ export function application(d: Dispatcher, local = false, web?: () => WebListene
       }
       if (
         req.method !== "POST" ||
-        !/^\/v1\/(preferences|projects\/(create|directory)|mainstage\/send|inbox\/[\w-]+\/(read|answer|ignore|restore)|subjects\/[\w-]+\/(send|rotate|configure|delete|archive|restore)|runs\/[\w-]+\/(answer|amend|cancel|resolve))$/.test(
+        !/^\/v1\/(preferences|projects\/(create|directory)|mainstage\/send|inbox\/[\w-]+\/(read|answer|ignore|restore)|subjects\/[\w-]+\/(send|rotate|rename|configure|delete|archive|restore)|runs\/[\w-]+\/(answer|amend|cancel|resolve))$/.test(
           url,
         )
       )

@@ -2,6 +2,7 @@ import { endQuotaWait } from "../../core/wait-time.ts";
 import { settleQueue } from "../../control/inputs.ts";
 import { notifyRun } from "../../core/inbox.ts";
 import { conclusion } from "../../core/latest.ts";
+import { countTurn } from "../../core/title.ts";
 import { record } from "./work.ts";
 import { postReply } from "./replies.ts";
 import { replace, select, advance } from "./bindings.ts";
@@ -143,10 +144,8 @@ export function finish(
       r.question = r.questionId = undefined;
     }
   }
-  if (status === "completed" && !r.parent && message.trim()) {
-    const s = db.subject(r.subject);
-    if (s.naming === "awaiting") db.put("subjects", { ...s, naming: "ready" });
-  }
+  if (status === "completed" && !r.parent && message.trim())
+    countTurn(db, r.subject);
   db.put("runs", r);
   const role =
     source || (!r.parent && (status === "failed" || status === "cancelled"))

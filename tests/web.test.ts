@@ -279,6 +279,46 @@ test(
   },
 );
 
+test("a browser learns whether the user chose the name of a conversation", async (t) => {
+  const listen = await freeAddress();
+  const f = await setup({ web: { enabled: true, listen } });
+  t.after(f.close);
+  const token = readFileSync(f.dir + "/state/web.token", "utf8").trim();
+  const origin = "http://" + listen;
+  const headers = { authorization: "Bearer " + token, origin };
+  const read = async (since = "") => {
+    const response = await fetch(origin + "/v1/snapshot" + since, { headers });
+    return (await response.json()) as any;
+  };
+  const { subjectId } = await f.api("projects/create", {
+    cwd: f.cwd,
+    text: "hello",
+  });
+  await f.until((s) => s.subjects[0].naming === "failed");
+  const first = await read();
+  assert.equal(first.state.subjects[0].naming, "failed");
+
+  const path = `subjects/${subjectId}/rename`;
+  await f.api(path, { title: "Parser notes" });
+  const named = await read("?since=" + first.revision);
+  assert.equal(named.base, first.revision);
+  const [[, row]] = named.patch.subjects.edits;
+  assert.deepEqual([row.title, row.naming], ["Parser notes", "manual"]);
+  assert(!("titleRevision" in row));
+
+  // Without a change of the title an event still has to announce this.
+  await f.api(path, { automatic: true });
+  const back = await read("?since=" + named.revision);
+  const [[, returned]] = back.patch.subjects.edits;
+  assert.equal(returned.title, "Parser notes");
+  assert.notEqual(returned.naming, "manual");
+  // A conversation from before automatic naming says nothing.
+  await f.follow("earlier");
+  const [, earlier] = (await read()).state.subjects;
+  assert.equal(earlier.title, "earlier");
+  assert(!("naming" in earlier));
+});
+
 test("temporary network trust requires both an exact listener and a Tailscale interface", () => {
   const host = "100.64.0.8",
     listen = host + ":8769";

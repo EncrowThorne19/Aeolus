@@ -165,14 +165,57 @@ conversation. Subsequent work follows [task continuity](11-task-continuity.md).
 ## Naming
 
 Use a provisional label immediately. Request a short title from the fast
-role once there is useful content, using a bounded sample of the goal and
-result. Keep title inference independent of routing and dispatch. Exclude
-tool traces, private reasoning and unselected candidates. Do not backfill
-every historical subject on upgrade. Keep the existing title on failure.
+role once there is useful content. Send a bounded sample: the last user
+messages, up to three that share 480 characters, and up to 480 characters of
+the latest reply, all masked and marked as untrusted. For a new subject the
+last message is the first one. Every later request, such as a regeneration or
+the return to an automatic name, reads the latest messages in the same way,
+because the first one can be out of date. Leave the current title out.
 
-Handle explicit rename and regeneration requests through the console.
-A manual name wins over a late automatic result. A rename changes the
-Aeolus display label only. Keep native IDs, history and draft addresses.
+Keep title inference independent of routing and dispatch. Exclude tool
+traces, private reasoning and unselected candidates. Do not backfill every
+historical subject on upgrade. Keep the existing title on failure.
+
+`naming` on the subject says where the title comes from:
+
+| Value | Meaning |
+| --- | --- |
+| `awaiting` | Provisional label. The first completed turn with an answer makes it `ready`. |
+| `ready`, `running` | An automatic title is due or was requested, for a new subject or after the user gave the name back |
+| `generated` | Automatic. Look at it again after ten more turns. |
+| `failed` | The first request failed, a restart left its outcome unknown, or the subject was archived before it ended. Try again after ten more turns. |
+| `manual` | Chosen by the user. Never change it. |
+| Missing | From before automatic naming. Never change it. |
+
+Work moves on, so refresh a `generated` title after ten more completed
+top-level turns with an answer. Count them in `titleTurns` on the subject,
+because `turns` belongs to the native session and starts again on a rotation.
+A missing counter is zero, so an upgrade causes no requests. Start again at
+zero with each title and each attempt. Failed and cancelled turns and jobs of
+executors do not count.
+
+- Only here add the current title to the sample, masked and untrusted like the
+  rest, and ask the model to return it unchanged while it fits. An equal
+  result writes no event. A `failed` subject has no title to keep, so its next
+  request leaves the label out.
+- Send one title request at a time, a first title before a refresh. Skip an
+  archived subject and one that is being deleted.
+- Reset the counter before the request. A failed or invalid result and a
+  daemon that ends meanwhile keep the title and `generated`, and the next
+  attempt follows after ten more turns. Never repeat a request that could have
+  been billed.
+- Drop the result if the user has renamed, archived or deleted the subject or
+  asked for another title in the meantime.
+- Keep `titleRevision` for an automatic title. It protects decisions of the
+  user and must not refuse a console message that is being routed. An open
+  confirmation that shows the former title still asks for another review.
+
+Handle explicit rename and regeneration requests through the console, and a
+rename or the return to an automatic name through the
+[local API](07-event-delivery.md#rename-a-conversation). Both use the same
+rules for a valid name and the same revision and event. A manual name wins
+over a late automatic result. A rename changes the Aeolus display label only.
+Keep native IDs, history and draft addresses.
 
 The direct answer is one plain title. Accept a JSON object with a `title`
 as well and ignore its other fields. A title is all that a conversation has

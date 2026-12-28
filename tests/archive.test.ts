@@ -582,7 +582,7 @@ test("a browser receives the archive in full and in an update", async (t) => {
     (await (await fetch(origin + path, { headers })).json()) as any;
   const initial = await get("/v1/snapshot");
   assert.deepEqual(initial.state.archived, []);
-  assert.deepEqual(initial.state.features.subjects.slice(-2), [
+  assert.deepEqual(initial.state.features.subjects.slice(2, 4), [
     "archive",
     "restore",
   ]);

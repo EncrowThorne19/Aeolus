@@ -341,6 +341,7 @@ test("configure validates, stores the switch once and replays a request ID", asy
     "delete",
     "archive",
     "restore",
+    "rename",
   ]);
   assert(!("delegation" in subjectOf(s, subjectId)));
   assert.equal(s.delegationAvailable, true);
@@ -1196,6 +1197,7 @@ test("availability follows the loadable policy and a disabled module refuses the
     "delete",
     "archive",
     "restore",
+    "rename",
   ]);
   // A client of v0.1.7 that knew the setting can still finish its request.
   await g.api("subjects/" + subjectId + "/configure", {

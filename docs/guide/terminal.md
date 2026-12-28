@@ -166,8 +166,17 @@ while it is managed. See [client requirements](../specs/04-module-system.md#loca
 A new subject has a provisional label. After its first useful report
 Aeolus asks the fast model once for a short title. An adopted session
 with a visible answer is eligible as soon as you confirm adoption.
-The request uses a short sample of the goal and result. It has no tools
-or console history. If it fails, the existing label stays in place.
+The request uses short excerpts of your last messages, up to three, and of
+the latest answer. It has no tools or console history. If it fails, the
+existing label stays in place.
+
+Conversations change their subject over time. After ten more answered
+messages Aeolus asks the fast model whether the name still fits, with the
+name, your last three messages and the latest answer in short excerpts. The
+name changes only if the work has moved on. If the request fails, the name
+stays and Aeolus tries again ten messages later. A label that never got a name
+gets another chance in the same way. Aeolus never changes a name that you
+gave.
 
 Ask in the console to set a name or request another suggestion.
 
@@ -177,9 +186,9 @@ Generate a better title for Parser investigation from its contents.
 ```
 
 When several subjects match, select one in `Space n`. A manual title
-takes precedence over an earlier suggestion. Labels change only in
-Aeolus. The project, native session and draft stay associated with the
-same subject ID.
+takes precedence over every automatic one, also one that is on its way.
+Labels change only in Aeolus. The project, native session and draft stay
+associated with the same subject ID.
 
 ## Archive and restore
 

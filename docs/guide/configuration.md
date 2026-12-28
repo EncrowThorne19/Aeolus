@@ -364,6 +364,10 @@ sensitive. Retrieval does not send full transcripts or inspect other
 client sessions. Only the title, the project label and the date of the last
 activity of an [archived conversation](terminal.md#archive-and-restore) can
 reach the provider.
+To [name a conversation](terminal.md#name-a-conversation), the provider gets
+short excerpts of a few of its messages, once at the start and again after
+every ten answered messages. A name that you gave yourself ends this for that
+conversation.
 Clearing or compacting the console history does not remove subject data.
 See [subject retrieval](../specs/13-subject-retrieval.md)
 and [deletion scope](terminal.md#delete-a-conversation).

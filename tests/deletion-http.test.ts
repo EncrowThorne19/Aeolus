@@ -319,6 +319,7 @@ test("the snapshot lists the newest 200 deletions without titles", async (t) => 
     "delete",
     "archive",
     "restore",
+    "rename",
   ]);
   assert(!JSON.stringify(deleted).includes("Private"));
 });

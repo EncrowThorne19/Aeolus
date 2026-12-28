@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import type { LiveTurn } from "../contracts/live.ts";
 import { configureAppearance } from "../core/appearance.ts";
 import { changePreferences } from "../core/preferences.ts";
+import { renameSubject } from "../core/title.ts";
 import { displayTitle } from "../contracts/work.ts";
 import { workspaceNotice } from "../contracts/architect.ts";
 import { maxNativeRetryMs } from "../contracts/quota.ts";
@@ -299,6 +300,10 @@ export class Dispatcher {
     if (kind === "preferences") {
       changePreferences(this.db, b);
       return { throughSeq: this.db.seq() };
+    }
+    if (kind === "subjects" && action === "rename") {
+      renameSubject(this.db, key, b);
+      return { subjectId: key, throughSeq: this.db.seq() };
     }
     // Conversation settings have their own closed set of fields.
     if (kind === "subjects" && action === "configure") {

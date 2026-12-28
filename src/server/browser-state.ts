@@ -41,6 +41,7 @@ function project(d: Dispatcher) {
       ({
         id,
         title,
+        naming,
         cwd,
         key,
         general,
@@ -56,6 +57,7 @@ function project(d: Dispatcher) {
       }) => ({
         id,
         title,
+        naming,
         cwd,
         key,
         general,
