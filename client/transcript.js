@@ -122,6 +122,8 @@ import { date, excerpt, tr } from "./text.js";
  */
 
 const PAGE = 36;
+/** What a reader at the end keeps above, if they have paged further back. */
+const KEPT = 4 * PAGE;
 
 /** The request that clears a notice. @param {string} id */
 export const read = (id) => ({ path: "inbox/" + id + "/read", body: {} });
@@ -367,18 +369,21 @@ function fold(state, id, turn, rows) {
 }
 
 /**
- * The rows of each turn. Its project is named once, at the request.
+ * The rows of each turn from `start` on. Its project is named once, at the
+ * request. A row without an ID is called by its place among all of them, which
+ * paging back does not change.
  * @param {State} state
  * @param {string} id
  * @param {Row[]} all
+ * @param {number} start
  */
-function turns(state, id, all) {
+function turns(state, id, all, start) {
   /** @type {{ turn?: string | null, folded: boolean, items: (Message | Previous | Progress | Working)[] }[]} */
   const groups = [];
   let named = false;
   /** Turns whose end is told by a note, which carries their state. */
   const noted = new Set();
-  all.forEach((e, i) => {
+  all.slice(start).forEach((e, i) => {
     const { turn, folded = false, passed, progress } = e;
     let group = groups.at(-1);
     if (!group || !turn || group.turn !== turn) {
@@ -386,7 +391,7 @@ function turns(state, id, all) {
       named = false;
     }
     if (passed || (progress && noted.has(turn + "\n" + progress.id))) return;
-    const item = row(state, id, e, e.id || "row" + i);
+    const item = row(state, id, e, e.id || "row" + (start + i));
     if (item.kind === "message") {
       if (item.outcome) noted.add(turn + "\n" + item.entry.run);
       if (named) item.source = undefined;
@@ -479,8 +484,20 @@ export function transcript() {
       for (const [turn, now] of turns)
         if (turn && !!now !== folded) toggle(turn);
     },
+    // Add a page above. Each one makes every later view longer, so ask only
+    // for what the reader is about to see.
     earlier() {
       limit += PAGE;
+    },
+    /**
+     * Go back to the last page, for a reader who is at the end again. What was
+     * paged to makes each snapshot longer to draw, and a console that stays
+     * open never leaves. Returns whether that takes rows away.
+     */
+    trim() {
+      if (limit <= KEPT) return false;
+      limit = PAGE;
+      return true;
     },
     // Another conversation starts at its end again.
     leave() {
@@ -541,11 +558,8 @@ export function transcript() {
       const news = [];
       /** @type {Item[]} */
       const rows = [];
-      for (const { turn, folded, items } of turns(
-        state,
-        id,
-        all.slice(-limit),
-      )) {
+      const start = Math.max(0, all.length - limit);
+      for (const { turn, folded, items } of turns(state, id, all, start)) {
         const shown = folded ? fold(state, id, turn, items) : items;
         // A folded turn is one thing to look at, from its request on.
         let line = -1;
@@ -565,15 +579,18 @@ export function transcript() {
       }
       // Anchor the first day to the actual history, even while the
       // preceding messages are outside the page. Otherwise a date appears
-      // and disappears above the same entry as the user pages backwards.
+      // and disappears above the same entry as the user pages backwards. Only
+      // what has a message there counts. A folded turn has one, its request.
       let previousAt;
-      for (let i = all.length - limit - 1; i >= 0; i--) {
+      for (let i = start - 1; i >= 0; i--) {
         const earlier = all[i];
         if (
           earlier.at &&
           !earlier.progress &&
           !earlier.previous &&
-          !earlier.work
+          !earlier.work &&
+          !earlier.passed &&
+          (!earlier.folded || earlier.first)
         ) {
           previousAt = earlier.at;
           break;
@@ -581,8 +598,8 @@ export function transcript() {
       }
       return {
         previousAt,
-        // Offer earlier messages.
-        more: all.length > limit,
+        // Whether earlier() has something to add above.
+        more: start > 0,
         rows: [...rows, ...untimed(state, id)].flatMap((item) =>
           withPreview(state, id, item),
         ),

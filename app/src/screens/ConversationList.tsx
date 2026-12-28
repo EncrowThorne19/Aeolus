@@ -65,6 +65,8 @@ const LINE = 32;
 /** Screens to keep mounted on each side, and when to mount more. */
 const AHEAD = 1.5;
 const ENOUGH = 0.75;
+/** Screens above the reader below which the list asks for older rows. */
+const EARLIER = 1;
 
 /** Where to go: a row, or the end without one. */
 type Goal = {
@@ -73,8 +75,8 @@ type Goal = {
   offset?: number;
   /**
    * For the place of a reader: the fraction of the message above the edge,
-   * which counts instead. Both begin below the line between two turns, because
-   * the first row of a page has none.
+   * which counts instead. Both begin below the line between two turns, which
+   * the first row of a conversation does not have.
    */
   part?: number;
   /** The rows before a change. The goal is not reached while they are drawn. */
@@ -133,6 +135,13 @@ export type ListHandle = {
 export function ConversationList(props: {
   rows: RowModel[];
   previousAt?: number;
+  /** Whether older rows can come above these. */
+  more: boolean;
+  /**
+   * Add some of them. The list asks before the reader reaches the first row,
+   * and until its rows fill the screen. Returns whether they will come.
+   */
+  onEarlier: () => boolean;
   /** Above the rows. */
   head: ReactNode;
   /** An entry to show. A new `seq` asks again. */
@@ -263,7 +272,7 @@ export function ConversationList(props: {
       at.height(i) - spacing(rows![i], rows![i + 1]).after;
     /** The room of the line above a row. */
     const lead = (i: number) =>
-      i > 0 && spacing(rows![i - 1], rows![i]).divided ? divider : 0;
+      dividedAt(rows!, i, latest.current.more) ? divider : 0;
     function around(screens: number) {
       const tall = height || window.height;
       const from = position() - head;
@@ -337,10 +346,30 @@ export function ConversationList(props: {
           redraw();
         }, 150);
     }
-    /** Draw again if the reader needs other rows or another one is held. */
+    /**
+     * Draw again if the reader needs other rows or another one is held. Only
+     * then ask for older ones, because the scroll view has to know the row to
+     * hold before the content changes.
+     */
     function check() {
       if (height && !covers(mounted(), around(ENOUGH))) redraw();
       else if (anchor() !== drawn.anchor) redraw();
+      else if (settled) extend();
+    }
+    /**
+     * Ask for older rows if the reader is close to the first one, or if all of
+     * them fit on the screen, which then never scrolls. Never while the list
+     * moves by itself.
+     */
+    function extend() {
+      const { more, onEarlier } = latest.current;
+      return (
+        more &&
+        !goal &&
+        !keeping &&
+        position() < EARLIER * height &&
+        onEarlier()
+      );
     }
     function follow(value: boolean) {
       line = undefined;
@@ -424,6 +453,8 @@ export function ConversationList(props: {
     function arrive({ key, offset: below, part }: Goal) {
       goal = undefined;
       moved(0);
+      // Fill the screen before anybody sees it, and go there once more.
+      if (!settled && extend()) return go({ key, offset: below, part });
       if (key !== undefined) {
         held = key;
         // Another width can bring the end near a line. The reader is not there.
@@ -579,10 +610,14 @@ export function ConversationList(props: {
             held = goal.key;
           }
           // What arrives for a reader at the end, or what a press unfolds.
-          const joins = settled && (follows || goal?.before === rows);
+          // Above the first row that was there it is only older.
+          const unfolds = goal?.before === rows;
+          const old = next_.findIndex(({ key }) => at.index(key) !== undefined);
+          const joins = (i: number) =>
+            settled && (unfolds || (follows && i > old));
           fresh = new Set(
-            next_.flatMap((row) =>
-              joins && at.index(row.key) === undefined && !stands(row)
+            next_.flatMap((row, i) =>
+              joins(i) && at.index(row.key) === undefined && !stands(row)
                 ? row.key
                 : [],
             ),
@@ -925,7 +960,7 @@ export function ConversationList(props: {
               paired={pair(row, rows[at + 1]) || pair(rows[at - 1], row)}
               paper={!!floating || window.width < docked.left}
               day={dayAt(rows, at, props.previousAt)}
-              divided={at > 0 && spacing(rows[at - 1], row).divided}
+              divided={dividedAt(rows, at, props.more)}
               after={after}
               marked={marked?.key === row.key ? marked.seq : undefined}
               still={still}
@@ -968,6 +1003,13 @@ function Viewport(props: {
     </Animated.View>
   );
 }
+
+/**
+ * Whether a line stands above a row. The first one has it as well if older rows
+ * can come before it. Its text would move by the line when they do.
+ */
+const dividedAt = (rows: RowModel[], at: number, more: boolean) =>
+  at > 0 ? spacing(rows[at - 1], rows[at]).divided : more && starts(rows[at]);
 
 /** An activity card between two messages does not start another day. */
 function dayAt(rows: RowModel[], at: number, previousAt?: number) {

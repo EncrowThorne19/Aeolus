@@ -322,6 +322,13 @@ const begins = (name) =>
       row.top - top < 40 * density
     );
   });
+/** The first turn of the long history on the screen. */
+const oldest = () =>
+  Math.min(
+    ...nodes().flatMap(
+      ({ id }) => /^entry-\w+-notes(\d+)$/.exec(id)?.slice(1).map(Number) ?? [],
+    ),
+  );
 const setting = (...args) => shell("settings", "put", ...args);
 
 const cases = {
@@ -370,18 +377,22 @@ const cases = {
     ok("other changes leave the visible text in place");
 
     capture("fling-0");
-    for (let i = 0; i < 40; i++) {
-      if (seen((n) => n.id === "earlier")) break;
+    // The last page begins about at turn 986. Go on over that and the next one.
+    for (let i = 0; i < 80 && !(oldest() < 960); i++) {
       await fling();
       if (i < 3) capture("fling-" + (i + 1));
     }
-    await wait(800);
-    await byId("earlier");
+    assert(oldest() < 960, "Nothing older came");
+    ok("a fling goes on over the beginning of a page");
+    // At the end again it gives up what was paged to.
+    await toEnd();
+    await wait(1000);
+    await byText(`Reply ${below} ends here.`);
+    await atEnd();
+    await drag(420);
     line = reading();
-    const earlier = await byId("earlier");
-    await still("earlier messages", line, () => press(earlier));
-    capture("earlier");
-    ok("earlier messages appear above the text");
+    await still("the pages above are gone", line, () => {});
+    ok("the end stays when the pages above go");
   },
 
   async swiping() {
@@ -1176,6 +1187,76 @@ const cases = {
     await tap("back");
     await byId("project-list");
     ok("the first and last paragraphs of the license are reachable");
+  },
+
+  /** Older messages come by themselves. It adds turns to the console. */
+  async paging() {
+    // Two pages of short messages, each about six screens.
+    const count = 36;
+    data.subject("lines", "Short lines");
+    data.entries(
+      ...Array.from({ length: count }, (_, i) =>
+        turn("lines", "line" + i, `Question ${100 + i}`, `Answer ${100 + i}`),
+      ).flat(),
+    );
+    await project("lines");
+    await byText(`Answer ${99 + count}`);
+    await toEnd();
+    /** The first line on the screen, which goes down with the finger. */
+    const line = () =>
+      nodes().find((n) => /^(Question|Answer) \d+$/.test(n.text));
+    // The finger is the only one that moves the text, also where a page comes.
+    const ways = [];
+    for (let i = 0; i < 30; i++) {
+      const before = await until("a line", line);
+      if (before.text === "Question 100") break;
+      await drag(400);
+      const after = await byText(before.text);
+      // The upper edge of the list can cut the line.
+      ways.push(Math.round((after.bottom - before.bottom) / density));
+    }
+    // The last one ends at the first message.
+    const all = ways.slice(0, -1);
+    assert(all.length > 9, "Only " + ways);
+    assert(
+      all.every((way) => way > 330 && way < 470),
+      "The text moved by " + ways,
+    );
+    await byText("Question 100");
+    capture("first");
+    ok("older messages come above the text while a finger moves it");
+
+    // Once more with flings, up to the first message.
+    await toEnd();
+    const first = async () =>
+      (await until("a line", line)).text === "Question 100";
+    for (let i = 0; i < 20 && !(await first()); i++) await fling();
+    await wait(800);
+    assert(await first(), "The first message was not reached");
+    ok("a fling reaches the first message");
+
+    // Folded turns of a page do not fill the screen and the one above it.
+    const turns = 60;
+    for (let i = 0; i < turns; i++)
+      data.exchange("own" + i, `Is check ${100 + i} open?`, "No.");
+    await home();
+    await toEnd();
+    await tap("more");
+    await tap("action-fold");
+    await gone("the actions", (n) => n.id === "action-fold");
+    await wait(1500);
+    await atEnd();
+    const folded = () =>
+      nodes().filter((n) => /^Is check \d+ open\?$/.test(n.text));
+    const last = (await until("folded turns", () => folded().at(-1))).text;
+    assert.equal(last, `Is check ${99 + turns} open?`);
+    capture("folded");
+    // The turns before them are those of the long history, from 5 on.
+    const begin = (n) => n.text?.startsWith("Request 5: ");
+    for (let i = 0; i < 12 && !seen(begin); i++) await fling();
+    await until("the first turn of the console", () => seen(begin));
+    capture("begin");
+    ok("a folded console pages back to its first turn");
   },
 };
 

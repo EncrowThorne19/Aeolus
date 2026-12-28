@@ -15,7 +15,6 @@ import { usePlace } from "../place";
 import { useActions, useSession, type View as Session } from "../session";
 import {
   Badge,
-  Button,
   radius,
   Empty,
   IconButton,
@@ -26,7 +25,7 @@ import {
 } from "../ui";
 import { Composer } from "./Composer";
 import { ConsoleIntro } from "./ConsoleIntro";
-import { useRoom } from "./ConversationDevice";
+import { selecting, useRoom } from "./ConversationDevice";
 import { useReadingKeys } from "./ConversationKeys";
 import { ConversationList, type ListHandle } from "./ConversationList";
 import { useOpening, usePosition } from "./ConversationPosition";
@@ -80,7 +79,12 @@ export function Conversation() {
   useLayoutEffect(() => {
     display.current = left ? new Set(rows.map((row) => row.key)) : undefined;
   });
-  const follow = useCallback((follows: boolean) => setLeft(!follows), []);
+  // Whether it did since the pages above were given up.
+  const away = useRef(left);
+  const follow = useCallback((follows: boolean) => {
+    if (!follows) away.current = true;
+    setLeft(!follows);
+  }, []);
   const { seen, moved } = usePosition(
     subject,
     own,
@@ -94,6 +98,11 @@ export function Conversation() {
         })),
       [],
     ),
+    useCallback(() => {
+      if (!away.current || own.replaced || selecting()) return;
+      away.current = false;
+      if (pages.trim()) changed();
+    }, [own, pages]),
   );
 
   const observe = useReading(reads, rows, list, leaving, seen);
@@ -119,9 +128,17 @@ export function Conversation() {
       }),
     [pages],
   );
+  // The list can ask again before it has drawn the page that it asked for. The
+  // conversation that takes the place of this one asks for itself.
+  const paged = useRef<number>(undefined);
   function earlier() {
-    pages.earlier();
-    changed();
+    if (own.replaced || leaving) return false;
+    if (paged.current !== changes) {
+      paged.current = changes;
+      pages.earlier();
+      changed();
+    }
+    return true;
   }
   const keys = useReadingKeys({
     list,
@@ -185,6 +202,8 @@ export function Conversation() {
             ref={list}
             rows={rows}
             previousAt={previousAt}
+            more={more}
+            onEarlier={earlier}
             shown={shown}
             start={opened.start}
             instant={!!handed}
@@ -194,16 +213,6 @@ export function Conversation() {
             onMove={move}
             head={
               <View style={[{ paddingTop: above }, empty && styles.alone]}>
-                {more && (
-                  <View style={styles.earlier}>
-                    <Button
-                      id="earlier"
-                      kind="quiet"
-                      label={tr("Earlier messages")}
-                      onPress={earlier}
-                    />
-                  </View>
-                )}
                 {intro && <ConsoleIntro />}
                 {empty && !intro && (
                   <Empty
@@ -277,7 +286,6 @@ const useStyles = themed((c) => ({
   },
   reader: { flex: 1 },
   alone: { flexGrow: 1 },
-  earlier: { alignItems: "center", paddingBottom: 14 },
   jump: {
     position: "absolute",
     left: 0,

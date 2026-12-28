@@ -109,9 +109,10 @@ export async function openDrawer(page) {
 
 /**
  * Draw a finger across the page, for example from its left edge, which opens
- * the drawer anywhere.
+ * the drawer anywhere. One that stops for `rest` ms before it leaves flings
+ * nothing.
  */
-export async function swipe(page, [x, y], [dx, dy]) {
+export async function swipe(page, [x, y], [dx, dy], rest = 0) {
   const client = await page.context().newCDPSession(page);
   const touch = (type, part) =>
     client.send("Input.dispatchTouchEvent", {
@@ -121,6 +122,7 @@ export async function swipe(page, [x, y], [dx, dy]) {
     });
   await touch("touchStart", 0);
   for (let i = 1; i <= 12; i++) await touch("touchMove", i / 12);
+  if (rest) await page.waitForTimeout(rest);
   await touch("touchEnd");
   await client.detach();
 }

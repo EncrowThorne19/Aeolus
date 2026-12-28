@@ -518,6 +518,75 @@ const cases = {
     }
   },
 
+  /** A project that floats pages back below a finger and with the wheel. */
+  async paging() {
+    for (const width of [390, 1440]) {
+      const ui = await client("paging-" + width, { width });
+      const { page, of, phone } = ui;
+      const below = await ui.place(ui.item("entries").first());
+      await ui.projects();
+      await ui.item("subject-notes").click();
+      await ui.floats("Field notes");
+      const list = of("entries");
+      const first = () =>
+        list
+          .getByTestId(/^entry-/)
+          .first()
+          .getAttribute("data-testid");
+      // Three turns have a line of their own in the page.
+      assert.equal(await first(), "entry-reply-notes43");
+      const { height, top } = await list.evaluate((n) => ({
+        height: n.clientHeight,
+        top: n.scrollTop,
+      }));
+      await ui.scroll(list, 1.2 * height - top);
+      assert.equal(await first(), "entry-reply-notes43");
+      const { row } = await ui.place(list);
+      // Where the text is in each painted frame.
+      await of(row).evaluate((row) => {
+        const tops = (window.tops = []);
+        const observer = new IntersectionObserver(([{ boundingClientRect }]) =>
+          tops.push(boundingClientRect.top),
+        );
+        (function next() {
+          observer.disconnect();
+          if (window.tops !== tops) return;
+          observer.observe(row);
+          requestAnimationFrame(next);
+        })();
+      });
+      const by = Math.round(height / 2);
+      if (phone) {
+        // It rests before it leaves the glass. How far a fling goes depends on
+        // how fast this computer draws.
+        const { x, y } = await list.boundingBox();
+        await swipe(page, [x + 200, y + 60], [0, by], 300);
+      } else await ui.scroll(list, -by);
+      await until(
+        async () => (await first()) === "entry-reply-notes25",
+        "an older page",
+      );
+      await ui.rest(500);
+      const tops = await page.evaluate(() => {
+        const { tops } = window;
+        window.tops = undefined;
+        return tops.map(Math.round);
+      });
+      assert(
+        tops.every((y, i) => !i || y >= tops[i - 1] - 1),
+        `${width}: the text went back: ${tops}`,
+      );
+      // A browser keeps the first points of a finger and goes on after it.
+      const far = tops.at(-1) - tops[0];
+      const least = phone ? by - 30 : by - 1;
+      assert(far >= least && far <= by + 1, `${width}: ${far} of ${by}`);
+      assert.equal(await first(), "entry-reply-notes25");
+      assert.deepEqual(await ui.place(ui.item("entries").first()), below);
+      await ui.end();
+      ok(`${width}: a floating project pages back above the text`);
+    }
+  },
+
   /** The full conversation goes on where the floating one was. */
   async entering() {
     for (const [width, motion] of [
@@ -541,34 +610,30 @@ const cases = {
           .getByTestId(/^entry-/)
           .first()
           .getAttribute("data-testid");
-      if (motion) await of("earlier").click();
-      else {
-        // The press can arrive before the scroll event. The new page goes
-        // above the old first row, without taking the reader to either end.
-        const first = await of("earlier").evaluate((button) => {
-          const list = button.closest("[data-testid=entries]");
-          list.scrollTop = 0;
-          const row = list.querySelector("[data-testid^=entry-]");
-          const top =
-            row.getBoundingClientRect().top - list.getBoundingClientRect().top;
-          button.click();
-          return { row: row.dataset.testid, top };
-        });
-        await until(
-          async () => (await top(of("entries"))) !== first.row,
-          "an earlier page",
-        );
-        // A request can now fill the space above the reply.
-        const after = await of(first.row).evaluate(
-          (row) =>
-            row.getBoundingClientRect().top -
-            row.closest("[data-testid=entries]").getBoundingClientRect().top,
-        );
-        assert(
-          Math.abs(after - first.top) <= 1,
-          `earlier messages moved ${first.row} from ${first.top} to ${after}`,
-        );
-      }
+      // To the first row in one step. An older page goes above it, without
+      // taking the reader to either end.
+      const first = await of("entries").evaluate((list) => {
+        list.scrollTop = 0;
+        const row = list.querySelector("[data-testid^=entry-]");
+        const { top } = row.getBoundingClientRect();
+        return {
+          row: row.dataset.testid,
+          top: top - list.getBoundingClientRect().top,
+        };
+      });
+      await until(
+        async () => (await top(of("entries"))) !== first.row,
+        "an earlier page",
+      );
+      const stays = await of(first.row).evaluate(
+        (row) =>
+          row.getBoundingClientRect().top -
+          row.closest("[data-testid=entries]").getBoundingClientRect().top,
+      );
+      assert(
+        Math.abs(stays - first.top) <= 1,
+        `earlier messages moved ${first.row} from ${first.top} to ${stays}`,
+      );
       await ui.scroll(of("entries"), -1700);
       await of("draft").fill(text);
       await of("draft").evaluate((field) => field.setSelectionRange(6, 9));

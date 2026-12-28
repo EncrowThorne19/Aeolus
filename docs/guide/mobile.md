@@ -154,7 +154,7 @@ At the end the conversation follows new text. A new reply that is longer than
 the screen shows its beginning. Scroll up to read earlier text. It stays in
 place while the work continues below. The number on the round button counts the
 new messages there. Tap it once for the first of them and again for the end.
-**Earlier messages** at the top loads more.
+Older messages appear by themselves on the way up, to the first one.
 
 On the console, a project card shows your request above its result or
 current state. Tap the card anywhere to open the full reply in its project.
@@ -352,7 +352,7 @@ finished (including failures) and reported output tokens. Missing numbers stay
 blank.
 
 **History** beside the bar lists the latest 20 runs grouped by local date.
-**Earlier runs** at its end adds more. Use **Search activity** to find a
+Older ones appear as you scroll down. Use **Search activity** to find a
 project, task or agent in all known runs, including runs outside the first
 page. The settings of a project have the same list for that project alone.
 Press a run to open its details. At their lower edge you can stop a task,

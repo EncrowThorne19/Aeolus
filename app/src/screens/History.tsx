@@ -4,16 +4,7 @@ import { outcome } from "../../../client/card.js";
 import { history } from "../../../client/navigation.js";
 import { tr } from "../../../client/text.js";
 import { useActions, useSession } from "../session";
-import {
-  Button,
-  Empty,
-  Field,
-  IconButton,
-  Sheet,
-  Text,
-  radius,
-  themed,
-} from "../ui";
+import { Empty, Field, IconButton, Sheet, Text, radius, themed } from "../ui";
 import { useDetails } from "./RunCard";
 import { OutcomeView } from "./RunCardView";
 import { still } from "./RunCardLines";
@@ -45,6 +36,7 @@ export function History(props: { subject?: string; close: () => void }) {
       title={title}
       onClose={close}
       steady
+      onEnd={more ? () => setLimit(limit + page) : undefined}
       heading={
         <>
           {searching ? (
@@ -80,13 +72,6 @@ export function History(props: { subject?: string; close: () => void }) {
       {rows.map((row) => (
         <PastRun key={row.key} row={row} />
       ))}
-      {more && (
-        <Button
-          id="earlier"
-          label={tr("Earlier runs")}
-          onPress={() => setLimit(limit + page)}
-        />
-      )}
       {!rows.length && (
         <Empty
           icon={query?.trim() ? "search" : "history"}

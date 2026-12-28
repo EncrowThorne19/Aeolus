@@ -133,6 +133,7 @@ Import them from `src/ui`. The comments there describe the properties.
   `float` it is a whole screen above the one it was opened from, in the middle
   of a wide window. What it shows keeps clear of the lower edge by itself.
   It is visible in its first frame, so draw what takes long after that one.
+  `onEnd` asks for the next part of a long list before the reader sees its end.
   `useCover()` counts only what is above the caller, so a floating screen is
   covered by a question and not by itself. Read it in an event or subscribe to
   it in an effect, and the caller is not drawn for it. A part that has just been
@@ -373,7 +374,16 @@ it in a browser. A list that knows neither the child nor its height, like
 
 A row fades in if it arrives while the list follows the end, or if its turn
 unfolds. The list decides that once, when the row mounts. A row that was only
-out of reach is simply there.
+out of reach, or that is older than the first one, is simply there.
+
+`extend()` asks for older rows. Only `check()` calls it, after every drawing and
+movement and once the scroll view holds the right row, and `arrive()` before the
+list is first seen. `earlier()` in the conversation adds one page for each
+drawing, whoever asks. Whatever a row draws because of the one above it has to
+be there on the first row of a page, too: `dividedAt()` for the line and
+`previousAt` for the date. Test that with the first row on the screen. Further
+down the list hides the mistake, because it holds another row. `trim()` gives
+the pages up again when a reader rests at the end.
 
 `keep(key, change)` holds a pressed row while its turn folds. The scroll view
 reports the size of its content on its own, sometimes long after the change.

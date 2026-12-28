@@ -70,6 +70,8 @@ export function usePosition(
     end: boolean;
   },
   onSeen: (ids: string[]) => void,
+  /** The list rests at its end. */
+  onEnd: () => void,
 ) {
   const { places } = useActions();
   const latest = useRef(now);
@@ -106,10 +108,11 @@ export function usePosition(
     rest.current = setTimeout(() => {
       const { last } = latest.current;
       const spot = list.current?.steady() && list.current.spot(named);
-      if (spot && written.current !== JSON.stringify({ ...spot, last }))
-        write();
+      if (!spot) return;
+      if (written.current !== JSON.stringify({ ...spot, last })) write();
+      if (spot.end) onEnd();
     }, REST);
-  }, [list, write]);
+  }, [list, write, onEnd]);
   useAway(write);
   useLayoutEffect(() => write, [write]);
   useEffect(() => () => clearTimeout(rest.current), []);
