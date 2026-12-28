@@ -163,6 +163,15 @@ export async function terminalPicture(
   });
   try {
     await page.setContent(html(shown.screen, columns));
+    // A sign from another font can be wider than its cell and cover the next.
+    await page.evaluate(() => {
+      const range = document.createRange();
+      for (const box of document.querySelectorAll("main > i:not(.frame)")) {
+        range.selectNodeContents(box);
+        const size = box.clientWidth / range.getBoundingClientRect().width;
+        if (size < 0.95) box.style.fontSize = 14.1 * size + "px";
+      }
+    });
     const image = await page.locator("main").screenshot({
       omitBackground: true,
     });
