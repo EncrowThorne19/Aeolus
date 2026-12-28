@@ -116,7 +116,8 @@ conversations. No separate migration command is needed.
 2. Close the terminal and run `./bin/aeolus daemon stop`. Back up the
    entire [state directory](configuration.md#storage-and-privacy) and
    the directory containing `config.json`. Keep the backup private.
-   Include any custom locations selected by `AEOLUS_HOME` and `AEOLUS_CONFIG`.
+   Include any custom locations selected by `AEOLUS_HOME` and `AEOLUS_CONFIG`
+   and the directory of the [conversations in General](#conversations-in-general).
 3. Update the source, then run the following commands. The launcher checks
    the release build with Cargo on startup. Prebuild to avoid waiting. With
    Web access enabled, the start also builds a changed browser client.
@@ -489,6 +490,7 @@ commit to embed the intended revision without a `-dirty` suffix.
 | Linked console messages and the console's summary | Console text that mentions the project without a link |
 | Drafts, temporary files and executor sessions | Worktrees with unmerged commits or local files |
 | Managed worktrees without work of their own, with their temporary branch | Usage and quota records, which contain IDs and no text |
+| The folder of a conversation in General, if it is empty | That folder with everything in it, if it has files, and the shared `NOTES.md` |
 | Native sessions that Aeolus started, when a client deletes the conversation directly | Native sessions that you opened yourself and connected, unless you choose otherwise. All Antigravity sessions. All of them after a deletion in the console, unless you include the current one. |
 | Files that Claude Code keeps for such a session: transcripts, also of subagents, tool results, file snapshots, tasks, uploads, mods, environment and debug log | Data that Claude Code does not keep by session: prompt history, pasted text, plans, usage reports and remote control logs. Its temporary files outside the profile directory. |
 | | Backups, and the contents of freed database pages until SQLite reuses them |
@@ -532,9 +534,9 @@ subject. The daemon refuses these IDs from then on. It clears a title after
 and leaves the database version unchanged.
 
 The table `deletion_journal` lists work that a deletion still has to
-finish: files, scratch directories, worktrees and native sessions. A native
-session that could remain keeps a row with its ID, so that Aeolus does not
-offer it. Otherwise the table is empty most of the time. It needs no
+finish: files, scratch directories, worktrees, native sessions and folders in
+General. A native session that could remain keeps a row with its ID, so that
+Aeolus does not offer it. Otherwise the table is empty most of the time. It needs no
 conversion either.
 
 v0.1.6 can open the same state. It ignores both tables and finds no erased
@@ -566,6 +568,26 @@ Decline it there or answer it after the next update.
 If the clock of your computer was wrong, Aeolus waits seven days before it
 archives anything. To see when it last looked, read `at` and `hold` in
 `archive_check`. Both are Unix milliseconds.
+
+## Conversations in General
+
+The folders and `NOTES.md` are in `~/.local/share/aeolus/general` or in the
+[directory you chose](configuration.md#conversations-without-a-project), not in
+the state directory. Include that directory in a backup. If a folder is
+missing, its conversation cannot continue. Restore it at the same path.
+
+Nothing is converted and the database version stays the same. The mark for
+General and the last line of a turn are optional fields in the existing
+records.
+
+v0.1.8 can open the same state. Before you start it, remove the `general`
+section from `config.json`, because it rejects unknown settings. It shows
+conversations in General as ordinary projects, one for each folder, and goes
+on with them. It does not mention `NOTES.md` to them. If the General
+directory is inside a Git repository, v0.1.8 refuses to continue these
+conversations with "Configuration or workspace changed". It keeps the new
+fields, so everything is back after the next update. An empty folder stays
+when v0.1.8 deletes its conversation. Remove it by hand.
 
 ## Browser and language options
 

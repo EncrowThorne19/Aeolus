@@ -66,7 +66,8 @@ fn content(app: &App, width: usize) -> Vec<Line<'static>> {
     let mut lines = vec![];
     let subject = items(&app.data["subjects"])
         .iter()
-        .find(|s| s["id"] == d.subject);
+        .find(|s| s["id"] == d.subject)
+        .or_else(|| app.archived_subject(&d.subject));
     let cwd = subject.and_then(|s| s["cwd"].as_str()).unwrap_or_default();
     let title = p["title"].as_str().unwrap_or(app.title(&d.subject));
     item(&mut lines, "", &sanitize(title), width, FG);
@@ -112,7 +113,12 @@ fn content(app: &App, width: usize) -> Vec<Line<'static>> {
     }
     lines.push(Line::default());
     lines.push(tr("Will stay").fg(OK).bold().into());
-    let mut kept = vec![tr("Project directory and Git history").to_owned()];
+    let place = if subject.is_some_and(|s| s["general"] == true) {
+        tr("Its folder in General, unless it is empty")
+    } else {
+        tr("Project directory and Git history")
+    };
+    let mut kept = vec![place.to_owned()];
     kept.extend(external.filter(|_| !d.adopted));
     if let Some(text) = sessions(p, "unsupported") {
         kept.push(format!(

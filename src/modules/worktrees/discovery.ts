@@ -2,7 +2,7 @@ import { lstatSync, opendirSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { inspect } from "./index.ts";
 
-type Target = { cwd: string; key: string };
+type Target = Parameters<typeof inspect>[0];
 
 // Only on an explicit tool call, off the dispatcher path. An enclosing
 // subject can contain several repositories and linked worktrees. Never

@@ -7,10 +7,10 @@ import {
 import {
   architectModel,
   id,
-  workspace,
   overlaps,
   type Config,
 } from "../../core/config.ts";
+import { place, unchanged } from "../../core/general.ts";
 import { journaled } from "../../core/cleanup.ts";
 import type { Binding, Store, Subject } from "../../core/db.ts";
 import type { Architects } from "../architects/index.ts";
@@ -63,13 +63,13 @@ export function verifyManaged(
   )
     throw Error("Managed conversation changed. Search again.");
 }
-function available(db: Store, c: Candidate) {
+function available(db: Store, cfg: Config, c: Candidate) {
   const key = c.adapter + "/" + c.id;
   if (journaled(db, "session").some(({ id }) => id === key))
     throw Error("This session belongs to a deleted conversation");
   if (owners(db).has(key))
     throw Error("This session already belongs to a subject");
-  const current = workspace(c.cwd);
+  const current = place(cfg, c.cwd);
   if (current.cwd !== c.cwd || current.key !== c.key)
     throw Error("Project changed. Search again.");
   // A running client can have reported its native ID before the binding
@@ -83,6 +83,7 @@ function available(db: Store, c: Candidate) {
     )
   )
     throw Error("This session already belongs to a subject");
+  return current;
 }
 
 export async function discover(
@@ -92,7 +93,7 @@ export async function discover(
   signal: AbortSignal,
   lookup: Lookup,
 ) {
-  const { cwd, key } = workspace(lookup.cwd);
+  const { cwd, key } = place(cfg, lookup.cwd);
   const clients = catalog
     .enabled(cfg)
     .filter(
@@ -155,7 +156,7 @@ export async function loadSelected(
   candidate: Candidate,
   afterClose = false,
 ): Promise<Attachment | { review: Candidate }> {
-  available(db, candidate);
+  available(db, cfg, candidate);
   const { adapter, id, cwd, profile, revision } = candidate;
   const access = catalog
     .enabled(cfg)
@@ -174,7 +175,7 @@ export async function loadSelected(
     throw Error("Session changed or unavailable. Search again to review it.");
   if (selected.revision !== revision) {
     if (!candidate.activity) throw Error("Session changed. Search again.");
-    available(db, candidate);
+    available(db, cfg, candidate);
     const { title, updatedAt, revision: current, backing } = selected;
     const review: Candidate = {
       adapter,
@@ -208,13 +209,12 @@ export function attach(
   cfg: Config,
   { candidate: c, messages }: Attachment,
 ) {
-  available(db, c);
+  const project = available(db, cfg, c);
   const subject: Subject = {
     id: id(),
     naming: messages.some((m) => m.role === "assistant") ? "ready" : "awaiting",
     title: c.title || c.adapter + " session",
-    key: c.key,
-    cwd: c.cwd,
+    ...project,
     adapter: c.adapter,
     session: c.id,
     profile: c.profile,
@@ -268,7 +268,7 @@ export function removable(
       "Cannot verify this client's deletion scope. Use local deletion only.",
     );
   if (
-    workspace(s.cwd).key !== s.key ||
+    !unchanged(s) ||
     db.active().some((r) => overlaps(db.subject(r.subject).key, s.key))
   )
     throw Error("Project changed or in use. Review the conversation again.");

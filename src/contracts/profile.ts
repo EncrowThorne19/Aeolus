@@ -6,4 +6,6 @@ export interface WorkProfile {
   instructionsFile?: string;
   skills?: string;
   mcp?: string;
+  // Shared by the conversations in General. The file does not have to exist.
+  notes?: string;
 }

@@ -5,8 +5,9 @@ import {
   type NativeSession,
 } from "../../contracts/session.ts";
 import { journal, journaled, report, settle } from "../../core/cleanup.ts";
-import { workspace, type Config } from "../../core/config.ts";
+import { existingDirectory, type Config } from "../../core/config.ts";
 import type { Binding, Store, Subject } from "../../core/db.ts";
+import { unchanged } from "../../core/general.ts";
 import type { Architects } from "../architects/index.ts";
 
 type Session = { adapter: string; session: string; profile?: string };
@@ -28,6 +29,7 @@ type Reason = keyof typeof reasons;
 type Job = Session & {
   cwd: string;
   key: string;
+  general?: true;
   title: string;
   state: "pending" | "sent" | Reason;
 };
@@ -176,6 +178,7 @@ export class SessionRemovals {
         profile,
         cwd: s.cwd,
         key: s.key,
+        general: s.general,
         title: s.title,
         state: "pending",
       } satisfies Job);
@@ -202,6 +205,13 @@ export class SessionRemovals {
     );
     for (const subject of new Set(jobs.map((job) => job.subject)))
       if (!unfinished.has(subject)) this.report(subject);
+  }
+
+  // Whether a session of this conversation still needs its directory.
+  pending(subject: string) {
+    return journaled<Job>(this.db, "session", subject).some(({ body }) =>
+      open(body),
+    );
   }
 
   // A look can stop at once. A request that was sent gets its answer, so
@@ -235,8 +245,8 @@ export class SessionRemovals {
     const usable = () => !!job.profile && access!.profile() === job.profile;
     if (!removal || !usable()) return sent ? "unconfirmed" : "client";
     try {
-      const { cwd, key } = workspace(job.cwd);
-      if (cwd !== job.cwd || key !== job.key) throw Error("Project changed");
+      if (existingDirectory(job.cwd) !== job.cwd || !unchanged(job))
+        throw Error("Project changed");
     } catch {
       return sent ? "unconfirmed" : "project";
     }

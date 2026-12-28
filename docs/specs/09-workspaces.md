@@ -15,6 +15,33 @@ the canonical root becomes the key. Otherwise the canonical directory
 itself is the key. Before launching a worker, the daemon verifies that
 the directory still resolves to the recorded key.
 
+### General
+
+General holds conversations that need no project files. Each one gets a
+folder of its own in the [General directory](02-capability-hub.md#files),
+named with the local date and the first eight characters of the subject ID.
+The folder is both the execution directory and the key, also when a parent
+belongs to a Git repository. Conversations in General therefore never block
+or count each other.
+
+- Create the directory and the folder with mode 0700 in the transaction that
+  stores the subject. Startup creates nothing. If the transaction fails, the
+  folder goes with it. A daemon that dies in between can leave an empty one.
+- Never share an existing folder of the same name. A folder that cannot be
+  created refuses the request with the reason.
+- `general` on the subject records the choice for good. Another
+  `general.directory` applies to new conversations only. Before a launch,
+  compare the folder with the record and leave Git out.
+- An adopted session or a new conversation with a directory below General
+  belongs to General too. Its key is the first folder below the directory.
+
+`NOTES.md` directly in the General directory belongs to all conversations
+there. An architect in General gets its path with the
+[work guidance](../guide/profiles.md#project-work) and is asked to read it
+before work and to add stable facts, but no credentials. Aeolus neither
+creates nor reads the file. A managed worktree and an executor get no such
+guidance.
+
 ## Coordinate writers
 
 Equal keys and ancestor or descendant keys overlap. Separate subjects

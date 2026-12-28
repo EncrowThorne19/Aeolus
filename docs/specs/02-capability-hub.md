@@ -15,10 +15,13 @@ Existing subjects accept direct replies even when routing is unavailable.
 | `credentials/NAME.token` beside the JSON file | Private token for a built-in [executor account reader](../guide/executor-routing.md#private-credentials) |
 | `delegation.yaml` beside the JSON file | Task assignments and optional [executor routing](14-executor-routing.md) |
 | `~/.local/state/aeolus/` | Private database, socket, worker files, and generated instructions |
+| `~/.local/share/aeolus/general/` | Folders of the conversations without a project and their shared `NOTES.md`. See [General](09-workspaces.md#general). |
 
 Set `AEOLUS_CONFIG` to the JSON file path and `AEOLUS_HOME` to the state
 directory. Keep the configuration in a dedicated directory outside your
 projects. Clients and the daemon must agree on the state directory.
+A daemon with `AEOLUS_HOME` keeps General beside it, in a directory with the
+same name and the suffix `-general`, unless `general.directory` is set.
 
 ## Agent profiles
 
@@ -66,6 +69,7 @@ Antigravity accepts stdio entries only.
 | `rotateAfterTurns` | Ignored | Legacy positive integer accepted for compatibility |
 | `contextWindow` | 64000 | Window for outgoing architect input checks in tokens |
 | `archive.afterDays` | 30 | Whole days without activity before a conversation is [archived](12-session-management.md#archive). `0` turns it off. |
+| `general.directory` | `~/.local/share/aeolus/general` | Absolute path of the directory for conversations without a project. Refused inside the state or configuration directory, and for the home directory or one that contains it. Created at the first use. |
 
 Use positive integers for `timeoutMs`, `rotateAfterTurns` and `contextWindow`. Unknown top-level
 fields are rejected. The architect context window and the console model

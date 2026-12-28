@@ -20,6 +20,10 @@ test("explicit project creation pins an enabled profile and keeps its effort thr
     { level: "bogus" },
     { model: "override" },
     { cwd: "relative" },
+    { cwd: undefined },
+    { general: true },
+    { general: false },
+    { cwd: undefined, general: "yes" },
   ])
     await assert.rejects(api(path, { ...data, ...invalid }));
   const before = await api();

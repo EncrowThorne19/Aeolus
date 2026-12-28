@@ -9,11 +9,13 @@ import {
   forget,
   journaled,
   operating,
+  settle,
   writers,
 } from "../core/cleanup.ts";
 import type { Config } from "../core/config.ts";
 import type { NativeInput, Run, Store, Subject } from "../core/db.ts";
 import { isDeleted } from "../core/deleted.ts";
+import { removeFolder } from "../core/general.ts";
 import type { Architects } from "../modules/architects/index.ts";
 import {
   count,
@@ -168,6 +170,13 @@ export class Deletions {
     ])
       busy.add(subject);
     this.native.tick((subject) => !busy.has(subject));
+    // Whatever happens to a folder, look at it once.
+    for (const { id, subject } of journaled(this.db, "folder"))
+      if (!busy.has(subject) && !this.native.pending(subject))
+        this.db.tx(() => {
+          removeFolder(this.db, id);
+          settle(this.db, "folder", id);
+        });
   }
   shutdown() {
     return this.native.shutdown();

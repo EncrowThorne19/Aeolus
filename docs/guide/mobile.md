@@ -328,7 +328,8 @@ Open **Archived** at the end of Projects and press a conversation.
 
 Open the project, tap its name and select **Delete conversation** at the end.
 The app lists what will be deleted and what stays before anything happens. The
-project directory and its Git history always stay. The [browser
+project directory and its Git history always stay. Only an empty folder of a
+conversation in General goes with it. The [browser
 guide](web.md#delete-a-conversation) explains the list and each message.
 
 **Delete conversation** below the list confirms it, **Back** changes nothing.

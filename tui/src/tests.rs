@@ -7807,6 +7807,18 @@ fn deletion_shows_what_goes_and_what_stays() {
 }
 
 #[test]
+fn deletion_keeps_the_folder_of_a_general_conversation_with_files() {
+    let kept = " · Its folder in General, unless it is empty";
+    let mut data = removable();
+    data["subjects"][2]["general"] = json!(true);
+    let mut a = app(data);
+    review(&mut a, "parser", deletion_preview());
+    let shown = dialog(&a, 120);
+    assert!(shown.iter().any(|r| r == kept), "{shown:#?}");
+    assert!(!shown.iter().any(|r| r.contains("Git history")));
+}
+
+#[test]
 fn deletion_needs_a_capital_y_and_every_other_key_sends_nothing() {
     let mut a = app(removable());
     review(&mut a, "parser", deletion_preview());

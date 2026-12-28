@@ -1,6 +1,7 @@
 import { endQuotaWait } from "../../core/wait-time.ts";
 import { settleQueue } from "../../control/inputs.ts";
 import { notifyRun } from "../../core/inbox.ts";
+import { conclusion } from "../../core/latest.ts";
 import { record } from "./work.ts";
 import { postReply } from "./replies.ts";
 import { replace, select, advance } from "./bindings.ts";
@@ -130,6 +131,11 @@ export function finish(
   if (status !== "waiting" && status !== "uncertain") r.ended = Date.now();
   if (status !== "waiting") {
     r.result = message;
+    // Also without a console that asked for the summary, which is a single
+    // statement even on several lines.
+    if (status === "completed" && !r.parent)
+      r.conclusion =
+        conclusion(summary?.replace(/\s+/gu, " ")) ?? conclusion(message);
     // Keep a pending question recoverable if a late receipt rejects its answer.
     if (status !== "uncertain" || !r.answer) {
       r.discussion = undefined;

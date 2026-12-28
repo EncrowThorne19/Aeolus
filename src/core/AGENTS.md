@@ -5,6 +5,16 @@ checks and version discovery. Keep scheduling in control.
 
 - Resolve settings at their documented boundary. Never infer project context from the launch directory.
 - Keep workspace identity canonical across aliases and nested paths.
+- `general.ts` alone decides what belongs to General. Take a new
+  conversation's directory from `newPlace`, any other one from `place`, and
+  check a stored one with `unchanged`. Never compare it with the current
+  setting. Register a change outside the database with `Store.undo` in the
+  transaction that needs it.
+- `latest.ts` says when the user last wrote and how a turn ended. A new way
+  for the user to write needs its time there, and nothing else may move it.
+  Read only records that the snapshot has loaded.
+- `directories.ts` shows folder names to a client that has signed in. Keep
+  file names and the private directories out and every search bounded.
 - Commit related state and event changes atomically. Keep asynchronous I/O outside transactions.
 - Follow the [state compatibility policy](../../docs/development/compatibility.md).
   Keep existing upgrade paths. Explain any change to the global version
@@ -36,7 +46,7 @@ checks and version discovery. Keep scheduling in control.
 
 ## Verification
 
-Run `node --test tests/core.test.ts tests/models.test.ts tests/version.test.ts tests/inbox.test.ts tests/removal.test.ts tests/deletion.test.ts tests/archive.test.ts tests/architect-turns.test.ts tests/preferences.test.ts`.
+Run `node --test tests/core.test.ts tests/models.test.ts tests/version.test.ts tests/inbox.test.ts tests/removal.test.ts tests/deletion.test.ts tests/archive.test.ts tests/architect-turns.test.ts tests/preferences.test.ts tests/general.test.ts tests/latest.test.ts tests/directories.test.ts`.
 Check upgrade, restart, invalid settings and operation outside Git. For
 storage changes, compare persistent state across a failed open and test
 rollback and retry. Include lifecycle tests when changing workspace identity.

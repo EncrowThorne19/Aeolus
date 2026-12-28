@@ -264,6 +264,17 @@ suite checks the terminal against it and `client-archive` the app.
 `archive-console` asks each question once and compares the daemon's lines with
 that list.
 
+Run `node --test tests/{general,general-daemon,latest,directories}.test.ts`
+for conversations without a project and for what the lists show. `general`
+checks the place, a failed creation, two conversations at once, adoption and
+the empty folder after a deletion, and opens the state with v0.1.8, which
+needs the release tag. `general-daemon` does the same in a real daemon with a
+scripted client, once inside a Git repository, and reads the guidance that
+the client received. `latest` moves the clock past model output and a held
+message and searches the console's model requests for the stored line.
+`directories` lists and creates folders on both interfaces, tries both
+without a sign-in and reads a directory with more than 500 folders.
+
 Exercise a replacement during dispatch and a failed enqueue. Verify that
 the original reminder and its dependent previews retire only with the
 successful transaction. Check one mirrored review after a failed child,

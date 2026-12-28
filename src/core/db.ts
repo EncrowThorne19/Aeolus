@@ -22,6 +22,7 @@ import {
 } from "./archive.ts";
 import { expireTitles, recentDeletions } from "./deleted.ts";
 import { preferences } from "./preferences.ts";
+import { conclusions, lastMessages, type Conclusions } from "./latest.ts";
 import {
   type Appearance,
   type SubjectIcon,
@@ -46,7 +47,11 @@ export type Subject = {
   archived?: Archived;
   removing?: string;
   cwd: string;
+  // The shared project directory. Conversations with overlapping ones can
+  // block each other.
   key: string;
+  // Lives in the General directory. Decided once by core/general.ts.
+  general?: true;
   rotatePending?: boolean;
   rotateTarget?: string;
   // Per-conversation switch owned by the delegation module. Only "off" is
@@ -337,6 +342,9 @@ export type Run = {
   timeoutMs?: number;
   ended?: number;
   result?: string;
+  // One masked line about a completed turn, for the lists of a client. It
+  // belongs into no model request. Older versions omit it.
+  conclusion?: string;
   progress?: string;
   activityAt?: number;
   // Display summary of the current attempt's activity.
@@ -436,6 +444,8 @@ export class Store {
   db = new DatabaseSync(join(home, "state.sqlite"));
   private readonly turnHistoryStart: number;
   private readonly resting: RestingSubjects = new Map();
+  private readonly concluded: Conclusions = new Map();
+  private readonly undoing: (() => void)[] = [];
   constructor() {
     try {
       this.db.exec("PRAGMA busy_timeout=3000");
@@ -571,17 +581,31 @@ export class Store {
   }
   tx<T>(f: () => T): T {
     const nested = this.db.isTransaction;
+    const before = nested ? this.undoing.length : 0;
     this.db.exec(nested ? "SAVEPOINT inner_tx" : "BEGIN IMMEDIATE");
     try {
       const v = f();
       this.db.exec(nested ? "RELEASE inner_tx" : "COMMIT");
+      if (!nested) this.undoing.length = 0;
       return v;
     } catch (e) {
       this.db.exec(
         nested ? "ROLLBACK TO inner_tx; RELEASE inner_tx" : "ROLLBACK",
       );
+      for (const step of this.undoing.splice(before).reverse())
+        try {
+          step();
+        } catch {
+          // The original error says more.
+        }
       throw e;
     }
+  }
+  // Take back a change outside the database if the current transaction, or
+  // one around it, fails later. A daemon that dies in between leaves it.
+  undo(step: () => void) {
+    if (!this.db.isTransaction) throw Error("Nothing to undo");
+    this.undoing.push(step);
   }
   once(key: string, input: string, f: () => unknown) {
     if (!key || key.length > 256) throw Error("invalid requestId");
@@ -895,6 +919,9 @@ export class Store {
           });
       }
     }
+    const entries = this.all<Entry>("entries");
+    const lastAt = lastMessages(entries, inputs, runs);
+    const lastText = conclusions(runs, this.concluded);
     const { notices, quiet } = this.attention(true);
     const discussions = new Set(
       notices
@@ -919,6 +946,7 @@ export class Store {
         environment: ["checks", "requiresConsole"],
         live: ["turns"],
         preferences: ["usage"],
+        projects: ["general", "directories"],
       },
       preferences: preferences(this),
       deleted: recentDeletions(this),
@@ -958,6 +986,10 @@ export class Store {
         titleIcon: isSubjectIcon(s.titleIcon) ? s.titleIcon : undefined,
         appearance: visibleAppearance(s.appearance),
         delegation: s.delegation === "off" ? s.delegation : undefined,
+        general: s.general === true ? s.general : undefined,
+        last: lastAt.has(s.id)
+          ? { at: lastAt.get(s.id)!, text: lastText.get(s.id)?.text }
+          : undefined,
         workspacePeers: otherSessions(s, active) || undefined,
       })),
       inputs,
@@ -990,6 +1022,7 @@ export class Store {
           source,
           checkout,
           revisionProof,
+          conclusion,
           ...fields
         }) => {
           // Coordination handles and continuation proofs stay in the store.
@@ -1195,7 +1228,7 @@ export class Store {
         },
       ),
       entries: orderedReplies(
-        orderedAnswers(this.all<Entry>("entries").concat(pending)),
+        orderedAnswers(entries.concat(pending)),
       )
         .filter((e) =>
           e.subject === "main"

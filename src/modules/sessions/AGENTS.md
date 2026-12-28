@@ -28,6 +28,8 @@ Console compaction has a separate lifecycle.
   instruction. Offer continuation only when recovery marks it resumable.
 - Write public architect replies through `replies.ts`. A live post and the
   settlement find the same entry by its ID, so a reply never appears twice.
+- Store the one-line `conclusion` of a completed turn with its settlement. It
+  is for the lists of a client. Keep it out of work packets and routing.
 - Give each daemon-written entry its typed `kind`. Never derive provenance
   from the role label.
 

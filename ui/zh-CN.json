@@ -898,6 +898,7 @@
   "Sessions opened outside Aeolus": "在 Aeolus 之外打开的会话",
   "Will stay": "将保留",
   "Project directory and Git history": "项目目录和 Git 历史",
+  "Its folder in General, unless it is empty": "它在“通用”中的文件夹（空文件夹除外）",
   "Sessions that their client cannot delete": "客户端不支持删除的会话",
   "Worktrees with local work": "有本地改动的工作树",
   "Also delete sessions opened outside Aeolus": "同时删除在 Aeolus 之外打开的会话",

@@ -19,6 +19,7 @@ project work. Keep the directory and socket private.
 | `/v1/quota` | Refresh architect usage and [configured executor accounts](../guide/executor-routing.md) |
 | `/v1/snapshot` | Current state and its event cursor |
 | `/v1/subjects/:id/deletion` | What a [deletion](#delete-a-conversation) removes and keeps, and whether it is possible now |
+| `/v1/directories?path=ABSOLUTE` | The folders in one directory, for [choosing a project](#choose-a-directory) |
 | `/v1/live` | What each unanswered console message is doing. See [running console turns](#running-console-turns). |
 | `/v1/runs/:id` | A single run |
 | `/v1/runs/:id/activity` | Bounded activity tail of a visible architect run or delegated child |
@@ -44,6 +45,21 @@ runs omit the assignment policy. `deleted` lists the newest 200 deleted
 conversations as `{id, at}`, oldest first, in local and browser snapshots.
 Clients drop their drafts for these IDs. An archived subject is not in the
 list. Its own list is [`archived`](#archive-and-restore). Treat all responses as private because they can include project text.
+
+Local and browser snapshots say of each subject where it belongs and when
+its user last wrote:
+
+| Field | Meaning |
+| --- | --- |
+| `key` | The [canonical project directory](09-workspaces.md#resolve-a-target). An older daemon sends it to the terminal only. Use `cwd` when it is missing. |
+| `general` | `true` for a conversation in [General](09-workspaces.md#general). Missing for all others. Check it before `key`, because each conversation there has a key of its own. |
+| `last.at` | The user's latest message, answer or correction from any client or the console, in Unix milliseconds. Without one, the creation or the adoption. Model output, a settled turn and the release of a held message leave it unchanged. |
+| `last.text` | How the latest completed top-level turn ended: one line of at most 160 characters without credentials. Missing before the first one. |
+
+The daemon writes `last.text` when the turn settles, from the summary that
+the architect gave for the console, or else from the first line of its reply.
+For a turn of an older version it takes the first line of the stored reply.
+The line is for lists only and enters no model request.
 
 The optional `timeline` orders console and direct project requests by
 submission time. Each turn contains indices into this same snapshot. An
@@ -241,7 +257,8 @@ ID. The table lists additional body fields.
 | --- | --- |
 | `/v1/mainstage/send` | `text` |
 | `/v1/preferences` | One value from the [preferences](#preferences) |
-| `/v1/projects/create` | Absolute `cwd`, initial `text` and optional `title`, `profile` and `level`. See [explicit project creation](#explicit-project-creation). |
+| `/v1/projects/create` | Initial `text`, either an absolute `cwd` or `general: true`, and optional `title`, `profile` and `level`. See [explicit project creation](#explicit-project-creation). |
+| `/v1/projects/directory` | `parent` and `name` of a new folder. See [choose a directory](#choose-a-directory). |
 | `/v1/inbox/:id/read` | None |
 | `/v1/inbox/:id/ignore` | The displayed `questionId` if present. Mark ordinary messages read or mute the individual reminder. |
 | `/v1/inbox/:id/restore` | The displayed `questionId` if present. Restore one muted reminder. |
@@ -420,7 +437,7 @@ snapshots list all hidden conversations in `archived`, oldest first:
 
 | Field | Meaning |
 | --- | --- |
-| `id`, `title`, `cwd` | The conversation. It is missing in `subjects`, and its runs, entries and inbox items are missing too. |
+| `id`, `title`, `cwd`, `key`, `general` | The conversation, with the same meaning as for a [subject](#read-state). It is missing in `subjects`, and its runs, entries and inbox items are missing too. |
 | `titleIcon`, `appearance` | Optional names for v0.1.7 clients, filtered as for a visible subject |
 | `at` | When it was hidden, in Unix milliseconds |
 | `reason` | `age` for the daily limit, `user` for a request. Missing for a conversation that was hidden before the archive existed. |
@@ -596,7 +613,11 @@ unknown-delivery handling still apply. See the
 ## Explicit project creation
 
 A direct client can POST to `/v1/projects/create` with a request ID, absolute
-`cwd`, initial `text` and optional `title`, `profile` and `level`. The snapshot
+`cwd`, initial `text` and optional `title`, `profile` and `level`. When
+`features.projects` includes `general`, it can send `general: true` instead of
+`cwd` for a conversation without a project. Both or neither are refused. The
+daemon chooses the folder, see [General](09-workspaces.md#general). The path of
+the General directory as `cwd` means the same. The snapshot
 lists enabled profiles with their configured models and supported levels.
 A level preference applies to this subject on that adapter only. An older
 daemon ignores this optional preference and uses its configured effort.
@@ -610,6 +631,32 @@ The receipt includes `subjectId`, `runId` and the commit cursor `throughSeq`.
 A snapshot before this cursor cannot establish removal. The original cursor
 survives retries, including after restart. For an older receipt without a
 cursor, read a fresh snapshot after creation.
+
+## Choose a directory
+
+When `features.projects` includes `directories`, a client can offer the
+folders of the computer that runs the daemon. Both routes need the same
+sign-in as the snapshot. They show folder names only, never files.
+
+`GET /v1/directories?path=ABSOLUTE` lists one directory. `~` and `~/x` are
+accepted, and without a `path` it is the home directory.
+
+| Field | Meaning |
+| --- | --- |
+| `path` | The canonical directory. Send it as `cwd` to choose it. |
+| `parent` | The directory above. Missing at `/`. |
+| `folders` | Names in natural order, at most 500. A link counts if it leads to a folder. Hidden folders and the state and configuration directories of Aeolus are left out. |
+| `truncated` | `true` if there are more, or if the search ended after 50,000 names or two seconds. |
+
+POST `{"requestId":"...","parent":"/absolute/path","name":"new"}` to
+`/v1/projects/directory` to create one folder. The receipt has its `path`. A
+name has 1 to 100 characters, no slash, no control character and no leading
+dot. An existing name is refused. A repeated request returns the first
+receipt and creates nothing.
+
+A directory that is missing, unreadable or reserved for Aeolus gets HTTP 409
+with a sentence for the user, and an unknown query gets HTTP 400. An older
+daemon answers both routes with HTTP 404.
 
 ## Browser transport
 

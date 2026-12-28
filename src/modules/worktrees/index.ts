@@ -8,12 +8,13 @@ import {
   rmdirSync,
 } from "node:fs";
 import { home, id, overlaps, workspace } from "../../core/config.ts";
+import { unchanged } from "../../core/general.ts";
 import type { Run, Subject } from "../../core/db.ts";
 import type { Checkout, Source } from "../../contracts/checkout.ts";
 import { branch, clean, common, current, git, identityOf } from "./git.ts";
 import { fingerprint } from "../recovery/workspace.ts";
 
-type Target = Pick<Subject, "cwd" | "key">;
+type Target = Pick<Subject, "cwd" | "key" | "general">;
 type Job = Pick<Run, "source" | "checkout">;
 
 export function capture(s: Target, repository?: string): Source | undefined {
@@ -33,7 +34,7 @@ export function inspect(
     !/^(?:\.|[\w-][\w.-]*(?:\/[\w-][\w.-]*)*)$/.test(repository)
   )
     throw Error("Invalid repository");
-  if (workspace(s.cwd).key !== s.key || realpathSync(s.cwd) !== s.cwd)
+  if (!unchanged(s) || realpathSync(s.cwd) !== s.cwd)
     throw Error("Workspace changed");
   const named = repository && repository !== ".";
   const root = named ? resolve(s.cwd, repository) : s.key;
@@ -172,7 +173,9 @@ export function execution(s: Subject, r: Run): Subject {
   const c = r.checkout;
   if (!c || !r.source) return s;
   const key = pathOf(c);
-  return { ...s, key, cwd: join(key, r.source.relative) };
+  // A managed worktree is a Git checkout, also for a conversation in General.
+  const { general, ...owner } = s;
+  return { ...owner, key, cwd: join(key, r.source.relative) };
 }
 export function launchable(s: Subject, r: Run) {
   if (!r.source) {

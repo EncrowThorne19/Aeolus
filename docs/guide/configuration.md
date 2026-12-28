@@ -481,6 +481,33 @@ after 30 days without activity".
 Versions without the archive reject the `archive` setting. Remove it before
 a [downgrade](maintenance.md#archived-conversations).
 
+## Conversations without a project
+
+General holds conversations that belong to no project, such as a question
+about a printer or a trip. Aeolus creates a private folder for each one in
+`~/.local/share/aeolus/general` when you start it. To keep them elsewhere,
+set an absolute path:
+
+```json
+{
+  "general": { "directory": "/srv/example/general" }
+}
+```
+
+Restart the daemon to apply it. Conversations that exist keep their folders,
+so do not move those. The path cannot be your home directory, a directory
+that contains it, or part of the state or configuration directory. Without
+the setting, a daemon with its own `AEOLUS_HOME` uses that path with
+`-general` at the end.
+
+All conversations in General share the file `NOTES.md` in that directory. An
+architect reads it before work and adds facts that you state, such as the
+names of your machines or a preference. You can edit or delete it at any
+time. Do not write passwords into it.
+
+Versions without General reject the `general` setting. Remove it before a
+[downgrade](maintenance.md#conversations-in-general).
+
 ## Interface language
 
 Set `"ui": {"language": "zh-CN"}` in config.json for Simplified Chinese or
