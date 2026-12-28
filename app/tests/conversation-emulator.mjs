@@ -1044,9 +1044,17 @@ const cases = {
       (n) => n.id === "rename-title" && n.text === "Parser notes",
     );
     capture("rename");
+    // The field keeps the focus until the answer, and the keyboard goes with it.
+    held = new Set();
     await tap("rename-save");
+    await until("the held name", () => held.size);
+    await wait(500);
+    const field = seen((n) => n.id === "rename-title");
+    assert(field?.focused, "The field lost the focus");
+    release();
     await f.until((s) => own(s).title === "Parser notes");
     await gone("the sheet", (n) => n.id === "rename-title");
+    await until("no keyboard", () => !keyboard());
     await listed();
     await byText("Parser notes");
     ok("the menu switches the delegation and renames");

@@ -242,8 +242,10 @@ Android differs from a browser where no scenario in Chromium shows it:
   a field that gets the focus back `busy`, not `editable={false}`.
 - A `View` that only arranges others has no native view. If a change of its
   opacity, `pointerEvents` or `aria-hidden` makes or removes one, a field inside
-  loses the focus and the keyboard stays. Set `collapsable={false}` or mount the
-  field later. A text field ignores `focusable`.
+  loses the focus. The keyboard stays if a text that can be selected is in
+  sight on the page behind, because that gets the focus. Set
+  `collapsable={false}` or mount the field later. A text field ignores
+  `focusable`.
 - The back action hides the keyboard and leaves the focus in the field, where
   another `focus()` does nothing. Call `Keyboard.dismiss()` first.
 - A row that wraps, with rows inside that grow, takes the height of a line for
