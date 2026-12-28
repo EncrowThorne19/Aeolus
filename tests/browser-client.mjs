@@ -139,9 +139,12 @@ export async function enter(page, title) {
         document.querySelector(`[data-testid="${id}"]`)?.textContent === title,
     );
   if (title !== undefined) await page.waitForFunction(names, title);
-  const name = page.getByTestId("float-title");
-  if (!(await name.count())) return page;
-  if (title !== undefined && (await name.textContent()) !== title) return page;
+  // In one step, because what floats can close at any time.
+  const name = await page.evaluate(
+    () => document.querySelector('[data-testid="float-title"]')?.textContent,
+  );
+  if (name === undefined || (title !== undefined && name !== title))
+    return page;
   const float = page.getByTestId("float");
   if (page.viewportSize().width < 600) return float;
   await page.getByTestId("expand").click();
